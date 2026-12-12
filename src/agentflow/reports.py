@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
+from .markers import marker
 from .premises import PREMISE_HINTS, Premise
 
+PR_REPORT_BLOCK = re.compile(r"```json\s+(verify|blocked)-report\s*\n(.*?)\n```", re.DOTALL)
 RISK = ("low", "medium", "high")
 CRIT_STATUS = ("pass", "fail", "skip")
 
@@ -85,6 +88,11 @@ def load(path: Path) -> dict:
     return validate(data)
 
 
+def extract_from_pr(body: str) -> str | None:
+    m = PR_REPORT_BLOCK.search(body)
+    return m.group(2) if m else None
+
+
 def find_reports(reports_dir: Path) -> list[Path]:
     return sorted(reports_dir.glob("*.json")) if reports_dir.is_dir() else []
 
@@ -108,7 +116,7 @@ def render(data: dict) -> str:
             f"| Needs | {data['needs']} |\n| Next step | {data['next_step']} |\n\n"
             f"**Tried**\n{tried}\n\n**Done (delivered, not discarded)**\n{done}\n\n"
             f"> Infrastructure fix: {PREMISE_HINTS[Premise.parse(cat)]}\n"
-            f"<!-- agentflow:blocked category={cat} -->\n"
+            f"{marker('blocked', category=cat)}\n"
         )
     icon = {"pass": "✅ pass", "fail": "❌ fail", "skip": "⏭️ skip"}
     rows = []
@@ -127,7 +135,7 @@ def render(data: dict) -> str:
         f"- Regression tests: {reg.get('passed', '?')}/{reg.get('total', '?')}\n"
         f"- Change size: {ch['files']} files, +{ch.get('additions', 0)} / -{ch.get('deletions', 0)}; sensitive paths: {sens}\n"
         f"- Risk: **{data['risk']}**\n\n**Anomalies**\n{anomalies}\n\n"
-        f"<!-- agentflow:verify verdict={verdict(data)} risk={data['risk']} -->\n"
+        f"{marker('verify', verdict=verdict(data), risk=data['risk'])}\n"
     )
 
 

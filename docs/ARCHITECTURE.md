@@ -33,11 +33,37 @@
 │              audit_log.py: hash chain, also shipped to storage the agent    │
 │              cannot write                                                   │
 ├───────────────────────────────────────────────────────────────────────────┤
-│ Domain       premises · audit · classify · reports · task · metrics         │
+│ Domain       premises · markers · workflow · audit · classify · reports ·   │
+│              task · metrics                                                 │
 ├───────────────────────────────────────────────────────────────────────────┤
 │ ALM adapters github (gh CLI) · local (JSON) · ado/gitlab (planned)          │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
+
+## Module map and extension points
+
+```
+src/agentflow/
+  premises · config            definitions and configuration (no dependencies on other modules)
+  markers                      comment-marker contract (write + parse)
+  workflow                     label state machine (every transition in one place)
+  audit/  model · checks · engine · agent
+  classify · reports · task · metrics · scaffold
+  hooks · audit_log            policy layer (human code review required)
+  alm/    base · github · local · PROVIDERS registry
+  cli/    one module per command group, register(sub)
+```
+
+| To add… | Touch only | Guarded by |
+|---|---|---|
+| a premise or stage condition | `premises.py`, `CHECKS` in `audit/checks.py` | `tests/test_audit.py` |
+| an audit evidence source (v0.2 `--evidence`) | new module in `audit/`, wired in `audit/engine.py` | — |
+| an ALM (ADO, GitLab) | `alm/<name>.py` + one entry in `alm.PROVIDERS` | `tests/test_layering.py` |
+| a CLI command | `cli/<name>.py` with `register(sub)` + `COMMANDS` | — |
+| a label transition or marker | `workflow.py` / `markers.py` | `tests/test_workflow.py`, `tests/test_layering.py` |
+
+`tests/test_layering.py` enforces: only `cli/` imports `cli`; ALM implementations are reached only through the `alm`
+package; only `markers.py` contains the marker literal. See [ADR-0006](adr/0006-module-layout-and-extension-points.md).
 
 The GitHub adapter never stores tokens: locally it relies on `gh auth login`, in Actions on `GITHUB_TOKEN` or a GitHub
 App token. Agents should run under a dedicated identity (GitHub App or machine user), never a personal account.
@@ -54,8 +80,8 @@ App token. Agents should run under a dedicated identity (GitHub App or machine u
 | `agent:rework` | sent back | `review rework` |
 | `agent:accepted` | accepted | `review accept` |
 
-Every transition also writes a `<!-- agentflow:<event> ... -->` marker into a comment; metrics are computed from the
-markers. Categories are English identifiers (`knowledge`, `environment`, `verification`, `permission`, `feedback`,
+Every transition lives in `workflow.py` and also writes a `<!-- agentflow:<event> ... -->` marker (built by
+`markers.py`) into a comment; metrics are computed from the markers. Categories are English identifiers (`knowledge`, `environment`, `verification`, `permission`, `feedback`,
 `requirement`); the parser also accepts the zh-TW names, so reports and markers written in Chinese still count.
 
 ## Known limitations (honest MVP list)

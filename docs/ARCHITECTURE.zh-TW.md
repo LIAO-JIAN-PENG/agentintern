@@ -26,7 +26,8 @@
 │ 政策層     hooks.py：PreToolUse（稽核 + deny policy）· Stop（必交報告）   │
 │            audit_log.py：hash chain，另送 agent 寫不到的儲存              │
 ├──────────────────────────────────────────────────────────────┤
-│ 領域層     premises · audit · classify · reports · task · metrics       │
+│ 領域層     premises · markers · workflow · audit · classify · reports · │
+│            task · metrics                                                │
 ├──────────────────────────────────────────────────────────────┤
 │ ALM adapter  github（gh CLI）· local（JSON）· ado/gitlab（規劃中）        │
 └──────────────────────────────────────────────────────────────┘
@@ -44,9 +45,34 @@
 | `agent:rework` | 退回重做 | `review rework` |
 | `agent:accepted` | 驗收通過 | `review accept` |
 
-每個轉移同時寫一個 `<!-- agentflow:<event> ... -->` marker 到 comment，指標從 marker 計算。
+每個轉移都集中在 `workflow.py`，並由 `markers.py` 產生 `<!-- agentflow:<event> ... -->` marker 寫到 comment，指標從 marker 計算。
 分類使用英文識別字（`knowledge`、`environment`、`verification`、`permission`、`feedback`、`requirement`）；
 解析時也接受繁中名稱，所以用中文寫的報告與 marker 仍會被計入。
+
+## 模組地圖與擴充點
+
+```
+src/agentflow/
+  premises · config            定義與設定（不依賴其他模組）
+  markers                      comment marker 契約（寫入 + 解析）
+  workflow                     label 狀態機（所有轉移集中一處）
+  audit/  model · checks · engine · agent
+  classify · reports · task · metrics · scaffold
+  hooks · audit_log            政策層（需人工 code review）
+  alm/    base · github · local · PROVIDERS registry
+  cli/    每組指令一個模組，提供 register(sub)
+```
+
+| 要新增… | 只需改 | 由誰把關 |
+|---|---|---|
+| premise 或 stage 條件 | `premises.py`、`audit/checks.py` 的 `CHECKS` | `tests/test_audit.py` |
+| audit 證據來源（v0.2 `--evidence`） | `audit/` 新模組，在 `audit/engine.py` 接上 | — |
+| ALM（ADO、GitLab） | `alm/<name>.py` + `alm.PROVIDERS` 一筆 | `tests/test_layering.py` |
+| CLI 指令 | `cli/<name>.py`（`register(sub)`）+ `COMMANDS` | — |
+| label 轉移或 marker | `workflow.py` / `markers.py` | `tests/test_workflow.py`、`tests/test_layering.py` |
+
+`tests/test_layering.py` 強制：只有 `cli/` 會 import `cli`；ALM 實作只能透過 `alm` package 取得；
+只有 `markers.py` 含有 marker 字面值。詳見 [ADR-0006](adr/0006-module-layout-and-extension-points.zh-TW.md)。
 
 GitHub adapter 不保存 token：本機用 `gh auth login`，Actions 用 `GITHUB_TOKEN` 或 GitHub App token。
 agent 請用專用身分（GitHub App 或 machine user），不要用個人帳號。

@@ -1,0 +1,65 @@
+import pytest
+
+from agentflow import markers, reports, workflow
+from agentflow.alm import PROVIDERS, LocalALM, get_alm
+
+
+def _task(alm, labels=()):
+    return alm.create("t", "body", list(labels)).id
+
+
+def test_marker_format_round_trips_through_parsers():
+    text = markers.marker("blocked", category="verification")
+    assert text == "<!-- agentflow:blocked category=verification -->"
+    assert markers.BLOCKED.search(text).group(1) == "verification"
+    assert markers.AGENT_REPORT.search(text) and markers.has_any(text)
+
+
+def test_post_blocked_report_moves_to_blocked_with_category(alm, cfg):
+    L = cfg.labels
+    tid = _task(alm, [L["in_progress"]])
+    workflow.post_report(alm, L, tid, reports.validate(dict(reports.BLOCKED_EXAMPLE)))
+    t = alm.get(tid)
+    assert set(t.labels) == {L["blocked"], f"{L['blocked_prefix']}verification"}
+    assert markers.BLOCKED.search(t.comments[-1].body)
+
+
+def test_post_verify_report_moves_to_review(alm, cfg):
+    L = cfg.labels
+    tid = _task(alm, [L["in_progress"]])
+    workflow.post_report(alm, L, tid, reports.validate(dict(reports.VERIFY_EXAMPLE)))
+    assert alm.get(tid).labels == [L["review"]]
+
+
+def test_accept_and_rework_transitions(alm, cfg):
+    L = cfg.labels
+    tid = _task(alm, [L["review"]])
+    workflow.rework(alm, L, tid, "alice", "missing test")
+    assert set(alm.get(tid).labels) == {L["rejected"], L["ready"]}
+    assert markers.REWORK.search(alm.get(tid).comments[-1].body)
+    workflow.accept(alm, L, tid, "alice")
+    assert L["accepted"] in alm.get(tid).labels and L["rejected"] not in alm.get(tid).labels
+
+
+def test_rework_requires_reason(alm, cfg):
+    with pytest.raises(ValueError):
+        workflow.rework(alm, cfg.labels, _task(alm), "alice", "")
+
+
+def test_label_colors_cover_states_and_every_blocked_category(cfg):
+    colors = workflow.label_colors(cfg.labels)
+    assert set(cfg.labels[k] for k in workflow.LABEL_COLORS) <= set(colors)
+    assert sum(k.startswith(cfg.labels["blocked_prefix"]) for k in colors) == 6
+
+
+def test_alm_registry_resolves_configured_provider(cfg):
+    assert isinstance(get_alm(cfg), LocalALM)
+    assert {"github", "local"} <= set(PROVIDERS)
+    cfg["alm"]["provider"] = "nope"
+    with pytest.raises(ValueError, match="available: github, local"):
+        get_alm(cfg)
+
+
+def test_extract_report_from_pr_body():
+    assert reports.extract_from_pr("```json verify-report\n{}\n```") == "{}"
+    assert reports.extract_from_pr("nothing") is None

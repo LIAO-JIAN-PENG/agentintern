@@ -7,11 +7,11 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import workflow
 from .alm import ALM, norm_id
 from .classify import classify
 from .config import Config
-
-MARK_RE = re.compile(r"<!-- agentflow:(blocked|verify|classify)[^>]*-->")
+from .markers import AGENT_REPORT, marker
 
 
 def branch_for(task_id: str) -> str:
@@ -77,7 +77,7 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
             git(cfg.root, "worktree", "add", "-b", br, str(wt), base)
     copied = copy_worktreeinclude(cfg.root, wt)
 
-    prior = [c for c in t.comments if MARK_RE.search(c.body)]
+    prior = [c for c in t.comments if AGENT_REPORT.search(c.body)]
     (d / "history.md").write_text(
         f"# {t.title} (#{tid})\n\n{t.url}\n\n## Spec\n\n{t.body}\n\n## Reports left by the agent\n\n"
         + ("\n\n---\n\n".join(c.body for c in prior) or "(none)"),
@@ -94,11 +94,7 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
     if not (d / "plan.md").exists():
         (d / "plan.md").write_text(f"# Plan: #{tid}\n\n## Subtasks\n\n", encoding="utf-8")
 
-    L = cfg.labels
-    alm.remove_labels(tid, [L["in_progress"], L["blocked"], L["ready"]])
-    alm.add_labels(tid, [L["human"]])
-    alm.assign(tid, me)
-    alm.comment(tid, f"🙋 {me} took this over manually (`agentflow task pull`), branch `{br}`.\n<!-- agentflow:pull -->")
+    workflow.take_over(alm, cfg.labels, tid, me, br)
     return PullResult(dir=d, worktree=wt, branch=br, copied=copied, reports=len(prior))
 
 
@@ -151,7 +147,7 @@ def dispatch(alm: ALM, cfg: Config, task_id: str, repo_stage: str, dry_run: bool
     if items and not dry_run:
         lines = [f"- [ ] #{i.task_id} {i.title} — {'🟢 dispatched to agent' if i.verdict == 'routine' else '🟠 left for a human'}"
                  for i in items]
-        alm.comment(tid, "## Subtasks\n\n" + "\n".join(lines) + "\n<!-- agentflow:dispatch -->")
+        alm.comment(tid, "## Subtasks\n\n" + "\n".join(lines) + f"\n{marker('dispatch')}")
     return items
 
 
@@ -172,14 +168,11 @@ def done(alm: ALM, cfg: Config, task_id: str, check_push: bool = True, keep_work
     plan = (d / "plan.md").read_text(encoding="utf-8") if (d / "plan.md").exists() else ""
     handoff = (
         f"## 🤝 Handoff summary | #{tid}\n\n**Branch** `{br}`\n\n**Commits**\n```\n{log or '(none)'}\n```\n\n"
-        f"**Plan**\n\n{plan.strip() or '(none)'}\n\n<!-- agentflow:handoff -->\n"
+        f"**Plan**\n\n{plan.strip() or '(none)'}\n\n{marker('handoff')}\n"
     )
     d.mkdir(parents=True, exist_ok=True)
     (d / "handoff.md").write_text(handoff, encoding="utf-8")
-    alm.comment(tid, handoff)
-    L = cfg.labels
-    alm.remove_labels(tid, [L["human"]])
-    alm.add_labels(tid, [L["review"]])
+    workflow.hand_back(alm, cfg.labels, tid, handoff)
     if wt.exists() and not keep_worktree:
         git(cfg.root, "worktree", "remove", str(wt))
     return d / "handoff.md"

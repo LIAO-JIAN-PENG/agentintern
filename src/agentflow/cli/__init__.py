@@ -1,0 +1,30 @@
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from .. import __version__, config
+from . import admin, audit, classify, init, metrics, report, review, task
+from .output import err
+
+COMMANDS = (init, audit, classify, report, review, task, metrics, admin)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="agentflow", description="An environment toolkit that gives teams a reason to trust coding agents")
+    p.add_argument("--version", action="version", version=f"agentflow {__version__}")
+    p.add_argument("-C", dest="root", help="repo root (default: search upward from the current directory)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    for command in COMMANDS:
+        command.register(sub)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = build_parser().parse_args(argv)
+    cfg = config.load(Path(a.root) if a.root else None)
+    try:
+        return a.fn(a, cfg) or 0
+    except (RuntimeError, FileNotFoundError, ValueError, KeyError) as e:
+        err(f"✖ {e}")
+        return 1
