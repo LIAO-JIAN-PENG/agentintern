@@ -36,7 +36,7 @@
 | 缺口 | 行動 | 完成定義 |
 |---|---|---|
 | 權限：agent 專用身分 | 建 GitHub App（contents/issues/PRs 寫入），token 存 `AGENTINTERN_BOT_TOKEN`，填 `alm.agent_login` | `agentintern audit` 的 perm.identity ✅；agent PR 作者是 bot |
-| 模型 | 設 `ANTHROPIC_API_KEY` secret | agent.yml 跑完一張例行 issue |
+| 模型 | 用 Claude Pro/Max 訂閱執行 `claude setup-token`，把 token 存成 `CLAUDE_CODE_OAUTH_TOKEN` secret（用量算在該人的訂閱額度；共用或組織環境改用 Console API key，透過 `anthropic_api_key` 傳入） | agent.yml 跑完一張例行 issue |
 | label | `agentintern labels sync` | 所有狀態 label 存在 |
 | Milestone | 建立 `v0.2` milestone，把種子 issue 掛上去 | 每張開著的 roadmap issue 都有 milestone |
 | 種子 issue | `scripts/seed-issues.sh` | roadmap v0.2 的 issue 都在 GitHub 上，且已跑過 classify |

@@ -41,7 +41,7 @@ The roadmap decides what gets built; a PR is the smallest unit that closes one i
 | Gap | Action | Definition of done |
 |---|---|---|
 | Permission: dedicated agent identity | Create a GitHub App (write on contents/issues/PRs), store its token as `AGENTINTERN_BOT_TOKEN`, set `alm.agent_login` | `agentintern audit` shows perm.identity ✅; agent PRs are authored by the bot |
-| Model | Set the `ANTHROPIC_API_KEY` secret | agent.yml completes one routine issue |
+| Model | Run `claude setup-token` with a Claude Pro/Max subscription and store the token as the `CLAUDE_CODE_OAUTH_TOKEN` secret (usage counts against that person's subscription; for a shared or org setup, use a Console API key via `anthropic_api_key` instead) | agent.yml completes one routine issue |
 | Labels | `agentintern labels sync` | all state labels exist |
 | Milestone | Create the `v0.2` milestone and assign the seed issues to it | every open roadmap issue has a milestone |
 | Seed issues | `scripts/seed-issues.sh` | the roadmap v0.2 issues are on GitHub and have been classified |
