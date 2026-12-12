@@ -1,0 +1,138 @@
+from __future__ import annotations
+
+import re
+import statistics
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime, timedelta
+
+from .alm import Task
+from .config import Config
+from .premises import Premise
+
+BLOCK_RE = re.compile(r"<!-- agentflow:blocked category=(\S+?) -->")
+REWORK_RE = re.compile(r"<!-- agentflow:rework")
+INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
+HOUR_UNITS = ("h", "hr", "小時")
+
+
+def _category(raw: str) -> str:
+    try:
+        return Premise.parse(raw).value
+    except ValueError:
+        return raw
+
+
+def _dt(s: str) -> datetime | None:
+    if not s:
+        return None
+    return datetime.fromisoformat(s)
+
+
+@dataclass
+class Metrics:
+    window_days: int
+    dispatched: int = 0
+    accepted: int = 0
+    rework: int = 0
+    blocked: int = 0
+    in_progress: int = 0
+    stuck: list[str] = field(default_factory=list)
+    first_pass_rate: float | None = None
+    blocked_rate: float | None = None
+    lead_time_h_median: float | None = None
+    intervention_min_avg: float | None = None
+    blocked_by_category: dict[str, int] = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _is_agent_task(t: Task, L: dict) -> bool:
+    agent_labels = {L["ready"], L["in_progress"], L["review"], L["blocked"], L["accepted"], L["rejected"], L["human"]}
+    return bool(agent_labels & set(t.labels)) or any("<!-- agentflow:" in c.body for c in t.comments)
+
+
+def intervention_minutes(t: Task) -> int:
+    total = 0
+    for c in t.comments:
+        for m in INTERVENE_RE.finditer(c.body):
+            n = int(m.group(1))
+            total += n * 60 if (m.group(2) or "m").lower() in HOUR_UNITS else n
+    return total
+
+
+def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None = None) -> Metrics:
+    now = now or datetime.now(UTC)
+    since = now - timedelta(days=days)
+    L = cfg.labels
+    m = Metrics(window_days=days)
+    cats: Counter = Counter()
+    first_pass = 0
+    leads: list[float] = []
+    interventions: list[int] = []
+
+    for t in tasks:
+        if not _is_agent_task(t, L):
+            continue
+        upd = _dt(t.updated_at) or _dt(t.created_at)
+        if upd and upd < since:
+            continue
+        m.dispatched += 1
+        reworks = sum(bool(REWORK_RE.search(c.body)) for c in t.comments) + (L["rejected"] in t.labels)
+        m.rework += reworks
+        blocks = [BLOCK_RE.search(c.body) for c in t.comments]
+        blocks = [_category(b.group(1)) for b in blocks if b]
+        if blocks:
+            m.blocked += 1
+            cats.update(blocks)
+        if L["accepted"] in t.labels:
+            m.accepted += 1
+            if reworks == 0 and not blocks:
+                first_pass += 1
+            c0, c1 = _dt(t.created_at), _dt(t.closed_at)
+            if c0 and c1:
+                leads.append((c1 - c0).total_seconds() / 3600)
+        if L["in_progress"] in t.labels:
+            m.in_progress += 1
+            if upd and now - upd > timedelta(hours=cfg["stuck"]["hours"]):
+                m.stuck.append(t.id)
+        iv = intervention_minutes(t)
+        if iv:
+            interventions.append(iv)
+
+    m.blocked_by_category = {p.value: cats.get(p.value, 0) for p in Premise if cats.get(p.value)}
+    if m.accepted:
+        m.first_pass_rate = round(first_pass / m.accepted, 3)
+    if m.dispatched:
+        m.blocked_rate = round(m.blocked / m.dispatched, 3)
+    if leads:
+        m.lead_time_h_median = round(statistics.median(leads), 1)
+    if interventions:
+        m.intervention_min_avg = round(sum(interventions) / len(interventions), 1)
+    return m
+
+
+def _pct(x: float | None) -> str:
+    return "—" if x is None else f"{x * 100:.0f}%"
+
+
+def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str, week: str = "") -> str:
+    week = week or datetime.now(UTC).strftime("%G-W%V")
+    cats = " | ".join(f"{k} {v}" for k, v in m.blocked_by_category.items()) or "—"
+    return (
+        f"# Agent delivery weekly | {week} | {project}\n\n"
+        "```\n"
+        f"Stage         {stage} → target {target} (missing: {', '.join(weakest) or '—'})\n\n"
+        f"This period   dispatched {m.dispatched} | accepted {m.accepted} | rework {m.rework} | "
+        f"blocked {m.blocked} | in progress {m.in_progress}\n"
+        f"First pass    {_pct(m.first_pass_rate)}\n"
+        f"Blocked rate  {_pct(m.blocked_rate)}\n"
+        f"Lead time     median {m.lead_time_h_median if m.lead_time_h_median is not None else '—'} h\n"
+        f"Intervention  avg {m.intervention_min_avg if m.intervention_min_avg is not None else '—'} min / task\n"
+        f"Blocked by    {cats}\n"
+        f"Stuck         {', '.join('#' + s for s in m.stuck) or '—'}\n"
+        "```\n\n"
+        "> Usage is input, not output. This report counts only delivery and blockers;\n"
+        "> every blocker category maps to an infrastructure ticket.\n"
+    )

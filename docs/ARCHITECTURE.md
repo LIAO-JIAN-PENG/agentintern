@@ -1,0 +1,69 @@
+# Architecture
+
+**English** | [繁體中文](ARCHITECTURE.zh-TW.md)
+
+## Design principles
+
+1. **Trust is earned by the environment, not demanded.** Every feature must answer: what *reason* does it give people
+   to trust the agent?
+2. **Deterministic baseline + agent judgment.** Whatever rules can decide (does a file exist, labels, schemas) is decided
+   by rules first — cheap and regression-testable. What needs judgment goes to a skill that emits the same format. An
+   agent may not overturn a rule's ❌.
+3. **Failure must have a shape.** "I can't" is not an end state; the six blocked-report categories are the index of the
+   infrastructure backlog.
+4. **The platform is replaceable.** Every ALM operation goes through `alm.base.ALM`; metrics read only labels and
+   comment markers, so switching platforms does not touch metrics.
+5. **Local and remote share one set of rules.** Same CLAUDE.md, skills and hooks; local runs with a human present,
+   remote runs unattended, and the only difference is `AGENTFLOW_REQUIRE_REPORT`.
+6. **Zero runtime dependencies.** Installs on air-gapped networks; the only external tools are git and gh (or the
+   platform's CLI).
+7. **Code is docs.** Intent lives in names, types, small functions and tests. Comments exist only for a *why* the code
+   cannot say, and are marked `# why:`. `tests/test_no_comments.py` enforces this for `src/`; ruff `ERA` catches
+   commented-out code.
+
+## Layers
+
+```
+┌───────────────────────────────────────────────────────────────────────────┐
+│ Runtime      Claude Code (local) | claude-code-action / Agent SDK (remote) │
+├───────────────────────────────────────────────────────────────────────────┤
+│ Shared setup CLAUDE.md · plugin/skills · plugin/agents · .claude/settings  │
+├───────────────────────────────────────────────────────────────────────────┤
+│ Policy       hooks.py: PreToolUse (audit log + deny policy) · Stop (report) │
+│              audit_log.py: hash chain, also shipped to storage the agent    │
+│              cannot write                                                   │
+├───────────────────────────────────────────────────────────────────────────┤
+│ Domain       premises · audit · classify · reports · task · metrics         │
+├───────────────────────────────────────────────────────────────────────────┤
+│ ALM adapters github (gh CLI) · local (JSON) · ado/gitlab (planned)          │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+The GitHub adapter never stores tokens: locally it relies on `gh auth login`, in Actions on `GITHUB_TOKEN` or a GitHub
+App token. Agents should run under a dedicated identity (GitHub App or machine user), never a personal account.
+
+## State machine (labels)
+
+| Label | Meaning | Set by |
+|---|---|---|
+| `agent-ready` | passed classification, can be dispatched | human / `classify --label` / `task dispatch` |
+| `agent:in-progress` | agent working | agent.yml |
+| `agent:review` | awaiting human acceptance | `report post` (verify) / `task done` |
+| `agent:blocked` + `blocked:<category>` | blocked | `report post` (blocked) |
+| `agent:human-takeover` | taken over by a human | `task pull` |
+| `agent:rework` | sent back | `review rework` |
+| `agent:accepted` | accepted | `review accept` |
+
+Every transition also writes a `<!-- agentflow:<event> ... -->` marker into a comment; metrics are computed from the
+markers. Categories are English identifiers (`knowledge`, `environment`, `verification`, `permission`, `feedback`,
+`requirement`); the parser also accepts the zh-TW names, so reports and markers written in Chinese still count.
+
+## Known limitations (honest MVP list)
+
+- **The audit checks "configured", not "working".** Having feedback.yml does not mean it actually routes failures back.
+  v0.2 adds `audit --evidence`: use ALM/CI APIs to check that the last N runs actually succeeded.
+- The hash chain is tamper-evident, not tamper-proof; production must also ship the events to append-only storage the
+  agent cannot write (Actions artifacts, S3 Object Lock, a log platform).
+- `classify`'s automatability judgment is keyword rules; ⚠️ items need a skill or a human to decide.
+- Intervention time relies on people commenting `/intervention 25m` and is underestimated; later it can be inferred from
+  task pull → done.

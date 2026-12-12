@@ -1,0 +1,86 @@
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from collections.abc import Callable
+
+from .base import Comment, Task, norm_id
+
+Runner = Callable[[list[str], str | None], str]
+
+FIELDS = "number,title,body,labels,state,assignees,createdAt,updatedAt,closedAt,url"
+
+
+def default_runner(args: list[str], stdin: str | None = None) -> str:
+    p = subprocess.run(["gh", *args], input=stdin, capture_output=True, text=True, check=False)
+    if p.returncode != 0:
+        raise RuntimeError(f"gh {' '.join(args)} failed: {p.stderr.strip()}")
+    return p.stdout
+
+
+def _task(d: dict) -> Task:
+    return Task(
+        id=str(d["number"]),
+        title=d.get("title", ""),
+        body=d.get("body") or "",
+        labels=[x["name"] for x in d.get("labels", [])],
+        state=(d.get("state") or "open").lower(),
+        assignees=[x["login"] for x in d.get("assignees", [])],
+        created_at=d.get("createdAt") or "",
+        updated_at=d.get("updatedAt") or "",
+        closed_at=d.get("closedAt") or "",
+        url=d.get("url", ""),
+        comments=[
+            Comment(author=(c.get("author") or {}).get("login", ""), body=c.get("body", ""),
+                    created_at=c.get("createdAt", ""))
+            for c in d.get("comments", []) or []
+        ],
+    )
+
+
+class GitHubALM:
+    name = "github"
+
+    def __init__(self, repo: str = "", runner: Runner = default_runner):
+        self.repo = repo
+        self.run = runner
+
+    def _r(self) -> list[str]:
+        return ["-R", self.repo] if self.repo else []
+
+    def get(self, task_id: str) -> Task:
+        out = self.run(["issue", "view", norm_id(task_id), *self._r(), "--json", FIELDS + ",comments"], None)
+        return _task(json.loads(out))
+
+    def list(self, label: str | None = None, state: str = "all", limit: int = 300) -> list[Task]:
+        args = ["issue", "list", *self._r(), "--state", state, "--limit", str(limit), "--json", FIELDS + ",comments"]
+        if label:
+            args += ["--label", label]
+        return [_task(d) for d in json.loads(self.run(args, None) or "[]")]
+
+    def create(self, title: str, body: str, labels: list[str] | None = None) -> Task:
+        args = ["issue", "create", *self._r(), "--title", title, "--body-file", "-"]
+        for lb in labels or []:
+            args += ["--label", lb]
+        url = self.run(args, body).strip().splitlines()[-1]
+        m = re.search(r"/issues/(\d+)", url)
+        return Task(id=m.group(1) if m else url, title=title, body=body, labels=labels or [], url=url)
+
+    def comment(self, task_id: str, body: str) -> None:
+        self.run(["issue", "comment", norm_id(task_id), *self._r(), "--body-file", "-"], body)
+
+    def add_labels(self, task_id: str, labels: list[str]) -> None:
+        if labels:
+            self.run(["issue", "edit", norm_id(task_id), *self._r(), "--add-label", ",".join(labels)], None)
+
+    def remove_labels(self, task_id: str, labels: list[str]) -> None:
+        if labels:
+            self.run(["issue", "edit", norm_id(task_id), *self._r(), "--remove-label", ",".join(labels)], None)
+
+    def assign(self, task_id: str, login: str) -> None:
+        self.run(["issue", "edit", norm_id(task_id), *self._r(), "--add-assignee", login], None)
+
+    def ensure_labels(self, labels: dict[str, str]) -> None:
+        for name, color in labels.items():
+            self.run(["label", "create", name, *self._r(), "--color", color, "--force"], None)

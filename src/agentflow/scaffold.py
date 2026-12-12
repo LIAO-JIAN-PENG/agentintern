@@ -1,0 +1,121 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+CONFIG = """\
+[project]
+name = "{name}"
+target_stage = "S3"
+min_stage = "S1"
+
+[alm]
+provider = "github"
+repo = ""
+agent_login = ""   # dedicated GitHub App / machine user for the agent
+
+[risk]
+high_paths = ["**/auth/**", "**/migration*/**", "**/*.sql", ".github/workflows/**", "helm/**"]
+"""
+
+CLAUDE_MD = """\
+# {name}
+
+> The first doc shared by agents and new teammates. Keep it short and correct; a wrong doc is worse than none.
+
+## Architecture
+
+<!-- 3–10 lines: main modules, data flow, layering rules (which layer must not depend on which) -->
+
+## Build
+
+```bash
+# e.g. mvn -q -DskipTests package
+```
+
+## Test
+
+```bash
+# e.g. mvn -q test
+```
+
+## Local environment
+
+```bash
+scripts/dev-up.sh   # start dependent services and seed data in one command
+```
+
+## Conventions
+
+- Branch: `agent/<issue>`; commit messages reference the issue (`#12`)
+- When unsure: stop and file a blocked report instead of guessing
+
+## Do not touch
+
+<!-- high-risk paths: auth, migrations, CI/Helm … (keep in sync with risk.high_paths in .agentflow/config.toml) -->
+"""
+
+WORKTREEINCLUDE = """\
+# local files (not in git) to copy from the main checkout into each new worktree
+.env
+.env.local
+"""
+
+ISSUE_TEMPLATE = """\
+name: Agent task
+description: A task that can be dispatched to an agent (must have automatically verifiable acceptance criteria)
+labels: []
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences on the problem and why it matters
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: A list; each item must be verifiable by a test, screenshot or log (avoid "easy to use", "reasonable")
+      placeholder: |
+        - `agentflow audit --json` output contains a `stage` field
+        - a repo without CLAUDE.md is rated S0
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Paths you expect to change (used by classification to judge risk)
+      placeholder: |
+        - src/agentflow/audit.py
+    validations:
+      required: false
+"""
+
+FILES = {
+    ".agentflow/config.toml": CONFIG,
+    "CLAUDE.md": CLAUDE_MD,
+    ".worktreeinclude": WORKTREEINCLUDE,
+    ".github/ISSUE_TEMPLATE/agent-task.yml": ISSUE_TEMPLATE,
+}
+
+GITIGNORE_LINES = [".agentflow/tasks/", ".agentflow/out/", ".agentflow/local-alm.json", ".claude/settings.local.json"]
+
+
+def init(root: Path, force: bool = False) -> list[str]:
+    written = []
+    for rel, tpl in FILES.items():
+        f = root / rel
+        if f.exists() and not force:
+            continue
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(tpl.format(name=root.name), encoding="utf-8")
+        written.append(rel)
+    gi = root / ".gitignore"
+    cur = gi.read_text().splitlines() if gi.exists() else []
+    add = [ln for ln in GITIGNORE_LINES if ln not in cur]
+    if add:
+        gi.write_text("\n".join(cur + ["# agentflow", *add]) + "\n")
+        written.append(".gitignore")
+    return written

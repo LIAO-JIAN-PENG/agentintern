@@ -1,0 +1,61 @@
+# 架構
+
+[English](ARCHITECTURE.md) | **繁體中文**
+
+## 設計原則
+
+1. **信任是被環境賺來的，不是被要求的。** 每個功能都要回答：它讓人「有什麼理由」相信 agent？
+2. **確定性底線 + agent 補判。** 能用規則判斷的（檔案在不在、label、schema）先用規則，便宜、可回歸；
+   需要判斷力的交給 skill，輸出同一個格式。規則的 ❌ 不能被 agent 推翻。
+3. **失敗必須有形狀。** 「做不到」不是結束狀態；阻塞報告的六個分類就是基建 backlog 的索引。
+4. **平台可替換。** 所有 ALM 操作經過 `alm.base.ALM`；指標只讀 label 與 comment marker，換平台不改指標。
+5. **本地與遠端共用一套規則。** 同一份 CLAUDE.md、skills、hooks；本地人陪同、遠端無人值守，差別只在
+   `AGENTFLOW_REQUIRE_REPORT`。
+6. **零執行期依賴。** 封閉網路也能裝；外部只需要 git 與 gh（或對應平台 CLI）。
+7. **Code is docs。** 意圖寫在命名、型別、小函式與測試裡。註解只留給程式碼說不出的「為什麼」，並標成 `# why:`。
+   `tests/test_no_comments.py` 對 `src/` 強制執行；ruff `ERA` 抓註解掉的程式碼。
+
+## 分層
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ 執行環境   Claude Code（本地）｜claude-code-action / Agent SDK（遠端） │
+├──────────────────────────────────────────────────────────────┤
+│ 共用設定   CLAUDE.md · plugin/skills · plugin/agents · .claude/settings │
+├──────────────────────────────────────────────────────────────┤
+│ 政策層     hooks.py：PreToolUse（稽核 + deny policy）· Stop（必交報告）   │
+│            audit_log.py：hash chain，另送 agent 寫不到的儲存              │
+├──────────────────────────────────────────────────────────────┤
+│ 領域層     premises · audit · classify · reports · task · metrics       │
+├──────────────────────────────────────────────────────────────┤
+│ ALM adapter  github（gh CLI）· local（JSON）· ado/gitlab（規劃中）        │
+└──────────────────────────────────────────────────────────────┘
+```
+
+## 狀態機（label）
+
+| label | 意義 | 誰設 |
+|---|---|---|
+| `agent-ready` | 通過分類檢查，可派 | 人 / `classify --label` / `task dispatch` |
+| `agent:in-progress` | agent 處理中 | agent.yml |
+| `agent:review` | 待人驗收 | `report post`（verify）/ `task done` |
+| `agent:blocked` + `blocked:<分類>` | 阻塞 | `report post`（blocked） |
+| `agent:human-takeover` | 人工接手 | `task pull` |
+| `agent:rework` | 退回重做 | `review rework` |
+| `agent:accepted` | 驗收通過 | `review accept` |
+
+每個轉移同時寫一個 `<!-- agentflow:<event> ... -->` marker 到 comment，指標從 marker 計算。
+分類使用英文識別字（`knowledge`、`environment`、`verification`、`permission`、`feedback`、`requirement`）；
+解析時也接受繁中名稱，所以用中文寫的報告與 marker 仍會被計入。
+
+GitHub adapter 不保存 token：本機用 `gh auth login`，Actions 用 `GITHUB_TOKEN` 或 GitHub App token。
+agent 請用專用身分（GitHub App 或 machine user），不要用個人帳號。
+
+## 已知限制（MVP 誠實清單）
+
+- **盤點是「有設定」而不是「有在運作」。** 有 feedback.yml 不代表它真的會回送成功。
+  v0.2 加 `audit --evidence`：用 ALM/CI API 檢查最近 N 次執行實際成功。
+- hash chain 只能偵測竄改，不能防止；正式環境需另外送到 agent 寫不到的 append-only 儲存
+  （Actions artifact、S3 Object Lock、log 平台）。
+- `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
+- 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。

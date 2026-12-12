@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal, Protocol
+
+
+@dataclass
+class Comment:
+    author: str
+    body: str
+    created_at: str
+
+
+@dataclass
+class Task:
+    id: str
+    title: str
+    body: str = ""
+    labels: list[str] = field(default_factory=list)
+    state: Literal["open", "closed"] = "open"
+    assignees: list[str] = field(default_factory=list)
+    created_at: str = ""
+    updated_at: str = ""
+    closed_at: str = ""
+    url: str = ""
+    comments: list[Comment] = field(default_factory=list)
+
+
+class ALM(Protocol):
+    name: str
+
+    def get(self, task_id: str) -> Task: ...
+    def list(self, label: str | None = None, state: str = "all", limit: int = 300) -> list[Task]: ...
+    def create(self, title: str, body: str, labels: list[str] | None = None) -> Task: ...
+    def comment(self, task_id: str, body: str) -> None: ...
+    def add_labels(self, task_id: str, labels: list[str]) -> None: ...
+    def remove_labels(self, task_id: str, labels: list[str]) -> None: ...
+    def assign(self, task_id: str, login: str) -> None: ...
+    def ensure_labels(self, labels: dict[str, str]) -> None: ...
+
+
+def norm_id(task_id: str) -> str:
+    return str(task_id).lstrip("#").removeprefix("WI-").removeprefix("wi-")

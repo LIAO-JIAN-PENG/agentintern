@@ -1,0 +1,63 @@
+import json
+from pathlib import Path
+
+from agentflow import audit, config, scaffold
+from agentflow.cli import main
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_empty_repo_is_s0(cfg):
+    r = audit.run(cfg)
+    assert r.stage == "S0"
+    assert "knowledge" in r.weakest
+
+
+def test_s1_needs_architecture_section(cfg):
+    (cfg.root / "CLAUDE.md").write_text("# x\n\n## Architecture\n\nlayering\n")
+    assert audit.run(cfg).stage == "S1"
+
+
+def test_s2_requirements(cfg):
+    root = cfg.root
+    (root / "CLAUDE.md").write_text("# x\n## Architecture\n- a\n## Build\n`pip install -e .`\n## Test\n`pytest`\n")
+    (root / "scripts").mkdir()
+    (root / "scripts/dev-up.sh").write_text("#!/bin/sh\n")
+    (root / ".worktreeinclude").write_text(".env\n")
+    (root / "tests").mkdir()
+    (root / "tests/test_x.py").write_text("")
+    (root / ".claude").mkdir()
+    (root / ".claude/settings.json").write_text(json.dumps({"permissions": {"allow": ["Bash(pytest*)"]}}))
+    r = audit.run(cfg)
+    assert r.stage == "S2"
+    assert "verification" in r.weakest
+
+
+def test_warn_blocks_stage_only_when_asked(cfg):
+    (cfg.root / "CLAUDE.md").write_text("# project\njust one line\n")
+    assert audit.run(cfg).stage == "S1"
+    assert audit.run(cfg, warn_blocks_stage=True).stage == "S0"
+
+
+def test_init_scaffold_does_not_overwrite_and_reaches_s1(repo):
+    written = scaffold.init(repo)
+    assert "CLAUDE.md" in written and ".gitignore" in written
+    assert scaffold.init(repo) == []
+    assert audit.run(config.load(repo)).stage == "S1"
+
+
+def test_json_output_has_stage(cfg, capsys):
+    assert main(["-C", str(cfg.root), "audit", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["stage"] == "S0" and data["gaps"]
+
+
+def test_min_stage_gate(cfg):
+    assert main(["-C", str(cfg.root), "audit", "--min-stage", "S2"]) == 1
+
+
+def test_dogfood_this_repo_meets_min_stage():
+    cfg = config.load(ROOT)
+    r = audit.run(cfg)
+    from agentflow.premises import stage_index
+    assert stage_index(r.stage) >= stage_index(cfg["project"]["min_stage"]), r.to_markdown()

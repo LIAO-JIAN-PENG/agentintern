@@ -1,0 +1,102 @@
+import json
+from datetime import UTC, datetime, timedelta
+
+from agentflow import metrics, reports, task
+from agentflow.alm import Comment, GitHubALM, Task
+
+PLAN = """\
+# Plan
+
+## Subtasks
+
+### Add --json output
+#### Acceptance criteria
+- output contains a stage field
+#### Scope
+- src/agentflow/audit.py
+
+### Redesign the login flow
+#### Acceptance criteria
+- a better user experience
+"""
+
+
+def test_pull_dispatch_done_roundtrip(cfg, alm):
+    t = alm.create("Big task", "## Acceptance criteria\n- many things", ["agent:blocked"])
+    alm.comment(t.id, reports.render(reports.validate(dict(reports.BLOCKED_EXAMPLE))))
+
+    r = task.pull(alm, cfg, t.id, me="jpeng")
+    assert r.worktree.exists() and r.branch == f"agent/{t.id}"
+    assert r.reports == 1
+    got = alm.get(t.id)
+    assert "agent:human-takeover" in got.labels and "agent:blocked" not in got.labels
+    assert "jpeng" in got.assignees
+
+    (r.dir / "plan.md").write_text(PLAN)
+    items = task.dispatch(alm, cfg, t.id, repo_stage="S2")
+    assert [i.verdict for i in items] == ["routine", "complex"]
+    child = alm.get(items[0].task_id)
+    assert "agent-ready" in child.labels and f"Parent: #{t.id}" in child.body
+    assert "agent-ready" not in alm.get(items[1].task_id).labels
+
+    f = task.done(alm, cfg, t.id, check_push=False)
+    assert f.exists() and not r.worktree.exists()
+    assert "agent:review" in alm.get(t.id).labels
+
+
+def test_worktreeinclude_copies_env(cfg, alm):
+    (cfg.root / ".worktreeinclude").write_text(".env\n")
+    (cfg.root / ".env").write_text("SECRET=1")
+    t = alm.create("x", "")
+    r = task.pull(alm, cfg, t.id, me="me")
+    assert (r.worktree / ".env").read_text() == "SECRET=1"
+
+
+def _t(i, labels, comments=(), created=None, closed=None, updated=None):
+    now = datetime.now(UTC)
+    iso = lambda d: d.strftime("%Y-%m-%dT%H:%M:%SZ") if d else ""
+    return Task(id=str(i), title="t", labels=list(labels),
+                created_at=iso(created or now - timedelta(days=1)), closed_at=iso(closed),
+                updated_at=iso(updated or now),
+                comments=[Comment("bot", c, "") for c in comments])
+
+
+def test_metrics_count_delivery_and_read_legacy_zh_tw_markers(cfg):
+    now = datetime.now(UTC)
+    ts = [
+        _t(1, ["agent:accepted"], created=now - timedelta(hours=10), closed=now),
+        _t(2, ["agent:accepted"], ["<!-- agentflow:rework -->", "/intervention 30m"]),
+        _t(3, ["agent:blocked"], ["<!-- agentflow:blocked category=驗證 -->", "/介入 1 小時"]),
+        _t(4, ["agent:in-progress"], updated=now - timedelta(hours=9)),
+        _t(5, ["bug"]),
+    ]
+    m = metrics.compute(ts, cfg, days=7)
+    assert m.dispatched == 4 and m.accepted == 2 and m.blocked == 1
+    assert m.first_pass_rate == 0.5
+    assert m.blocked_by_category == {"verification": 1}
+    assert m.stuck == ["4"]
+    assert m.intervention_min_avg == 45.0
+    assert m.lead_time_h_median == 10.0
+    md = metrics.weekly(m, "S2", "S3", ["verification"], "demo", "2026-W50")
+    assert "First pass    50%" in md and "verification 1" in md
+
+
+def test_github_adapter_uses_gh_cli():
+    calls = []
+
+    def fake(args, stdin):
+        calls.append((args, stdin))
+        if args[:2] == ["issue", "view"]:
+            return json.dumps({"number": 7, "title": "T", "body": "b", "labels": [{"name": "agent-ready"}],
+                               "state": "OPEN", "assignees": [], "comments": [
+                                   {"author": {"login": "bot"}, "body": "hi", "createdAt": "2026-12-01T00:00:00Z"}]})
+        if args[:2] == ["issue", "create"]:
+            return "https://github.com/o/r/issues/8\n"
+        return ""
+
+    gh = GitHubALM("o/r", runner=fake)
+    t = gh.get("#7")
+    assert t.id == "7" and t.labels == ["agent-ready"] and t.state == "open" and t.comments[0].author == "bot"
+    assert gh.create("x", "body", ["agent-ready"]).id == "8"
+    gh.comment("7", "hello")
+    assert calls[-1] == (["issue", "comment", "7", "-R", "o/r", "--body-file", "-"], "hello")

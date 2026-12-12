@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "agentflow hook pre-tool-use" } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "agentflow hook stop" } ] }
+    ]
+  }
+}

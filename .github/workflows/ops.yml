@@ -1,0 +1,25 @@
+name: ops
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+    - cron: "41 0 * * 1"     # why: Monday 08:41 Asia/Taipei, the weekly report run below matches this string
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  ops:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e .
+      - name: stuck detection
+        run: agentflow stuck --comment
+      - name: weekly metrics
+        if: github.event.schedule == '41 0 * * 1' || github.event_name == 'workflow_dispatch'
+        run: agentflow weekly --days 7 | tee -a "$GITHUB_STEP_SUMMARY"

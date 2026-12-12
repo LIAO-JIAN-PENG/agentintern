@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.venv/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+site/
+# agentflow
+.agentflow/tasks/
+.agentflow/out/
+.agentflow/audit/
+.agentflow/local-alm.json
+.claude/settings.local.json
+.env

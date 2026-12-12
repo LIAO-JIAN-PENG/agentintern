@@ -1,0 +1,31 @@
+# Dogfooding：用 agentflow 開發 agentflow
+
+[English](DOGFOODING.md) | **繁體中文**
+
+目標不是「示範」，而是**證明 agent-flow 可行**：這個 repo 的每一個新功能，都要走自己定義的流程，
+並且用自己的指標回報結果。如果 agentflow 不能讓自己的開發變快、變可信，它就不該被推給別人。
+
+## 規則
+
+1. 所有新功能都從 issue 開始（`.github/ISSUE_TEMPLATE/agent-task.yml`，驗收條件必填）。
+2. 先 `agentflow classify`：例行 → 標 `agent-ready` 交給遠端 agent；複雜 → 本地 `task pull` 拆解。
+3. agent 不准只說做不到：沒有報告，Stop hook 擋、CI report gate 擋。
+4. 每個阻塞報告的分類，都要在一週內變成一張基建 issue（或說明為什麼不修）。
+5. 每週一 `ops.yml` 產出週報；`docs/WEEKLY.md` 手動留存重點，作為「這套方法有沒有用」的證據。
+6. CI gate：`agentflow audit --min-stage S2`。升級後提高 `min_stage`，只升不降。
+
+## 起步清單（把這個 repo 從 S3 推到 S4）
+
+| 缺口 | 行動 | 完成定義 |
+|---|---|---|
+| 權限：agent 專用身分 | 建 GitHub App（contents/issues/PRs 寫入），token 存 `AGENTFLOW_BOT_TOKEN`，填 `alm.agent_login` | `agentflow audit` 的 perm.identity ✅；agent PR 作者是 bot |
+| 模型 | 設 `ANTHROPIC_API_KEY` secret | agent.yml 跑完一張例行 issue |
+| label | `agentflow labels sync` | 所有狀態 label 存在 |
+| 種子 issue | `scripts/seed-issues.sh` | roadmap v0.2 的 issue 都在 GitHub 上，且已跑過 classify |
+
+## 要觀察的訊號
+
+- **阻塞率依分類**：哪個前提最常擋住 agent？那就是下一個要補的基建。
+- **一次通過率**：spec 與 skill 的品質。
+- **本地接手比例**：多少任務最後要人 pull？拆解後子任務的例行比例是多少？
+- **agent 改到「不要碰」清單的次數**：應該是 0；不是 0 代表 policy 或 CLAUDE.md 有洞。

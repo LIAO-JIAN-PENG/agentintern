@@ -1,0 +1,26 @@
+name: feedback
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions:
+  issues: write
+  pull-requests: read
+  actions: read
+
+jobs:
+  ci-failed:
+    if: github.event.workflow_run.conclusion == 'failure' && startsWith(github.event.workflow_run.head_branch, 'agent/')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Send the failed log back to the agent (the @agentflow comment re-triggers agent.yml)
+        run: |
+          ISSUE="${BRANCH#agent/}"
+          LOG=$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --log-failed | tail -n 80)
+          printf '@agentflow CI failed. Please fix it and deliver a new verify report.\n\n<details><summary>failed log</summary>\n\n```\n%s\n```\n</details>\n<!-- agentflow:ci-fail -->\n' "$LOG" \
+            | gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file -

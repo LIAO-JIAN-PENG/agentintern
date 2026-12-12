@@ -1,0 +1,45 @@
+[project]
+name = "agentflow"
+target_stage = "S4"
+min_stage = "S2"
+
+[alm]
+provider = "github"          # github | local
+repo = ""                    # owner/name; empty = inferred by gh from the git remote
+agent_login = ""             # why: left empty on purpose until a dedicated GitHub App / machine user exists
+
+[labels]
+ready = "agent-ready"
+in_progress = "agent:in-progress"
+review = "agent:review"
+blocked = "agent:blocked"
+human = "agent:human-takeover"
+rejected = "agent:rework"
+accepted = "agent:accepted"
+blocked_prefix = "blocked:"
+
+[risk]
+high_paths = [
+  "**/auth/**", "**/migration*/**", "**/*.sql",
+  ".github/workflows/**", "helm/**", "charts/**",
+  "pyproject.toml", "package.json", "pom.xml",
+  "src/agentflow/audit_log.py", "src/agentflow/hooks.py",
+]
+
+[policy]
+deny_bash = [
+  "git\\s+push\\s+.*--force",
+  "git\\s+push\\s+.*\\b(main|master)\\b",
+  "rm\\s+-rf\\s+/",
+  "kubectl\\s+.*--context[= ]\\S*prod",
+  "curl\\s+.*\\|\\s*(ba)?sh",
+]
+
+[paths]
+tasks_dir = ".agentflow/tasks"
+reports_dir = ".agentflow/out"
+audit_log = ".agentflow/audit/actions.jsonl"
+eval_dir = "evals"
+
+[stuck]
+hours = 4

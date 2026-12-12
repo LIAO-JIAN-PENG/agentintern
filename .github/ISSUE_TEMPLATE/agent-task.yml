@@ -1,0 +1,30 @@
+name: Agent task
+description: A task that can be dispatched to an agent (must have automatically verifiable acceptance criteria)
+labels: []
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences on the problem and why it matters
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: A list; each item must be verifiable by a test, screenshot or log (avoid "easy to use", "reasonable")
+      placeholder: |
+        - `agentflow audit --json` output contains a `stage` field
+        - a repo without CLAUDE.md is rated S0
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Paths you expect to change (used by classification to judge risk)
+      placeholder: |
+        - src/agentflow/audit.py
+    validations:
+      required: false
