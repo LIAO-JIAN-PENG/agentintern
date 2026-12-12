@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import copy
+import os
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import i18n
+
 DEFAULTS: dict[str, Any] = {
-    "project": {"name": "", "target_stage": "S2", "min_stage": "S0"},
+    "project": {"name": "", "target_stage": "S2", "min_stage": "S0", "language": i18n.DEFAULT},
     "alm": {"provider": "github", "repo": "", "agent_login": ""},
     "labels": {
         "ready": "agent-ready",
@@ -58,6 +62,10 @@ class Config:
     def labels(self) -> dict:
         return self.data["labels"]
 
+    @property
+    def language(self) -> str:
+        return self.data["project"]["language"]
+
 
 def find_root(start: Path | None = None) -> Path:
     cur = (start or Path.cwd()).resolve()
@@ -67,10 +75,12 @@ def find_root(start: Path | None = None) -> Path:
     return cur
 
 
-def load(root: Path | None = None) -> Config:
+def load(root: Path | None = None, language: str | None = None) -> Config:
     root = find_root(root)
     f = root / CONFIG_REL
-    if f.exists():
-        with f.open("rb") as fh:
-            return Config(root=root, data=_merge(DEFAULTS, tomllib.load(fh)), exists=True)
-    return Config(root=root, data=_merge(DEFAULTS, {}), exists=False)
+    exists = f.exists()
+    loaded = tomllib.loads(f.read_text(encoding="utf-8")) if exists else {}
+    data = _merge(copy.deepcopy(DEFAULTS), loaded)
+    chosen = language or os.environ.get("AGENTINTERN_LANGUAGE") or data["project"]["language"]
+    data["project"]["language"] = i18n.normalize(chosen)
+    return Config(root=root, data=data, exists=exists)

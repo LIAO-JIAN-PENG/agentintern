@@ -34,3 +34,10 @@ description: When a task cannot proceed, produce a structured blocked report (in
 - **Commit and push** whatever is finished anyway and list it in `done`; never throw it away.
 - List at least one `tried`; stopping without trying is not acceptable.
 - When done, run `agentintern report validate`; once it passes, `agentintern report post .agentintern/out/blocked.json`.
+
+## Language
+
+Run `agentintern language` (default `en`) and write everything a human reads in that language: the PR description,
+issue comments, and free-text report fields such as `stuck_at`, `needs`, `note` and `anomalies`. Keep the machine
+contract in English: JSON keys, enum values (`pass`, `blocked`, `high`, premise categories), markers, labels and
+branch names. Acceptance criteria are copied verbatim from the issue, never translated.

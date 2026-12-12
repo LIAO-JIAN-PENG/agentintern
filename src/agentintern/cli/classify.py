@@ -11,7 +11,7 @@ from .output import out
 
 def cmd_classify(a, cfg):
     body = Path(a.file).read_text(encoding="utf-8") if a.file else get_alm(cfg).get(a.task).body
-    r = classify(body, repo_stage(cfg, a.stage), cfg["risk"]["high_paths"], paths=a.paths)
+    r = classify(body, repo_stage(cfg, a.stage), cfg["risk"]["high_paths"], paths=a.paths, language=cfg.language)
     out(r.to_json() if a.json else r.to_markdown())
     if a.task and (a.comment or a.label):
         alm = get_alm(cfg)

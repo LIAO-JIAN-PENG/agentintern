@@ -74,6 +74,27 @@ agentintern classify 12          # pre-dispatch classification (exit 0 = routine
 | `agentintern stuck [--comment]` | stuck-task detection |
 | `agentintern hook pre-tool-use\|stop` | Claude Code hooks (audit log, policy, required report) |
 | `agentintern log verify` | verify the hash-chained audit log |
+| `agentintern language` | print the resolved output language |
+
+## Output language
+
+Reports, the audit, classification, the weekly report and the automatic ALM comments come in English (`en`) or
+Traditional Chinese (`zh-TW`). Agents are told to write PR descriptions, issue comments and report prose in the same
+language.
+
+```bash
+agentintern --language zh-TW report render .agentintern/out/verify.json   # one command
+AGENTINTERN_LANGUAGE=zh-TW agentintern weekly                              # one shell / CI job
+```
+
+```toml
+[project]
+language = "zh-TW"   # the whole repo, local and remote agents alike
+```
+
+Resolution order: `--language` > `AGENTINTERN_LANGUAGE` > `[project] language` > `en`. Whatever the language, the
+machine contract stays English — markers, JSON keys, enum values, labels — so metrics and the CI report gate keep
+working. Acceptance criteria are quoted verbatim, never translated.
 
 ## Lifecycle of an issue
 

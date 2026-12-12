@@ -41,3 +41,10 @@ Write `.agentintern/out/verify.json`:
   ```
   ````
 - When done: `agentintern report validate` → open the PR → `agentintern report post .agentintern/out/verify.json`.
+
+## Language
+
+Run `agentintern language` (default `en`) and write everything a human reads in that language: the PR description,
+issue comments, and free-text report fields such as `stuck_at`, `needs`, `note` and `anomalies`. Keep the machine
+contract in English: JSON keys, enum values (`pass`, `blocked`, `high`, premise categories), markers, labels and
+branch names. Acceptance criteria are copied verbatim from the issue, never translated.

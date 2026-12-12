@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from . import reports
+from . import i18n, reports
 from .alm import ALM, norm_id
 from .markers import marker
 from .premises import Premise
@@ -18,9 +18,9 @@ def label_colors(labels: dict) -> dict[str, str]:
     return colors
 
 
-def post_report(alm: ALM, labels: dict, task_id: str, data: dict) -> str:
+def post_report(alm: ALM, labels: dict, task_id: str, data: dict, language: str = i18n.DEFAULT) -> str:
     tid = norm_id(task_id)
-    alm.comment(tid, reports.render(data))
+    alm.comment(tid, reports.render(data, language))
     alm.remove_labels(tid, [labels["in_progress"]])
     if data["kind"] == "blocked":
         alm.add_labels(tid, [labels["blocked"], f"{labels['blocked_prefix']}{data['category']}"])
@@ -29,25 +29,25 @@ def post_report(alm: ALM, labels: dict, task_id: str, data: dict) -> str:
     return tid
 
 
-def accept(alm: ALM, labels: dict, task_id: str, who: str) -> None:
+def accept(alm: ALM, labels: dict, task_id: str, who: str, language: str = i18n.DEFAULT) -> None:
     alm.remove_labels(task_id, [labels["review"], labels["rejected"]])
     alm.add_labels(task_id, [labels["accepted"]])
-    alm.comment(task_id, f"✅ Accepted ({who})\n{marker('accept')}")
+    alm.comment(task_id, f"{i18n.t(language, 'comment.accept', who=who)}\n{marker('accept')}")
 
 
-def rework(alm: ALM, labels: dict, task_id: str, who: str, reason: str) -> None:
+def rework(alm: ALM, labels: dict, task_id: str, who: str, reason: str, language: str = i18n.DEFAULT) -> None:
     if not reason:
         raise ValueError("rework needs a one-line reason (--reason)")
     alm.remove_labels(task_id, [labels["review"]])
     alm.add_labels(task_id, [labels["rejected"], labels["ready"]])
-    alm.comment(task_id, f"↩️ Sent back for rework ({who}): {reason}\n{marker('rework')}")
+    alm.comment(task_id, f"{i18n.t(language, 'comment.rework', who=who, reason=reason)}\n{marker('rework')}")
 
 
-def take_over(alm: ALM, labels: dict, task_id: str, who: str, branch: str) -> None:
+def take_over(alm: ALM, labels: dict, task_id: str, who: str, branch: str, language: str = i18n.DEFAULT) -> None:
     alm.remove_labels(task_id, [labels["in_progress"], labels["blocked"], labels["ready"]])
     alm.add_labels(task_id, [labels["human"]])
     alm.assign(task_id, who)
-    alm.comment(task_id, f"🙋 {who} took this over manually (`agentintern task pull`), branch `{branch}`.\n{marker('pull')}")
+    alm.comment(task_id, f"{i18n.t(language, 'comment.take_over', who=who, branch=branch)}\n{marker('pull')}")
 
 
 def hand_back(alm: ALM, labels: dict, task_id: str, handoff: str) -> None:
@@ -56,6 +56,5 @@ def hand_back(alm: ALM, labels: dict, task_id: str, handoff: str) -> None:
     alm.add_labels(task_id, [labels["review"]])
 
 
-def flag_stuck(alm: ALM, task_id: str, hours: int) -> None:
-    alm.comment(task_id, f"⏳ No progress for over {hours} h. Agent: deliver a verify or blocked report; "
-                         f"or a human takes over with `agentintern task pull`.\n{marker('stuck')}")
+def flag_stuck(alm: ALM, task_id: str, hours: int, language: str = i18n.DEFAULT) -> None:
+    alm.comment(task_id, f"{i18n.t(language, 'comment.stuck', hours=hours)}\n{marker('stuck')}")

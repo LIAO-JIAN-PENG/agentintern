@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field
+from functools import partial
 from pathlib import Path
 
-from ..premises import PREMISE_HINTS, STAGE_DESC, STAGES, Premise
+from .. import i18n
+from ..premises import STAGES, Premise
 
 PASS, FAIL, WARN = "pass", "fail", "warn"
 ICON = {PASS: "✅", FAIL: "❌", WARN: "⚠️"}
@@ -32,6 +34,7 @@ class AuditResult:
     stage: str
     weakest: list[str]
     checks: list[Check] = field(default_factory=list)
+    language: str = i18n.DEFAULT
 
     @property
     def gaps(self) -> list[Check]:
@@ -42,7 +45,7 @@ class AuditResult:
         return {
             "root": self.root,
             "stage": self.stage,
-            "stage_desc": STAGE_DESC[self.stage],
+            "stage_desc": i18n.t(self.language, f"stage.desc.{self.stage}"),
             "weakest": self.weakest,
             "checks": [c.to_dict() for c in self.checks],
             "gaps": [c.id for c in self.gaps],
@@ -52,12 +55,14 @@ class AuditResult:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=2)
 
     def to_markdown(self) -> str:
+        say = partial(i18n.t, self.language)
+        weakest = ", ".join(self.weakest) or "—"
         lines = [
-            f"# Readiness audit: {Path(self.root).name}",
+            say("audit.title", name=Path(self.root).name),
             "",
-            f"**Stage: {self.stage}** ({STAGE_DESC[self.stage]})  Weakest premise: {', '.join(self.weakest) or '—'}",
+            say("audit.summary", stage=self.stage, desc=say(f"stage.desc.{self.stage}"), weakest=weakest),
             "",
-            "| Premise | Check | Status | Evidence | Needed for |",
+            say("audit.table_header"),
             "|---|---|---|---|---|",
         ]
         for c in self.checks:
@@ -65,7 +70,8 @@ class AuditResult:
                 f"| {c.premise.value} | {c.title} | {ICON[c.status]} | {c.evidence or '—'} | {c.required_for_stage} |"
             )
         if self.gaps:
-            lines += ["", "## Gaps (ordered by impact, ready to file as infrastructure tickets)", ""]
+            lines += ["", say("audit.gaps_heading"), ""]
             for i, c in enumerate(self.gaps, 1):
-                lines.append(f"{i}. [{c.required_for_stage} | {c.premise.value}] {c.title} → {PREMISE_HINTS[c.premise]}")
+                hint = say(f"premise.hint.{c.premise.value}")
+                lines.append(f"{i}. [{c.required_for_stage} | {c.premise.value}] {c.title} → {hint}")
         return "\n".join(lines)

@@ -5,9 +5,10 @@ import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
-from . import workflow
+from . import i18n, workflow
 from .alm import ALM, norm_id
 from .classify import classify
 from .config import Config
@@ -78,23 +79,16 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
     copied = copy_worktreeinclude(cfg.root, wt)
 
     prior = [c for c in t.comments if AGENT_REPORT.search(c.body)]
+    say = partial(i18n.t, cfg.language)
+    reports = "\n\n---\n\n".join(c.body for c in prior) or say("common.none")
     (d / "history.md").write_text(
-        f"# {t.title} (#{tid})\n\n{t.url}\n\n## Spec\n\n{t.body}\n\n## Reports left by the agent\n\n"
-        + ("\n\n---\n\n".join(c.body for c in prior) or "(none)"),
-        encoding="utf-8",
+        say("task.history", title=t.title, task=tid, url=t.url, body=t.body, reports=reports), encoding="utf-8"
     )
-    (d / "CLAUDE.md").write_text(
-        f"# Task #{tid}: {t.title}\n\n"
-        f"- Spec and the agent's past reports: @history.md\n- Code is in worktree/ (branch `{br}`)\n"
-        f"- Write the plan in plan.md; to split it, use \"### Subtask title\" + \"#### Acceptance criteria\", "
-        f"then run `agentintern task dispatch {tid}`\n"
-        f"- When finished, run `agentintern task done {tid}`\n",
-        encoding="utf-8",
-    )
+    (d / "CLAUDE.md").write_text(say("task.claude_md", task=tid, title=t.title, branch=br), encoding="utf-8")
     if not (d / "plan.md").exists():
-        (d / "plan.md").write_text(f"# Plan: #{tid}\n\n## Subtasks\n\n", encoding="utf-8")
+        (d / "plan.md").write_text(say("task.plan", task=tid), encoding="utf-8")
 
-    workflow.take_over(alm, cfg.labels, tid, me, br)
+    workflow.take_over(alm, cfg.labels, tid, me, br, cfg.language)
     return PullResult(dir=d, worktree=wt, branch=br, copied=copied, reports=len(prior))
 
 
@@ -129,13 +123,14 @@ def dispatch(alm: ALM, cfg: Config, task_id: str, repo_stage: str, dry_run: bool
     plan_f = task_dir(cfg, tid) / "plan.md"
     if not plan_f.exists():
         raise FileNotFoundError(f"{plan_f} does not exist; run `agentintern task pull {tid}` first")
+    say = partial(i18n.t, cfg.language)
     items = []
     for title, body in parse_subtasks(plan_f.read_text(encoding="utf-8")):
-        r = classify(body, repo_stage, cfg["risk"]["high_paths"])
+        r = classify(body, repo_stage, cfg["risk"]["high_paths"], language=cfg.language)
         new_id = "-"
         if not dry_run:
             labels = [cfg.labels["ready"]] if r.verdict == "routine" else []
-            full = f"{body}\n\n---\nParent: #{tid}\n\n<details><summary>Classification</summary>\n\n{r.to_markdown()}\n</details>"
+            full = say("task.child_body", body=body, task=tid, classification=r.to_markdown())
             t = alm.create(title, full, labels)
             new_id = t.id
             if r.verdict == "routine" and cfg["alm"].get("agent_login"):
@@ -145,9 +140,9 @@ def dispatch(alm: ALM, cfg: Config, task_id: str, repo_stage: str, dry_run: bool
                     pass  # why: the agent account may not be a collaborator; the label is the dispatch signal
         items.append(DispatchItem(title, r.verdict, new_id, r.reasons))
     if items and not dry_run:
-        lines = [f"- [ ] #{i.task_id} {i.title} — {'🟢 dispatched to agent' if i.verdict == 'routine' else '🟠 left for a human'}"
-                 for i in items]
-        alm.comment(tid, "## Subtasks\n\n" + "\n".join(lines) + f"\n{marker('dispatch')}")
+        lines = [say("task.subtask_line", task=i.task_id, title=i.title,
+                     state=say("task.dispatched" if i.verdict == "routine" else "task.left_for_human")) for i in items]
+        alm.comment(tid, say("task.subtasks_heading") + "\n\n" + "\n".join(lines) + f"\n{marker('dispatch')}")
     return items
 
 
@@ -166,10 +161,9 @@ def done(alm: ALM, cfg: Config, task_id: str, check_push: bool = True, keep_work
                 raise RuntimeError(f"branch {br} is not pushed (or missing on the remote); use --no-push-check to skip")
         log = git(wt, "log", "--oneline", "-n", "20", check=False)
     plan = (d / "plan.md").read_text(encoding="utf-8") if (d / "plan.md").exists() else ""
-    handoff = (
-        f"## 🤝 Handoff summary | #{tid}\n\n**Branch** `{br}`\n\n**Commits**\n```\n{log or '(none)'}\n```\n\n"
-        f"**Plan**\n\n{plan.strip() or '(none)'}\n\n{marker('handoff')}\n"
-    )
+    none = i18n.t(cfg.language, "common.none")
+    summary = i18n.t(cfg.language, "task.handoff", task=tid, branch=br, log=log or none, plan=plan.strip() or none)
+    handoff = f"{summary}\n\n{marker('handoff')}\n"
     d.mkdir(parents=True, exist_ok=True)
     (d / "handoff.md").write_text(handoff, encoding="utf-8")
     workflow.hand_back(alm, cfg.labels, tid, handoff)

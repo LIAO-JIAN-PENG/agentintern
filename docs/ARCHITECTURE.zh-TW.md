@@ -55,6 +55,7 @@
 src/agentintern/
   premises · config            定義與設定（不依賴其他模組）
   markers                      comment marker 契約（寫入 + 解析）
+  i18n/   en · zh_tw             所有給人看的字串的訊息目錄
   workflow                     label 狀態機（所有轉移集中一處）
   audit/  model · checks · engine · agent
   classify · reports · task · metrics · scaffold
@@ -65,14 +66,16 @@ src/agentintern/
 
 | 要新增… | 只需改 | 由誰把關 |
 |---|---|---|
-| premise 或 stage 條件 | `premises.py`、`audit/checks.py` 的 `CHECKS` | `tests/test_audit.py` |
+| premise 或 stage 條件 | `premises.py`、`audit/checks.py` 的 `CHECKS`、每份 `i18n/` 目錄的文字 | `tests/test_audit.py`、`tests/test_i18n.py` |
+| 給人看的字串 | 每份 `i18n/` 目錄加一個 key，用 `i18n.t(language, key)` 取用 | `tests/test_i18n.py` |
+| 輸出語言 | `i18n/<code>.py` + `i18n.CATALOGS` 一筆 | `tests/test_i18n.py` |
 | audit 證據來源（v0.2 `--evidence`） | `audit/` 新模組，在 `audit/engine.py` 接上 | — |
 | ALM（ADO、GitLab） | `alm/<name>.py` + `alm.PROVIDERS` 一筆 | `tests/test_layering.py` |
 | CLI 指令 | `cli/<name>.py`（`register(sub)`）+ `COMMANDS` | — |
 | label 轉移或 marker | `workflow.py` / `markers.py` | `tests/test_workflow.py`、`tests/test_layering.py` |
 
 `tests/test_layering.py` 強制：只有 `cli/` 會 import `cli`；ALM 實作只能透過 `alm` package 取得；
-只有 `markers.py` 含有 marker 字面值。詳見 [ADR-0006](adr/0006-module-layout-and-extension-points.zh-TW.md)。
+只有 `markers.py` 含有 marker 字面值。詳見 [ADR-0006](adr/0006-module-layout-and-extension-points.zh-TW.md)。輸出語言見 [ADR-0007](adr/0007-output-language.zh-TW.md)。
 
 GitHub adapter 不保存 token：本機用 `gh auth login`，Actions 用 `GITHUB_TOKEN` 或 GitHub App token。
 agent 請用專用身分（GitHub App 或 machine user），不要用個人帳號。

@@ -46,6 +46,7 @@
 src/agentintern/
   premises · config            definitions and configuration (no dependencies on other modules)
   markers                      comment-marker contract (write + parse)
+  i18n/   en · zh_tw             message catalogs for every human-facing string
   workflow                     label state machine (every transition in one place)
   audit/  model · checks · engine · agent
   classify · reports · task · metrics · scaffold
@@ -56,7 +57,9 @@ src/agentintern/
 
 | To add… | Touch only | Guarded by |
 |---|---|---|
-| a premise or stage condition | `premises.py`, `CHECKS` in `audit/checks.py` | `tests/test_audit.py` |
+| a premise or stage condition | `premises.py`, `CHECKS` in `audit/checks.py`, texts in every `i18n/` catalog | `tests/test_audit.py`, `tests/test_i18n.py` |
+| a human-facing string | a key in every `i18n/` catalog, `i18n.t(language, key)` | `tests/test_i18n.py` |
+| an output language | `i18n/<code>.py` + one entry in `i18n.CATALOGS` | `tests/test_i18n.py` |
 | an audit evidence source (v0.2 `--evidence`) | new module in `audit/`, wired in `audit/engine.py` | — |
 | an ALM (ADO, GitLab) | `alm/<name>.py` + one entry in `alm.PROVIDERS` | `tests/test_layering.py` |
 | a CLI command | `cli/<name>.py` with `register(sub)` + `COMMANDS` | — |
@@ -64,6 +67,7 @@ src/agentintern/
 
 `tests/test_layering.py` enforces: only `cli/` imports `cli`; ALM implementations are reached only through the `alm`
 package; only `markers.py` contains the marker literal. See [ADR-0006](adr/0006-module-layout-and-extension-points.md).
+Output language: [ADR-0007](adr/0007-output-language.md).
 
 The GitHub adapter never stores tokens: locally it relies on `gh auth login`, in Actions on `GITHUB_TOKEN` or a GitHub
 App token. Agents should run under a dedicated identity (GitHub App or machine user), never a personal account.

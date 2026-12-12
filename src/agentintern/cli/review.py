@@ -8,9 +8,9 @@ from .output import me
 def cmd_review(a, cfg):
     alm = get_alm(cfg)
     if a.decision == "accept":
-        workflow.accept(alm, cfg.labels, a.task, me())
+        workflow.accept(alm, cfg.labels, a.task, me(), cfg.language)
     else:
-        workflow.rework(alm, cfg.labels, a.task, me(), a.reason)
+        workflow.rework(alm, cfg.labels, a.task, me(), a.reason, cfg.language)
     return 0
 
 

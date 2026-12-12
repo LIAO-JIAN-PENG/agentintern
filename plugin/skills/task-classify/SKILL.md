@@ -13,3 +13,10 @@ description: Before dispatch, decide whether a task is routine (can go to a remo
 
 The way out for a complex task is not forcing it but splitting it: after `agentintern task pull` locally, write the
 subtasks into plan.md (`### Title` + `#### Acceptance criteria` + `#### Scope`), then run `agentintern task dispatch`.
+
+## Language
+
+Run `agentintern language` (default `en`) and write everything a human reads in that language: the PR description,
+issue comments, and free-text report fields such as `stuck_at`, `needs`, `note` and `anomalies`. Keep the machine
+contract in English: JSON keys, enum values (`pass`, `blocked`, `high`, premise categories), markers, labels and
+branch names. Acceptance criteria are copied verbatim from the issue, never translated.

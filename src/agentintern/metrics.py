@@ -5,7 +5,9 @@ import statistics
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
+from functools import partial
 
+from . import i18n
 from .alm import Task
 from .config import Config
 from .markers import BLOCKED, REWORK, has_any
@@ -116,22 +118,26 @@ def _pct(x: float | None) -> str:
     return "—" if x is None else f"{x * 100:.0f}%"
 
 
-def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str, week: str = "") -> str:
+def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str, week: str = "",
+           language: str = i18n.DEFAULT) -> str:
+    say = partial(i18n.t, language)
     week = week or datetime.now(UTC).strftime("%G-W%V")
     cats = " | ".join(f"{k} {v}" for k, v in m.blocked_by_category.items()) or "—"
+    lead = m.lead_time_h_median if m.lead_time_h_median is not None else "—"
+    intervention = m.intervention_min_avg if m.intervention_min_avg is not None else "—"
+    body = [
+        say("weekly.stage", stage=stage, target=target, missing=", ".join(weakest) or "—"),
+        "",
+        say("weekly.period", dispatched=m.dispatched, accepted=m.accepted, rework=m.rework, blocked=m.blocked,
+            in_progress=m.in_progress),
+        say("weekly.first_pass", value=_pct(m.first_pass_rate)),
+        say("weekly.blocked_rate", value=_pct(m.blocked_rate)),
+        say("weekly.lead_time", value=lead),
+        say("weekly.intervention", value=intervention),
+        say("weekly.blocked_by", value=cats),
+        say("weekly.stuck", value=", ".join("#" + s for s in m.stuck) or "—"),
+    ]
     return (
-        f"# Agent delivery weekly | {week} | {project}\n\n"
-        "```\n"
-        f"Stage         {stage} → target {target} (missing: {', '.join(weakest) or '—'})\n\n"
-        f"This period   dispatched {m.dispatched} | accepted {m.accepted} | rework {m.rework} | "
-        f"blocked {m.blocked} | in progress {m.in_progress}\n"
-        f"First pass    {_pct(m.first_pass_rate)}\n"
-        f"Blocked rate  {_pct(m.blocked_rate)}\n"
-        f"Lead time     median {m.lead_time_h_median if m.lead_time_h_median is not None else '—'} h\n"
-        f"Intervention  avg {m.intervention_min_avg if m.intervention_min_avg is not None else '—'} min / task\n"
-        f"Blocked by    {cats}\n"
-        f"Stuck         {', '.join('#' + s for s in m.stuck) or '—'}\n"
-        "```\n\n"
-        "> Usage is input, not output. This report counts only delivery and blockers;\n"
-        "> every blocker category maps to an infrastructure ticket.\n"
+        f"{say('weekly.title', week=week, project=project)}\n\n```\n" + "\n".join(body) + "\n```\n\n"
+        f"{say('weekly.footer')}\n"
     )
