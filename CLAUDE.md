@@ -45,6 +45,7 @@ Extension points (one place each):
 
 ```bash
 scripts/dev-up.sh          # create .venv and pip install -e ".[dev]"
+scripts/kind-up.sh         # local kind cluster: dev writable, prod read-only (up / status / down)
 ```
 
 ## Test
