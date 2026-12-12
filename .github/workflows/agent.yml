@@ -60,7 +60,7 @@ jobs:
                  open a PR (with a ```json verify-report block in the description), then `agentintern report post .agentintern/out/verify.json`
                - Can't finish: write .agentintern/out/blocked.json following the blocked-report skill,
                  push whatever is done anyway, then `agentintern report post .agentintern/out/blocked.json`
-          claude_args: "--max-turns 60"
+          claude_args: "--model claude-sonnet-5-5 --max-turns 60"
 
       - name: Upload audit log (out of the agent's reach afterwards)
         if: always()
