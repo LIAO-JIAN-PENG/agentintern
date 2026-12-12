@@ -7,6 +7,7 @@ CONFIG = """\
 name = "{name}"
 target_stage = "S3"
 min_stage = "S1"
+language = "en"    # en | zh-TW: reports, ALM comments and agent-written prose
 
 [alm]
 provider = "github"

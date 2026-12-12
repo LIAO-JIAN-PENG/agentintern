@@ -13,7 +13,8 @@ def cmd_metrics(a, cfg):
         out(json.dumps(m.to_dict(), ensure_ascii=False, indent=2))
     else:
         r = audit.run(cfg)
-        out(metrics.weekly(m, r.stage, cfg["project"]["target_stage"], r.weakest, cfg["project"]["name"] or cfg.root.name))
+        project = cfg["project"]["name"] or cfg.root.name
+        out(metrics.weekly(m, r.stage, cfg["project"]["target_stage"], r.weakest, project, language=cfg.language))
     return 0
 
 
@@ -24,7 +25,7 @@ def cmd_stuck(a, cfg):
     for tid in m.stuck:
         out(f"⏳ #{tid} has made no progress for over {hours} h")
         if a.comment:
-            workflow.flag_stuck(alm, tid, hours)
+            workflow.flag_stuck(alm, tid, hours, cfg.language)
     return 0
 
 

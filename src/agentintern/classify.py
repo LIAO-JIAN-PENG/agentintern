@@ -4,8 +4,10 @@ import fnmatch
 import json
 import re
 from dataclasses import asdict, dataclass, field
+from functools import partial
 from typing import Literal
 
+from . import i18n
 from .markers import marker
 from .premises import stage_index
 
@@ -23,7 +25,7 @@ OBSERVABLE = re.compile(
     re.IGNORECASE,
 )
 MEDIUM_RISK_SCOPE = 5
-NO_CRITERIA = "no acceptance criteria"
+NO_CRITERIA = i18n.t(i18n.DEFAULT, "classify.reason.no_criteria")
 NEEDS_INTEGRATION = re.compile(r"(畫面|頁面|ui|e2e|截圖|瀏覽器|部署|測試環境|staging|整合|跨服務|browser)", re.IGNORECASE)
 
 
@@ -44,6 +46,7 @@ class ClassifyResult:
     criteria: list[Criterion] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
     suggestions: list[str] = field(default_factory=list)
+    language: str = i18n.DEFAULT
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -52,22 +55,23 @@ class ClassifyResult:
         return json.dumps(self.to_dict(), ensure_ascii=False, indent=2)
 
     def to_markdown(self) -> str:
+        say = partial(i18n.t, self.language)
         icon = {"yes": "✅", "no": "❌", "unsure": "⚠️"}
-        v = "🟢 routine → can be labeled agent-ready" if self.verdict == "routine" else "🟠 complex → handle locally or split first"
+        review = say("classify.needs_review") if self.human_code_review else ""
         lines = [
-            f"## Classification: {v}",
+            say("classify.heading", verdict=say(f"classify.verdict.{self.verdict}")),
             "",
-            f"- Risk: **{self.risk}**{' (needs human code review)' if self.human_code_review else ''}",
-            f"- Required stage: {self.required_stage}; repo is at: {self.repo_stage}",
+            say("classify.risk", risk=say(f"risk.{self.risk}"), review=review),
+            say("classify.stage", required=self.required_stage, repo=self.repo_stage),
             "",
-            "| Acceptance criterion | Automatable | Reason |",
+            say("classify.table_header"),
             "|---|---|---|",
         ]
-        lines += [f"| {c.text} | {icon[c.automatable]} | {c.reason} |" for c in self.criteria] or ["| (none) | ❌ | |"]
+        lines += [f"| {c.text} | {icon[c.automatable]} | {c.reason} |" for c in self.criteria] or [f"| {say('common.none')} | ❌ | |"]
         if self.reasons:
-            lines += ["", "**Reasons**", *[f"- {r}" for r in self.reasons]]
+            lines += ["", say("classify.reasons_heading"), *[f"- {r}" for r in self.reasons]]
         if self.suggestions:
-            lines += ["", "**Suggested rewrites**", *[f"- {s}" for s in self.suggestions]]
+            lines += ["", say("classify.suggestions_heading"), *[f"- {s}" for s in self.suggestions]]
         lines.append(f"\n{marker('classify', verdict=self.verdict, risk=self.risk)}")
         return "\n".join(lines)
 
@@ -89,14 +93,15 @@ def _section(body: str, heading: re.Pattern) -> list[str]:
     return [i for i in items if i.lower() not in ("_no response_", "n/a", "無")]
 
 
-def judge_criterion(text: str) -> Criterion:
+def judge_criterion(text: str, language: str = i18n.DEFAULT) -> Criterion:
+    say = partial(i18n.t, language)
     low = text.lower()
     vague = [w for w in VAGUE if w in low]
     if vague and not OBSERVABLE.search(text):
-        return Criterion(text, "no", f"uses the vague term \"{vague[0]}\" with no observable outcome")
+        return Criterion(text, "no", say("classify.criterion.vague", term=vague[0]))
     if OBSERVABLE.search(text):
-        return Criterion(text, "yes", "has an observable output/state")
-    return Criterion(text, "unsure", "unclear how to verify; left for the agent to judge")
+        return Criterion(text, "yes", say("classify.criterion.observable"))
+    return Criterion(text, "unsure", say("classify.criterion.unsure"))
 
 
 def match_risk(paths: list[str], high_globs: list[str]) -> list[str]:
@@ -110,8 +115,9 @@ def match_risk(paths: list[str], high_globs: list[str]) -> list[str]:
 
 
 def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str] | None = None,
-             new_dependency: bool = False) -> ClassifyResult:
-    crits = [judge_criterion(t) for t in _section(body, AC_HEADING)]
+             new_dependency: bool = False, language: str = i18n.DEFAULT) -> ClassifyResult:
+    say = partial(i18n.t, language)
+    crits = [judge_criterion(t, language) for t in _section(body, AC_HEADING)]
     scope = paths if paths is not None else _section(body, SCOPE_HEADING)
     scope = [s.strip("` ") for s in scope]
     risky = match_risk(scope, high_globs)
@@ -122,14 +128,14 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
         risky.append("<new dependency>")
     risk = "high" if risky else ("medium" if len(scope) > MEDIUM_RISK_SCOPE else "low")
     if risky:
-        reasons.append(f"touches high-risk paths: {', '.join(risky)}")
+        reasons.append(say("classify.reason.high_risk", paths=", ".join(risky)))
 
     if not crits:
-        reasons.append(NO_CRITERIA)
-        sugg.append("list observable outcomes under \"## Acceptance criteria\", e.g. \"running X prints Y\"")
+        reasons.append(say("classify.reason.no_criteria"))
+        sugg.append(say("classify.suggest.add_criteria"))
     for c in crits:
         if c.automatable == "no":
-            sugg.append(f"rewrite \"{c.text}\" as a measurable condition (a number, a state, an output)")
+            sugg.append(say("classify.suggest.rewrite", text=c.text))
 
     required = "S2"
     if any(NEEDS_INTEGRATION.search(c.text) for c in crits):
@@ -138,7 +144,7 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
         required = max(required, "S3", key=stage_index)
 
     if stage_index(repo_stage) < stage_index(required):
-        reasons.append(f"repo is at {repo_stage}, this task needs {required} (dispatching it would only come back blocked)")
+        reasons.append(say("classify.reason.stage_too_low", repo=repo_stage, required=required))
 
     routine = (
         bool(crits)
@@ -146,11 +152,11 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
         and stage_index(repo_stage) >= stage_index(required)
     )
     if any(c.automatable == "no" for c in crits):
-        reasons.append("some acceptance criteria cannot be verified automatically (requirement premise missing, rewrite the spec first)")
+        reasons.append(say("classify.reason.not_automatable"))
     if any(c.automatable == "unsure" for c in crits):
-        reasons.append("some acceptance criteria may or may not be automatable (⚠️, left for an agent or human to judge)")
+        reasons.append(say("classify.reason.unsure"))
     if routine and not reasons:
-        reasons.append("all acceptance criteria are automatable and the repo stage is sufficient")
+        reasons.append(say("classify.reason.ok"))
 
     return ClassifyResult(
         verdict="routine" if routine else "complex",
@@ -161,4 +167,5 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
         criteria=crits,
         reasons=reasons,
         suggestions=sugg,
+        language=language,
     )

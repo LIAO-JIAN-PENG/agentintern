@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .. import i18n
 from ..config import Config
 from ..premises import STAGES
 from .checks import CHECKS
@@ -9,9 +10,9 @@ from .model import PASS, WARN, AuditResult, Check
 def run(cfg: Config, warn_blocks_stage: bool = False) -> AuditResult:
     root = cfg.root
     checks: list[Check] = []
-    for cid, prem, stage, title, fn in CHECKS:
+    for cid, prem, stage, fn in CHECKS:
         status, ev = fn(root, cfg)
-        checks.append(Check(cid, prem, stage, title, status, ev))
+        checks.append(Check(cid, prem, stage, i18n.t(cfg.language, f"check.{cid}.title"), status, ev))
 
     def ok(c: Check) -> bool:
         return c.status == PASS or (c.status == WARN and not warn_blocks_stage)
@@ -26,4 +27,4 @@ def run(cfg: Config, warn_blocks_stage: bool = False) -> AuditResult:
     nxt = STAGES[min(STAGES.index(stage) + 1, len(STAGES) - 1)]
     blocking = [c for c in checks if c.required_for_stage == nxt and not ok(c)]
     weakest = sorted({c.premise.value for c in blocking})
-    return AuditResult(root=str(root), stage=stage, weakest=weakest, checks=checks)
+    return AuditResult(root=str(root), stage=stage, weakest=weakest, checks=checks, language=cfg.language)

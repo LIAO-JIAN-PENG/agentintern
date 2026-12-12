@@ -72,6 +72,25 @@ agentintern classify 12          # 派工前分類（exit 0 = 例行，可標 ag
 | `agentintern stuck [--comment]` | 卡住偵測 |
 | `agentintern hook pre-tool-use\|stop` | Claude Code hooks（稽核、policy、必交報告） |
 | `agentintern log verify` | 驗證 hash-chain 稽核紀錄 |
+| `agentintern language` | 印出目前生效的輸出語言 |
+
+## 輸出語言
+
+報告、盤點、分類結果、週報，以及自動留在 ALM 上的留言，可以是英文（`en`）或繁體中文（`zh-TW`）。
+agent 也會被要求用同一種語言撰寫 PR 描述、issue 留言和報告內容。
+
+```bash
+agentintern --language zh-TW report render .agentintern/out/verify.json   # 單一指令
+AGENTINTERN_LANGUAGE=zh-TW agentintern weekly                              # 整個 shell 或 CI job
+```
+
+```toml
+[project]
+language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
+```
+
+優先順序：`--language` > `AGENTINTERN_LANGUAGE` > `[project] language` > `en`。不論選哪種語言，機器契約都維持英文
+（marker、JSON key、列舉值、label），所以 metrics 和 CI report gate 不受影響。驗收條件一律照原文引用，不翻譯。
 
 ## 一張 issue 的生命週期
 

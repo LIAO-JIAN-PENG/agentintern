@@ -26,9 +26,9 @@ def _handle(a, cfg, f: Path, data: dict) -> None:
     if a.action == "validate":
         out(f"✔ {f} ({data['kind']}, {reports.verdict(data)})")
     elif a.action == "render":
-        out(reports.render(data))
+        out(reports.render(data, cfg.language))
     elif a.action == "post":
-        tid = workflow.post_report(get_alm(cfg), cfg.labels, a.task or data["task"], data)
+        tid = workflow.post_report(get_alm(cfg), cfg.labels, a.task or data["task"], data, cfg.language)
         out(f"✔ posted to #{tid}")
 
 

@@ -25,3 +25,10 @@ You are an agent-development maturity auditor. **Read-only** (no commits, no fil
 - Current stage and weakest premise
 - A table of the six premises (status | evidence | gap → action)
 - The gap list ordered by impact; write each item so it can be filed directly as an issue (title + acceptance criteria)
+
+## Language
+
+Run `agentintern language` (default `en`) and write everything a human reads in that language: the PR description,
+issue comments, and free-text report fields such as `stuck_at`, `needs`, `note` and `anomalies`. Keep the machine
+contract in English: JSON keys, enum values (`pass`, `blocked`, `high`, premise categories), markers, labels and
+branch names. Acceptance criteria are copied verbatim from the issue, never translated.

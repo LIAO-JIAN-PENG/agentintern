@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import json
 import re
+from functools import partial
 from pathlib import Path
 from typing import Any
 
+from . import i18n
 from .markers import marker
-from .premises import PREMISE_HINTS, Premise
+from .premises import Premise
 
 PR_REPORT_BLOCK = re.compile(r"```json\s+(verify|blocked)-report\s*\n(.*?)\n```", re.DOTALL)
 RISK = ("low", "medium", "high")
@@ -104,37 +106,56 @@ def verdict(data: dict) -> str:
     return "ready" if all(s == "pass" for s in sts) else "needs-work"
 
 
-def render(data: dict) -> str:
-    if data["kind"] == "blocked":
-        tried = "\n".join(f"{i}. {t['step']}: {t['result']}" for i, t in enumerate(data["tried"], 1))
-        done = "\n".join(f"- {d}" for d in data["done"]) or "- (none)"
-        cat = data["category"]
-        return (
-            f"## 🚧 Blocked report | {data['task']}\n\n"
-            f"| Field | Value |\n|---|---|\n"
-            f"| Status | **BLOCKED** |\n| Category | `{cat}` |\n| Stuck at | {data['stuck_at']} |\n"
-            f"| Needs | {data['needs']} |\n| Next step | {data['next_step']} |\n\n"
-            f"**Tried**\n{tried}\n\n**Done (delivered, not discarded)**\n{done}\n\n"
-            f"> Infrastructure fix: {PREMISE_HINTS[Premise.parse(cat)]}\n"
-            f"{marker('blocked', category=cat)}\n"
-        )
-    icon = {"pass": "✅ pass", "fail": "❌ fail", "skip": "⏭️ skip"}
-    rows = []
-    for i, c in enumerate(data["criteria"], 1):
-        ev = " ".join(f"[{e}]" if not str(e).startswith("http") else f"[evidence]({e})" for e in c.get("evidence", []))
-        rows.append(f"| AC{i} | {c['text']} | {icon[c['status']]} | {ev} {c.get('note', '')} |")
+def render(data: dict, language: str = i18n.DEFAULT) -> str:
+    return (_render_blocked if data["kind"] == "blocked" else _render_verify)(data, partial(i18n.t, language))
+
+
+def _render_blocked(data: dict, say) -> str:
+    tried = "\n".join(f"{i}. {t['step']}: {t['result']}" for i, t in enumerate(data["tried"], 1))
+    done = "\n".join(f"- {d}" for d in data["done"]) or f"- {say('common.none')}"
+    cat = data["category"]
+    rows = [
+        say("report.blocked.status"),
+        say("report.blocked.category", category=cat),
+        say("report.blocked.stuck_at", value=data["stuck_at"]),
+        say("report.blocked.needs", value=data["needs"]),
+        say("report.blocked.next_step", value=data["next_step"]),
+    ]
+    return (
+        f"{say('report.blocked.title', task=data['task'])}\n\n"
+        f"{say('report.field_header')}\n" + "\n".join(rows) + "\n\n"
+        f"{say('report.blocked.tried')}\n{tried}\n\n{say('report.blocked.done')}\n{done}\n\n"
+        f"{say('report.blocked.fix', hint=say(f'premise.hint.{Premise.parse(cat).value}'))}\n"
+        f"{marker('blocked', category=cat)}\n"
+    )
+
+
+def _evidence(items: list, say) -> str:
+    return " ".join(f"[{say('report.verify.evidence')}]({e})" if str(e).startswith("http") else f"[{e}]" for e in items)
+
+
+def _criterion_row(i: int, c: dict, say) -> str:
+    status = say("report.status." + c["status"])
+    return f"| AC{i} | {c['text']} | {status} | {_evidence(c.get('evidence', []), say)} {c.get('note', '')} |"
+
+
+def _render_verify(data: dict, say) -> str:
+    rows = [_criterion_row(i, c, say) for i, c in enumerate(data["criteria"], 1)]
     reg = data.get("regression") or {}
     ch = data["change"]
-    anomalies = "\n".join(f"- {a}" for a in data["anomalies"]) or "- none"
-    sens = ", ".join(ch.get("sensitive_paths", [])) or "none"
-    header = f"## 🔎 Verify report | {data['task']}" + (f" | PR #{data['pr']}" if data.get("pr") else "")
-    env = f"\nReview environment: {data['review_url']}\n" if data.get("review_url") else ""
+    anomalies = "\n".join(f"- {a}" for a in data["anomalies"]) or f"- {say('common.none_word')}"
+    sensitive = ", ".join(ch.get("sensitive_paths", [])) or say("common.none_word")
+    change = say("report.verify.change", files=ch["files"], additions=ch.get("additions", 0),
+                 deletions=ch.get("deletions", 0), sensitive=sensitive)
+    header = say("report.verify.title", task=data["task"]) + (say("report.verify.pr", pr=data["pr"]) if data.get("pr") else "")
+    env = f"\n{say('report.verify.review_env', url=data['review_url'])}\n" if data.get("review_url") else ""
     return (
         f"{header}\n{env}\n"
-        f"| # | Acceptance criterion | Result | Evidence |\n|---|---|---|---|\n" + "\n".join(rows) + "\n\n"
-        f"- Regression tests: {reg.get('passed', '?')}/{reg.get('total', '?')}\n"
-        f"- Change size: {ch['files']} files, +{ch.get('additions', 0)} / -{ch.get('deletions', 0)}; sensitive paths: {sens}\n"
-        f"- Risk: **{data['risk']}**\n\n**Anomalies**\n{anomalies}\n\n"
+        f"{say('report.verify.table_header')}\n" + "\n".join(rows) + "\n\n"
+        f"{say('report.verify.regression', passed=reg.get('passed', '?'), total=reg.get('total', '?'))}\n"
+        f"{change}\n"
+        f"{say('report.verify.risk', risk=say('risk.' + data['risk']))}\n\n"
+        f"{say('report.verify.anomalies')}\n{anomalies}\n\n"
         f"{marker('verify', verdict=verdict(data), risk=data['risk'])}\n"
     )
 
