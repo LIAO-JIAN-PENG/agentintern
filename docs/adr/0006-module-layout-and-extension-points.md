@@ -1,7 +1,5 @@
 # ADR-0006: Module layout and extension points
 
-**English** | [繁體中文](0006-module-layout-and-extension-points.zh-TW.md)
-
 - Status: accepted (v0.1)
 - Context: in the MVP, `cli.py` held business logic (label transitions for `report post` / `review` / `stuck`, the label
   color map, PR report extraction, the `audit --agent` call), marker strings were written in five modules, label

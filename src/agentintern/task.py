@@ -14,9 +14,16 @@ from .classify import classify
 from .config import Config
 from .markers import AGENT_REPORT, marker
 
+SLUG_WORDS = 5
 
-def branch_for(task_id: str) -> str:
-    return f"agent/{norm_id(task_id)}"
+
+def slug(title: str) -> str:
+    return "-".join(re.findall(r"[a-z0-9]+", title.lower())[:SLUG_WORDS])
+
+
+def branch_for(task_id: str, title: str = "") -> str:
+    base, words = f"agent/{norm_id(task_id)}", slug(title)
+    return f"{base}-{words}" if words else base
 
 
 def git(root: Path, *args: str, check: bool = True) -> str:
@@ -24,6 +31,15 @@ def git(root: Path, *args: str, check: bool = True) -> str:
     if check and p.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)}: {p.stderr.strip()}")
     return p.stdout.strip()
+
+
+def existing_branch(root: Path, task_id: str) -> str | None:
+    base = f"agent/{norm_id(task_id)}"
+    local = git(root, "branch", "--list", "--format=%(refname:short)", base, f"{base}-*", check=False).split()
+    remote = [ln.split("refs/heads/", 1)[1] for ln in
+              git(root, "ls-remote", "--heads", "origin", base, f"{base}-*", check=False).splitlines()
+              if "refs/heads/" in ln]
+    return next(iter(local + remote), None)
 
 
 def task_dir(cfg: Config, task_id: str) -> Path:
@@ -63,7 +79,7 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
     t = alm.get(tid)
     d = task_dir(cfg, tid)
     wt = d / "worktree"
-    br = branch_for(tid)
+    br = existing_branch(cfg.root, tid) or branch_for(tid, t.title)
     d.mkdir(parents=True, exist_ok=True)
 
     if not wt.exists():
@@ -150,7 +166,7 @@ def done(alm: ALM, cfg: Config, task_id: str, check_push: bool = True, keep_work
     tid = norm_id(task_id)
     d = task_dir(cfg, tid)
     wt = d / "worktree"
-    br = branch_for(tid)
+    br = git(wt, "branch", "--show-current") if wt.exists() else existing_branch(cfg.root, tid) or branch_for(tid)
     log = ""
     if wt.exists():
         if git(wt, "status", "--porcelain"):

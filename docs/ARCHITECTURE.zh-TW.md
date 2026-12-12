@@ -75,7 +75,7 @@ src/agentintern/
 | label 轉移或 marker | `workflow.py` / `markers.py` | `tests/test_workflow.py`、`tests/test_layering.py` |
 
 `tests/test_layering.py` 強制：只有 `cli/` 會 import `cli`；ALM 實作只能透過 `alm` package 取得；
-只有 `markers.py` 含有 marker 字面值。詳見 [ADR-0006](adr/0006-module-layout-and-extension-points.zh-TW.md)。輸出語言見 [ADR-0007](adr/0007-output-language.zh-TW.md)。
+只有 `markers.py` 含有 marker 字面值。詳見 [ADR-0006](adr/0006-module-layout-and-extension-points.md)。輸出語言見 [ADR-0007](adr/0007-output-language.md)。
 
 GitHub adapter 不保存 token：本機用 `gh auth login`，Actions 用 `GITHUB_TOKEN` 或 GitHub App token。
 agent 請用專用身分（GitHub App 或 machine user），不要用個人帳號。

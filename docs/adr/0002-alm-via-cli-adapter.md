@@ -1,7 +1,5 @@
 # ADR-0002: ALM through a CLI adapter, GitHub first
 
-**English** | [繁體中文](0002-alm-via-cli-adapter.zh-TW.md)
-
 - Status: accepted (v0.1)
 - Context: target teams run on different ALMs (GitHub, Azure DevOps, GitLab, …). An open-source MVP needs one that is
   free and open to anyone, and the design must not lock users into it.

@@ -15,7 +15,7 @@ src/agentintern/
   audit/         readiness audit: model (Check, AuditResult) · checks (CHECKS registry) · engine (stage) · agent (--agent)
   classify.py    pre-dispatch classification (routine / complex, risk, required stage)
   reports.py     verify report / blocked report: schema validation, render, extract from a PR body
-  task.py        human ⇄ agent handoff (pull / dispatch / done, branch = agent/<id>)
+  task.py        human ⇄ agent handoff (pull / dispatch / done, branch = agent/<issue>-<slug>)
   metrics.py     KPIs and weekly report (reads only ALM labels and markers)
   scaffold.py    `agentintern init` templates
   hooks.py       Claude Code hook entry points (audit log, policy, Stop requires a report)
@@ -61,14 +61,17 @@ agentintern audit --min-stage S2   # dogfood gate: this repo must not regress
 - **Language**: this is a global project — write everything in English by default (code, identifiers,
   user-facing messages, commit messages, issues, PRs, comments).
 - **Docs and usage guides are bilingual**: English is the source of truth; every doc a human reads
-  (README, docs/, usage guides) also ships a Traditional Chinese (zh-TW) version as `<name>.zh-TW.md`
+  (README, docs/ except docs/adr/, usage guides) also ships a Traditional Chinese (zh-TW) version as `<name>.zh-TW.md`
   next to it. Update both in the same change; each file links to the other at the top.
 - **Code is docs**: no comments unless truly necessary. Express intent through names, types, small
   functions and tests. A comment is allowed only for a *why* the code cannot say (a non-obvious
   constraint, a workaround with a link). Never comment *what* the code does; never leave commented-out code.
 - Zero runtime dependencies (standard library + git + gh CLI only). Adding a dependency = high risk, justify it in the issue.
 - Every new behavior needs a test; test ALM interaction with `LocalALM` or an injected fake runner, never real APIs.
-- Branch: `agent/<issue>`; commit messages reference the issue (`#12`).
+- Branch: `agent/<issue>-<slug>` (e.g. `agent/12-audit-evidence`), always based on `main`, one PR per issue, no
+  stacked PRs; commit messages reference the issue (`#12`). Planning rules: `docs/DOGFOODING.md`.
+- ADRs (`docs/adr/`, English only) only for decisions that pass the bar in `docs/adr/README.md`; otherwise use the
+  PR's `## Decision` section.
 
 ## Before stopping (remote agents must read)
 

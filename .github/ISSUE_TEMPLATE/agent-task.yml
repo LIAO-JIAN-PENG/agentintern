@@ -19,6 +19,14 @@ body:
         - a repo without CLAUDE.md is rated S0
     validations:
       required: true
+  - type: input
+    id: roadmap
+    attributes:
+      label: Roadmap item
+      description: The roadmap version and item this belongs to (docs/ROADMAP.md); leave empty for an idea outside the roadmap (icebox)
+      placeholder: "v0.2 — audit --evidence"
+    validations:
+      required: false
   - type: textarea
     id: scope
     attributes:

@@ -127,8 +127,8 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 - [架構](docs/ARCHITECTURE.zh-TW.md)
 - [Roadmap](docs/ROADMAP.zh-TW.md)
-- [ADR](docs/adr/)
+- [ADR](docs/adr/)（僅英文）
 
-每份文件都有英文版（主版本）與繁體中文版（`*.zh-TW.md`）。
+每份文件都有英文版（主版本）與繁體中文版（`*.zh-TW.md`），ADR 例外，只有英文版。
 
 License：Apache-2.0（建立 GitHub repo 時用 license picker 加入 LICENSE 檔）。
