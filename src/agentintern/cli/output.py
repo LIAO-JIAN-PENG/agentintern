@@ -13,4 +13,4 @@ def err(text: str) -> None:
 
 
 def me() -> str:
-    return os.environ.get("AGENTFLOW_ME") or os.environ.get("GITHUB_ACTOR") or os.environ.get("USER", "me")
+    return os.environ.get("AGENTINTERN_ME") or os.environ.get("GITHUB_ACTOR") or os.environ.get("USER", "me")

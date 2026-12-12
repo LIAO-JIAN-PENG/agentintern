@@ -11,8 +11,8 @@ COMMANDS = (init, audit, classify, report, review, task, metrics, admin)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="agentflow", description="An environment toolkit that gives teams a reason to trust coding agents")
-    p.add_argument("--version", action="version", version=f"agentflow {__version__}")
+    p = argparse.ArgumentParser(prog="agentintern", description="An environment toolkit that gives teams a reason to trust coding agents")
+    p.add_argument("--version", action="version", version=f"agentintern {__version__}")
     p.add_argument("-C", dest="root", help="repo root (default: search upward from the current directory)")
     sub = p.add_subparsers(dest="cmd", required=True)
     for command in COMMANDS:

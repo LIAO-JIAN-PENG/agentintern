@@ -5,7 +5,7 @@ description: When a task cannot proceed, produce a structured blocked report (in
 
 # Blocked report
 
-"I can't" is not a valid end state. Before stopping, write `.agentflow/out/blocked.json`:
+"I can't" is not a valid end state. Before stopping, write `.agentintern/out/blocked.json`:
 
 ```json
 {
@@ -33,4 +33,4 @@ description: When a task cannot proceed, produce a structured blocked report (in
   - Vague acceptance criteria, unclear scope → requirement (not an agent failure; the spec is the problem)
 - **Commit and push** whatever is finished anyway and list it in `done`; never throw it away.
 - List at least one `tried`; stopping without trying is not acceptable.
-- When done, run `agentflow report validate`; once it passes, `agentflow report post .agentflow/out/blocked.json`.
+- When done, run `agentintern report validate`; once it passes, `agentintern report post .agentintern/out/blocked.json`.

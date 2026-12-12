@@ -1,8 +1,8 @@
 import ast
 from pathlib import Path
 
-PKG = Path(__file__).resolve().parents[1] / "src/agentflow"
-ALM_IMPLEMENTATIONS = {"agentflow.alm.github", "agentflow.alm.local", "agentflow.alm.base"}
+PKG = Path(__file__).resolve().parents[1] / "src/agentintern"
+ALM_IMPLEMENTATIONS = {"agentintern.alm.github", "agentintern.alm.local", "agentintern.alm.base"}
 
 
 def _module_name(path: Path) -> str:
@@ -31,7 +31,7 @@ def _sources(exclude: str) -> list[Path]:
 
 
 def test_only_cli_depends_on_cli():
-    offenders = [str(p.relative_to(PKG)) for p in _sources("cli") if any(i.startswith("agentflow.cli") for i in _imports(p))]
+    offenders = [str(p.relative_to(PKG)) for p in _sources("cli") if any(i.startswith("agentintern.cli") for i in _imports(p))]
     assert not offenders
 
 
@@ -42,5 +42,5 @@ def test_alm_implementations_are_reached_only_through_the_alm_package():
 
 def test_comment_markers_are_written_only_by_markers_module():
     offenders = [str(p.relative_to(PKG)) for p in PKG.rglob("*.py")
-                 if p.name != "markers.py" and "<!-- agentflow:" in p.read_text(encoding="utf-8")]
+                 if p.name != "markers.py" and "<!-- agentintern:" in p.read_text(encoding="utf-8")]
     assert not offenders

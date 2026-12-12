@@ -1,7 +1,7 @@
 import pytest
 
-from agentflow import markers, reports, workflow
-from agentflow.alm import PROVIDERS, LocalALM, get_alm
+from agentintern import markers, reports, workflow
+from agentintern.alm import PROVIDERS, LocalALM, get_alm
 
 
 def _task(alm, labels=()):
@@ -10,7 +10,7 @@ def _task(alm, labels=()):
 
 def test_marker_format_round_trips_through_parsers():
     text = markers.marker("blocked", category="verification")
-    assert text == "<!-- agentflow:blocked category=verification -->"
+    assert text == "<!-- agentintern:blocked category=verification -->"
     assert markers.BLOCKED.search(text).group(1) == "verification"
     assert markers.AGENT_REPORT.search(text) and markers.has_any(text)
 

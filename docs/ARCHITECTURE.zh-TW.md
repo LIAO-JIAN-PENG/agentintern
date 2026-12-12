@@ -10,7 +10,7 @@
 3. **失敗必須有形狀。** 「做不到」不是結束狀態；阻塞報告的六個分類就是基建 backlog 的索引。
 4. **平台可替換。** 所有 ALM 操作經過 `alm.base.ALM`；指標只讀 label 與 comment marker，換平台不改指標。
 5. **本地與遠端共用一套規則。** 同一份 CLAUDE.md、skills、hooks；本地人陪同、遠端無人值守，差別只在
-   `AGENTFLOW_REQUIRE_REPORT`。
+   `AGENTINTERN_REQUIRE_REPORT`。
 6. **零執行期依賴。** 封閉網路也能裝；外部只需要 git 與 gh（或對應平台 CLI）。
 7. **Code is docs。** 意圖寫在命名、型別、小函式與測試裡。註解只留給程式碼說不出的「為什麼」，並標成 `# why:`。
    `tests/test_no_comments.py` 對 `src/` 強制執行；ruff `ERA` 抓註解掉的程式碼。
@@ -45,14 +45,14 @@
 | `agent:rework` | 退回重做 | `review rework` |
 | `agent:accepted` | 驗收通過 | `review accept` |
 
-每個轉移都集中在 `workflow.py`，並由 `markers.py` 產生 `<!-- agentflow:<event> ... -->` marker 寫到 comment，指標從 marker 計算。
+每個轉移都集中在 `workflow.py`，並由 `markers.py` 產生 `<!-- agentintern:<event> ... -->` marker 寫到 comment，指標從 marker 計算。
 分類使用英文識別字（`knowledge`、`environment`、`verification`、`permission`、`feedback`、`requirement`）；
 解析時也接受繁中名稱，所以用中文寫的報告與 marker 仍會被計入。
 
 ## 模組地圖與擴充點
 
 ```
-src/agentflow/
+src/agentintern/
   premises · config            定義與設定（不依賴其他模組）
   markers                      comment marker 契約（寫入 + 解析）
   workflow                     label 狀態機（所有轉移集中一處）

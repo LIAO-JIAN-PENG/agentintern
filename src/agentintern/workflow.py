@@ -47,7 +47,7 @@ def take_over(alm: ALM, labels: dict, task_id: str, who: str, branch: str) -> No
     alm.remove_labels(task_id, [labels["in_progress"], labels["blocked"], labels["ready"]])
     alm.add_labels(task_id, [labels["human"]])
     alm.assign(task_id, who)
-    alm.comment(task_id, f"🙋 {who} took this over manually (`agentflow task pull`), branch `{branch}`.\n{marker('pull')}")
+    alm.comment(task_id, f"🙋 {who} took this over manually (`agentintern task pull`), branch `{branch}`.\n{marker('pull')}")
 
 
 def hand_back(alm: ALM, labels: dict, task_id: str, handoff: str) -> None:
@@ -58,4 +58,4 @@ def hand_back(alm: ALM, labels: dict, task_id: str, handoff: str) -> None:
 
 def flag_stuck(alm: ALM, task_id: str, hours: int) -> None:
     alm.comment(task_id, f"⏳ No progress for over {hours} h. Agent: deliver a verify or blocked report; "
-                         f"or a human takes over with `agentflow task pull`.\n{marker('stuck')}")
+                         f"or a human takes over with `agentintern task pull`.\n{marker('stuck')}")

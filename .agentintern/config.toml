@@ -1,5 +1,5 @@
 [project]
-name = "agentflow"
+name = "agentintern"
 target_stage = "S4"
 min_stage = "S2"
 
@@ -23,7 +23,7 @@ high_paths = [
   "**/auth/**", "**/migration*/**", "**/*.sql",
   ".github/workflows/**", "helm/**", "charts/**",
   "pyproject.toml", "package.json", "pom.xml",
-  "src/agentflow/audit_log.py", "src/agentflow/hooks.py",
+  "src/agentintern/audit_log.py", "src/agentintern/hooks.py",
 ]
 
 [policy]
@@ -36,9 +36,9 @@ deny_bash = [
 ]
 
 [paths]
-tasks_dir = ".agentflow/tasks"
-reports_dir = ".agentflow/out"
-audit_log = ".agentflow/audit/actions.jsonl"
+tasks_dir = ".agentintern/tasks"
+reports_dir = ".agentintern/out"
+audit_log = ".agentintern/audit/actions.jsonl"
 eval_dir = "evals"
 
 [stuck]

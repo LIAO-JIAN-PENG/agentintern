@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from agentflow import reports
+from agentintern import reports
 
 
 def test_examples_are_valid():
@@ -49,14 +49,14 @@ def test_render_contains_machine_marker(tmp_path):
     f = tmp_path / "b.json"
     f.write_text(json.dumps(reports.BLOCKED_EXAMPLE, ensure_ascii=False))
     md = reports.render(reports.load(f))
-    assert "<!-- agentflow:blocked category=verification -->" in md
+    assert "<!-- agentintern:blocked category=verification -->" in md
     assert "BLOCKED" in md
 
 
 def test_cli_extract_from_pr_body(tmp_path, monkeypatch, capsys):
     import io
 
-    from agentflow.cli import main
+    from agentintern.cli import main
     body = "Summary\n\n```json verify-report\n" + json.dumps(reports.VERIFY_EXAMPLE, ensure_ascii=False) + "\n```\n"
     monkeypatch.setattr("sys.stdin", io.StringIO(body))
     assert main(["-C", str(tmp_path), "report", "extract", str(tmp_path / "r.json")]) == 0

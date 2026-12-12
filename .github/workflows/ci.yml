@@ -15,7 +15,7 @@ jobs:
       - run: ruff check src tests
       - run: pytest -q
       - name: Dogfood gate (this repo must not drop below min_stage)
-        run: agentflow audit --min-stage S2
+        run: agentintern audit --min-stage S2
 
   report-gate:
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'agent/')
@@ -29,4 +29,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-        run: gh pr view "$PR" --json body -q .body | agentflow report extract
+        run: gh pr view "$PR" --json body -q .body | agentintern report extract

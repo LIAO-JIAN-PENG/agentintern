@@ -119,7 +119,7 @@ def c_verify_deploy(root: Path, cfg: Config):
 def c_verify_report(root: Path, cfg: Config):
     hit = _first(root, "plugin/skills/verify-report/SKILL.md", ".claude/skills/verify-report/SKILL.md")
     for f, txt in _workflows(root):
-        if "verify-report" in txt or "agentflow report" in txt:
+        if "verify-report" in txt or "agentintern report" in txt:
             return PASS, f"{_rel(root, f)} produces/checks verify reports"
     if hit:
         return WARN, f"{_rel(root, hit)} exists, but CI does not enforce verify reports"
@@ -173,7 +173,7 @@ def c_req_template(root: Path, cfg: Config):
 
 def c_scale_metrics(root: Path, cfg: Config):
     for f, txt in _workflows(root):
-        if "agentflow metrics" in txt or "agentflow weekly" in txt:
+        if "agentintern metrics" in txt or "agentintern weekly" in txt:
             return PASS, f"{_rel(root, f)} produces metrics"
     return FAIL, "metrics are not produced on a schedule"
 

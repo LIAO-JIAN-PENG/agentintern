@@ -20,7 +20,7 @@
 ## v0.2 — 從「有設定」到「有證據」
 - `audit --evidence`：檢查 workflow 最近 N 次實際成功、bot 實際開過 PR → 盤點不再只是靜態
 - 驗證報告產生器：從 `git diff --stat`、JUnit XML、風險路徑自動填 `change` / `regression` / `risk`
-- `agentflow eval capture <issue>` / `eval run`：從過去任務建回歸評估集，skill 或模型變更前必跑
+- `agentintern eval capture <issue>` / `eval run`：從過去任務建回歸評估集，skill 或模型變更前必跑
 - per-check 的修補建議（取代 per-premise 提示）
 - `review` 自動計算介入時間（pull → done）
 

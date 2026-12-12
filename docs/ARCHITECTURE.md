@@ -14,7 +14,7 @@
 4. **The platform is replaceable.** Every ALM operation goes through `alm.base.ALM`; metrics read only labels and
    comment markers, so switching platforms does not touch metrics.
 5. **Local and remote share one set of rules.** Same CLAUDE.md, skills and hooks; local runs with a human present,
-   remote runs unattended, and the only difference is `AGENTFLOW_REQUIRE_REPORT`.
+   remote runs unattended, and the only difference is `AGENTINTERN_REQUIRE_REPORT`.
 6. **Zero runtime dependencies.** Installs on air-gapped networks; the only external tools are git and gh (or the
    platform's CLI).
 7. **Code is docs.** Intent lives in names, types, small functions and tests. Comments exist only for a *why* the code
@@ -43,7 +43,7 @@
 ## Module map and extension points
 
 ```
-src/agentflow/
+src/agentintern/
   premises · config            definitions and configuration (no dependencies on other modules)
   markers                      comment-marker contract (write + parse)
   workflow                     label state machine (every transition in one place)
@@ -80,7 +80,7 @@ App token. Agents should run under a dedicated identity (GitHub App or machine u
 | `agent:rework` | sent back | `review rework` |
 | `agent:accepted` | accepted | `review accept` |
 
-Every transition lives in `workflow.py` and also writes a `<!-- agentflow:<event> ... -->` marker (built by
+Every transition lives in `workflow.py` and also writes a `<!-- agentintern:<event> ... -->` marker (built by
 `markers.py`) into a comment; metrics are computed from the markers. Categories are English identifiers (`knowledge`, `environment`, `verification`, `permission`, `feedback`,
 `requirement`); the parser also accepts the zh-TW names, so reports and markers written in Chinese still count.
 

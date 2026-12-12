@@ -31,8 +31,8 @@ def pre_tool_use(event: dict, cfg: Config) -> dict | None:
     audit_log.append(cfg.path("audit_log"), {
         "event": "pre_tool_use",
         "session": event.get("session_id", ""),
-        "actor": os.environ.get("AGENTFLOW_ACTOR", "agent"),
-        "task": os.environ.get("AGENTFLOW_TASK", ""),
+        "actor": os.environ.get("AGENTINTERN_ACTOR", "agent"),
+        "task": os.environ.get("AGENTINTERN_TASK", ""),
         "tool": tool,
         "input": _summ(tin),
         "decision": "deny" if denied else "allow",
@@ -43,7 +43,7 @@ def pre_tool_use(event: dict, cfg: Config) -> dict | None:
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "deny",
-                "permissionDecisionReason": f"agentflow policy denied this command (rule: {denied}). "
+                "permissionDecisionReason": f"agentintern policy denied this command (rule: {denied}). "
                                             "If it is truly needed, raise it in a blocked report under the \"permission\" category.",
             }
         }
@@ -51,7 +51,7 @@ def pre_tool_use(event: dict, cfg: Config) -> dict | None:
 
 
 def stop(event: dict, cfg: Config) -> dict | None:
-    if os.environ.get("AGENTFLOW_REQUIRE_REPORT") != "1":
+    if os.environ.get("AGENTINTERN_REQUIRE_REPORT") != "1":
         return None
     rdir = cfg.path("reports_dir")
     files = reports.find_reports(rdir)

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from agentflow import config
-from agentflow.alm import LocalALM
+from agentintern import config
+from agentintern.alm import LocalALM
 
 
 @pytest.fixture
@@ -17,11 +17,11 @@ def repo(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def cfg(repo: Path):
-    (repo / ".agentflow").mkdir()
-    (repo / ".agentflow/config.toml").write_text('[alm]\nprovider = "local"\nagent_login = "bot"\n')
+    (repo / ".agentintern").mkdir()
+    (repo / ".agentintern/config.toml").write_text('[alm]\nprovider = "local"\nagent_login = "bot"\n')
     return config.load(repo)
 
 
 @pytest.fixture
 def alm(cfg):
-    return LocalALM(cfg.root / ".agentflow/local-alm.json", me="tester")
+    return LocalALM(cfg.root / ".agentintern/local-alm.json", me="tester")

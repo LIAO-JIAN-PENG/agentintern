@@ -18,9 +18,9 @@ jobs:
       BRANCH: ${{ github.event.workflow_run.head_branch }}
       RUN_ID: ${{ github.event.workflow_run.id }}
     steps:
-      - name: Send the failed log back to the agent (the @agentflow comment re-triggers agent.yml)
+      - name: Send the failed log back to the agent (the @agentintern comment re-triggers agent.yml)
         run: |
           ISSUE="${BRANCH#agent/}"
           LOG=$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --log-failed | tail -n 80)
-          printf '@agentflow CI failed. Please fix it and deliver a new verify report.\n\n<details><summary>failed log</summary>\n\n```\n%s\n```\n</details>\n<!-- agentflow:ci-fail -->\n' "$LOG" \
+          printf '@agentintern CI failed. Please fix it and deliver a new verify report.\n\n<details><summary>failed log</summary>\n\n```\n%s\n```\n</details>\n<!-- agentintern:ci-fail -->\n' "$LOG" \
             | gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file -

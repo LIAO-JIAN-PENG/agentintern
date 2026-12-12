@@ -11,7 +11,7 @@ __all__ = ["ALM", "PROVIDERS", "Comment", "GitHubALM", "LocalALM", "Task", "get_
 
 PROVIDERS: dict[str, Callable[[Config], ALM]] = {
     "github": lambda cfg: GitHubALM(repo=cfg["alm"].get("repo", "")),
-    "local": lambda cfg: LocalALM(cfg.root / ".agentflow/local-alm.json"),
+    "local": lambda cfg: LocalALM(cfg.root / ".agentintern/local-alm.json"),
 }
 
 

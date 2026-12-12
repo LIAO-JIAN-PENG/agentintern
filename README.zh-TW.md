@@ -1,9 +1,10 @@
-# agentflow
+# agentintern
 
 [English](README.md) | **繁體中文**
 
-> 把 git-flow 升級成 **agent-flow**：不是讓 agent 寫更多 code，而是把團隊的判斷力放進環境，
-> 讓你**有理由**相信 agent 會做對的事。
+> 像帶實習生一樣導入 coding agent：**可預期的任務、經過審查的成果、靠表現贏得的自主權。**
+> 不是讓 agent 寫更多 code，而是把團隊的判斷力放進環境，讓你**有理由**相信 agent 會做對的事，
+> 而且在它需要你的時候，清楚知道該在哪裡介入。
 
 > 「這一切都關乎信任。不是盲目的信任，而是投資在 agent 的環境上，讓你有理由相信它會做對的事。」
 > —— Lauren Tan（@poteto），演講《All Code Is Slop (Except Mine)》大意
@@ -12,13 +13,30 @@
 
 導入 agent 平台後，團隊遇到的多半不是工具問題，而是 agent 需要的條件還沒準備好：
 
-| 常見症狀 | 根因 | agentflow 怎麼處理 |
+| 常見症狀 | 根因 | agentintern 怎麼處理 |
 |---|---|---|
 | agent 回「做不到」，不知道卡在哪 | 沒有結構化的失敗出口 | **阻塞報告**：Stop hook 強制，六類分類 → 基建 backlog |
 | 開發反而多花 2–5 倍時間 | 派出超過 repo 能力的任務 | **盤點 + 分類檢查**：只派符合階段的「例行」任務 |
 | 驗證還是人工 | 對錯靠人判斷 | **驗證報告**：每條驗收附證據，CI gate 檢查 |
 | KPI 量使用率 | 投入被當成產出 | **指標**：接受數、一次通過率、阻塞率（依分類）、介入時間 |
 | 複雜任務遠端做不動 | 沒有本地接手路徑 | **task pull / dispatch / done**：同一條 branch 人 ⇄ agent 交接 |
+
+## 實習生模型
+
+你是 senior，agent 是你帶的實習生。agentintern 把好團隊帶實習生的方式做成工具：
+
+| 好的實習制度 | agentintern |
+|---|---|
+| 只派有範圍、可預期的任務 | `classify`：只派符合 repo 階段的「例行」任務 |
+| 卡住要照格式來問，不能悶著 | **阻塞報告**，由 Stop hook 強制 |
+| 交作業要附測試結果 | **驗證報告**，由 CI gate 檢查 |
+| 上線前一定經過 senior 審查 | `review accept / rework`；高風險路徑一律需要人工 code review |
+| senior 隨時可以接手 | `task pull / dispatch / done`，同一條 branch 交接 |
+| 每週交週報 | `weekly`：接受數、一次通過率、阻塞分類、介入時間 |
+| 表現好就給更多責任 | S0–S5 階段；自主度依數據調升或調降 |
+| 安全的座位：碰不到正式環境 | hooks：稽核紀錄 + deny policy；收斂工具權限 |
+
+CLI 指令是 `agentintern`，另有短別名 `intern`（`intern audit`、`intern task pull 12`）。
 
 ## 核心模型
 
@@ -34,25 +52,26 @@ S0 對話 → S1 能讀 → S2 能建能測 → S3 能驗證 → S4 閉環 → S
 
 ```bash
 pip install -e ".[dev]"        # 或 scripts/dev-up.sh
-agentflow init                 # 在你的 repo 建 config、CLAUDE.md、issue 範本、.worktreeinclude
-agentflow audit                # 盤點：目前階段、最弱前提、缺口清單
-agentflow labels sync          # 在 GitHub 建好 agent-ready / agent:blocked / blocked:<分類> 等 label
-agentflow classify 12          # 派工前分類（exit 0 = 例行，可標 agent-ready）
+scripts/kind-up.sh             # 選用：本機 kind cluster，context agentintern-dev（可寫）/ agentintern-prod（唯讀）
+agentintern init                 # 在你的 repo 建 config、CLAUDE.md、issue 範本、.worktreeinclude
+agentintern audit                # 盤點：目前階段、最弱前提、缺口清單
+agentintern labels sync          # 在 GitHub 建好 agent-ready / agent:blocked / blocked:<分類> 等 label
+agentintern classify 12          # 派工前分類（exit 0 = 例行，可標 agent-ready）
 ```
 
 ## 指令一覽
 
 | 指令 | 對應做法 |
 |---|---|
-| `agentflow audit [--json] [--strict] [--min-stage S2]` | 六前提盤點、CI gate |
-| `agentflow classify <issue> [--comment --label]` | 派工前分類檢查 |
-| `agentflow report validate\|render\|post\|extract\|example` | 驗證報告／阻塞報告 |
-| `agentflow review accept\|rework <issue> --reason` | 人的決定（寫入 marker 供指標計算） |
-| `agentflow task pull\|dispatch\|done <issue>` | 人 ⇄ agent 交接 |
-| `agentflow metrics` / `weekly` | 指標與週報 |
-| `agentflow stuck [--comment]` | 卡住偵測 |
-| `agentflow hook pre-tool-use\|stop` | Claude Code hooks（稽核、policy、必交報告） |
-| `agentflow log verify` | 驗證 hash-chain 稽核紀錄 |
+| `agentintern audit [--json] [--strict] [--min-stage S2]` | 六前提盤點、CI gate |
+| `agentintern classify <issue> [--comment --label]` | 派工前分類檢查 |
+| `agentintern report validate\|render\|post\|extract\|example` | 驗證報告／阻塞報告 |
+| `agentintern review accept\|rework <issue> --reason` | 人的決定（寫入 marker 供指標計算） |
+| `agentintern task pull\|dispatch\|done <issue>` | 人 ⇄ agent 交接 |
+| `agentintern metrics` / `weekly` | 指標與週報 |
+| `agentintern stuck [--comment]` | 卡住偵測 |
+| `agentintern hook pre-tool-use\|stop` | Claude Code hooks（稽核、policy、必交報告） |
+| `agentintern log verify` | 驗證 hash-chain 稽核紀錄 |
 
 ## 一張 issue 的生命週期
 
@@ -68,7 +87,7 @@ agentflow classify 12          # 派工前分類（exit 0 = 例行，可標 agen
 
 ## 全部採用開源／免費元件
 
-| 角色 | 企業常見選擇 | agentflow MVP |
+| 角色 | 企業常見選擇 | agentintern MVP |
 |---|---|---|
 | ALM | Azure DevOps、Jira、GitLab | GitHub Issues/PR（adapter 介面已預留 ADO、GitLab） |
 | CI/CD | Azure Pipelines、Jenkins、GitLab CI | GitHub Actions |
@@ -82,7 +101,7 @@ agentflow classify 12          # 派工前分類（exit 0 = 例行，可標 agen
 
 ## Dogfooding
 
-這個 repo 用 agentflow 管理自己：`agentflow audit` 目前判定 **S3**，最弱前提是「權限」
+這個 repo 用 agentintern 管理自己：`agentintern audit` 目前判定 **S3**，最弱前提是「權限」
 （還沒有 agent 專用身分）。CI 會擋下任何讓階段掉到 S2 以下的 PR。詳見 [docs/DOGFOODING.zh-TW.md](docs/DOGFOODING.zh-TW.md)。
 
 ## 文件

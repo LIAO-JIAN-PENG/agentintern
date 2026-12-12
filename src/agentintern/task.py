@@ -36,7 +36,7 @@ def copy_worktreeinclude(src_root: Path, dst_root: Path) -> list[str]:
     pats = [ln.strip() for ln in f.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
     copied = []
     for p in src_root.rglob("*"):
-        if not p.is_file() or ".git" in p.parts or ".agentflow" in p.parts:
+        if not p.is_file() or ".git" in p.parts or ".agentintern" in p.parts:
             continue
         rel = str(p.relative_to(src_root))
         if any(fnmatch.fnmatch(rel, pat) for pat in pats):
@@ -87,8 +87,8 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
         f"# Task #{tid}: {t.title}\n\n"
         f"- Spec and the agent's past reports: @history.md\n- Code is in worktree/ (branch `{br}`)\n"
         f"- Write the plan in plan.md; to split it, use \"### Subtask title\" + \"#### Acceptance criteria\", "
-        f"then run `agentflow task dispatch {tid}`\n"
-        f"- When finished, run `agentflow task done {tid}`\n",
+        f"then run `agentintern task dispatch {tid}`\n"
+        f"- When finished, run `agentintern task done {tid}`\n",
         encoding="utf-8",
     )
     if not (d / "plan.md").exists():
@@ -128,7 +128,7 @@ def dispatch(alm: ALM, cfg: Config, task_id: str, repo_stage: str, dry_run: bool
     tid = norm_id(task_id)
     plan_f = task_dir(cfg, tid) / "plan.md"
     if not plan_f.exists():
-        raise FileNotFoundError(f"{plan_f} does not exist; run `agentflow task pull {tid}` first")
+        raise FileNotFoundError(f"{plan_f} does not exist; run `agentintern task pull {tid}` first")
     items = []
     for title, body in parse_subtasks(plan_f.read_text(encoding="utf-8")):
         r = classify(body, repo_stage, cfg["risk"]["high_paths"])

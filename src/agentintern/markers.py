@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import re
 
-PREFIX = "<!-- agentflow:"
-BLOCKED = re.compile(r"<!-- agentflow:blocked category=(\S+?) -->")
-REWORK = re.compile(r"<!-- agentflow:rework")
-AGENT_REPORT = re.compile(r"<!-- agentflow:(blocked|verify|classify)[^>]*-->")
+PREFIX = "<!-- agentintern:"
+BLOCKED = re.compile(r"<!-- agentintern:blocked category=(\S+?) -->")
+REWORK = re.compile(r"<!-- agentintern:rework")
+AGENT_REPORT = re.compile(r"<!-- agentintern:(blocked|verify|classify)[^>]*-->")
 
 
 def marker(event: str, **attrs: str) -> str:

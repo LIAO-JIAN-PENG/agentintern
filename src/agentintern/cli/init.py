@@ -7,7 +7,7 @@ from .output import out
 def cmd_init(a, cfg):
     for f in scaffold.init(cfg.root, force=a.force):
         out(f"  + {f}")
-    out("Next: fill in the architecture and build/test commands in CLAUDE.md, then run `agentflow audit`")
+    out("Next: fill in the architecture and build/test commands in CLAUDE.md, then run `agentintern audit`")
     return 0
 
 
