@@ -1,7 +1,7 @@
 Closes #
 
 ## Verify report
-<!-- agent PRs: paste the output of `agentflow report render .agentflow/out/verify.json`; the CI report gate checks it -->
+<!-- agent PRs: paste the output of `agentintern report render .agentintern/out/verify.json`; the CI report gate checks it -->
 
 ## Human decision
 - [ ] Every acceptance criterion has matching evidence

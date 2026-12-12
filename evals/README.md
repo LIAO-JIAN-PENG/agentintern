@@ -21,5 +21,5 @@ expected_category: verification   # only for blocked cases
 - or: the blocked report's category is "verification"
 ```
 
-Once there are at least 10 cases, the S5 check `scale.evals` in `agentflow audit` passes.
-The runner (`agentflow eval run`) is on the v0.2 roadmap.
+Once there are at least 10 cases, the S5 check `scale.evals` in `agentintern audit` passes.
+The runner (`agentintern eval run`) is on the v0.2 roadmap.

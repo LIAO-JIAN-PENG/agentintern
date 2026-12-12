@@ -1,4 +1,4 @@
-from agentflow.classify import NO_CRITERIA, classify
+from agentintern.classify import NO_CRITERIA, classify
 
 HIGH = ["**/auth/**", "**/migration*/**", ".github/workflows/**"]
 
@@ -7,11 +7,11 @@ GOOD = """\
 Add `--json` output
 
 ### Acceptance criteria
-- `agentflow audit --json` output contains a `stage` field
+- `agentintern audit --json` output contains a `stage` field
 - returns stage = S0 when CLAUDE.md is missing
 
 ### Scope
-- src/agentflow/audit.py
+- src/agentintern/audit.py
 """
 
 
@@ -35,7 +35,7 @@ def test_vague_criterion_gets_rewrite_suggestion():
 
 
 def test_high_risk_path_needs_s3_and_human_review():
-    body = GOOD.replace("src/agentflow/audit.py", "src/auth/login.py")
+    body = GOOD.replace("src/agentintern/audit.py", "src/auth/login.py")
     r = classify(body, "S2", HIGH)
     assert r.risk == "high" and r.human_code_review
     assert r.required_stage == "S3" and r.verdict == "complex"

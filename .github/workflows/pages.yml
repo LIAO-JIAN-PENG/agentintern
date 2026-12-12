@@ -23,8 +23,8 @@ jobs:
       - run: pip install -e .
       - run: |
           mkdir -p site
-          { echo "# agentflow status"; echo; agentflow audit; echo; agentflow weekly --days 7 || true; } > site/index.md
-          agentflow audit --json > site/audit.json
+          { echo "# agentintern status"; echo; agentintern audit; echo; agentintern weekly --days 7 || true; } > site/index.md
+          agentintern audit --json > site/audit.json
       - uses: actions/configure-pages@v5
       - uses: actions/jekyll-build-pages@v1
         with: { source: site, destination: _site }

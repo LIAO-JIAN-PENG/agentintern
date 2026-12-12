@@ -6,6 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Literal
 
+from .markers import marker
 from .premises import stage_index
 
 AC_HEADING = re.compile(r"(?im)^#{1,6}\s*(驗收條件|驗收|acceptance criteria|acceptance|ac)\s*$")
@@ -67,7 +68,7 @@ class ClassifyResult:
             lines += ["", "**Reasons**", *[f"- {r}" for r in self.reasons]]
         if self.suggestions:
             lines += ["", "**Suggested rewrites**", *[f"- {s}" for s in self.suggestions]]
-        lines.append(f"\n<!-- agentflow:classify verdict={self.verdict} risk={self.risk} -->")
+        lines.append(f"\n{marker('classify', verdict=self.verdict, risk=self.risk)}")
         return "\n".join(lines)
 
 

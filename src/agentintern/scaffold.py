@@ -51,7 +51,7 @@ scripts/dev-up.sh   # start dependent services and seed data in one command
 
 ## Do not touch
 
-<!-- high-risk paths: auth, migrations, CI/Helm … (keep in sync with risk.high_paths in .agentflow/config.toml) -->
+<!-- high-risk paths: auth, migrations, CI/Helm … (keep in sync with risk.high_paths in .agentintern/config.toml) -->
 """
 
 WORKTREEINCLUDE = """\
@@ -78,7 +78,7 @@ body:
       label: Acceptance criteria
       description: A list; each item must be verifiable by a test, screenshot or log (avoid "easy to use", "reasonable")
       placeholder: |
-        - `agentflow audit --json` output contains a `stage` field
+        - `agentintern audit --json` output contains a `stage` field
         - a repo without CLAUDE.md is rated S0
     validations:
       required: true
@@ -88,19 +88,19 @@ body:
       label: Scope
       description: Paths you expect to change (used by classification to judge risk)
       placeholder: |
-        - src/agentflow/audit.py
+        - src/agentintern/audit.py
     validations:
       required: false
 """
 
 FILES = {
-    ".agentflow/config.toml": CONFIG,
+    ".agentintern/config.toml": CONFIG,
     "CLAUDE.md": CLAUDE_MD,
     ".worktreeinclude": WORKTREEINCLUDE,
     ".github/ISSUE_TEMPLATE/agent-task.yml": ISSUE_TEMPLATE,
 }
 
-GITIGNORE_LINES = [".agentflow/tasks/", ".agentflow/out/", ".agentflow/local-alm.json", ".claude/settings.local.json"]
+GITIGNORE_LINES = [".agentintern/tasks/", ".agentintern/out/", ".agentintern/local-alm.json", ".claude/settings.local.json"]
 
 
 def init(root: Path, force: bool = False) -> list[str]:
@@ -116,6 +116,6 @@ def init(root: Path, force: bool = False) -> list[str]:
     cur = gi.read_text().splitlines() if gi.exists() else []
     add = [ln for ln in GITIGNORE_LINES if ln not in cur]
     if add:
-        gi.write_text("\n".join(cur + ["# agentflow", *add]) + "\n")
+        gi.write_text("\n".join(cur + ["# agentintern", *add]) + "\n")
         written.append(".gitignore")
     return written

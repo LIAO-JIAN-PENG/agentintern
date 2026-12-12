@@ -1,6 +1,6 @@
 import json
 
-from agentflow import audit_log, hooks, reports
+from agentintern import audit_log, hooks, reports
 
 
 def test_pre_tool_use_denies_force_push(cfg):
@@ -40,19 +40,19 @@ def test_audit_log_detects_deletion(tmp_path):
 
 
 def test_stop_noop_in_local_mode(cfg, monkeypatch):
-    monkeypatch.delenv("AGENTFLOW_REQUIRE_REPORT", raising=False)
+    monkeypatch.delenv("AGENTINTERN_REQUIRE_REPORT", raising=False)
     assert hooks.stop({}, cfg) is None
 
 
 def test_stop_blocks_once_without_report(cfg, monkeypatch):
-    monkeypatch.setenv("AGENTFLOW_REQUIRE_REPORT", "1")
+    monkeypatch.setenv("AGENTINTERN_REQUIRE_REPORT", "1")
     out = hooks.stop({}, cfg)
     assert out["decision"] == "block" and "blocked report" in out["reason"]
     assert hooks.stop({"stop_hook_active": True}, cfg) is None
 
 
 def test_stop_reports_problems_then_passes(cfg, monkeypatch):
-    monkeypatch.setenv("AGENTFLOW_REQUIRE_REPORT", "1")
+    monkeypatch.setenv("AGENTINTERN_REQUIRE_REPORT", "1")
     d = cfg.path("reports_dir")
     d.mkdir(parents=True)
     (d / "blocked.json").write_text(json.dumps({"kind": "blocked", "task": "#1"}))

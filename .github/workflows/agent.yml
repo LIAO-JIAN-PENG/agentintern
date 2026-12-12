@@ -20,15 +20,15 @@ jobs:
   run:
     if: >
       (github.event_name == 'issues' && github.event.label.name == 'agent-ready') ||
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@agentflow') &&
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@agentintern') &&
        contains(github.event.issue.labels.*.name, 'agent:in-progress'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      AGENTFLOW_REQUIRE_REPORT: "1"
-      AGENTFLOW_ACTOR: agent
-      AGENTFLOW_TASK: ${{ github.event.issue.number }}
-      GH_TOKEN: ${{ secrets.AGENTFLOW_BOT_TOKEN || github.token }}
+      AGENTINTERN_REQUIRE_REPORT: "1"
+      AGENTINTERN_ACTOR: agent
+      AGENTINTERN_TASK: ${{ github.event.issue.number }}
+      GH_TOKEN: ${{ secrets.AGENTINTERN_BOT_TOKEN || github.token }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -40,11 +40,11 @@ jobs:
         id: classify
         run: |
           set +e
-          agentflow classify "$AGENTFLOW_TASK" --comment
+          agentintern classify "$AGENTINTERN_TASK" --comment
           code=$?
-          if [ $code -ne 0 ]; then gh issue edit "$AGENTFLOW_TASK" --remove-label agent-ready; exit 0; fi
+          if [ $code -ne 0 ]; then gh issue edit "$AGENTINTERN_TASK" --remove-label agent-ready; exit 0; fi
           echo "routine=true" >> "$GITHUB_OUTPUT"
-          gh issue edit "$AGENTFLOW_TASK" --remove-label agent-ready --add-label agent:in-progress
+          gh issue edit "$AGENTINTERN_TASK" --remove-label agent-ready --add-label agent:in-progress
 
       - name: Claude Code
         if: steps.classify.outputs.routine == 'true'
@@ -52,14 +52,14 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
-            You are the remote development agent for the agentflow repo. Task: issue #${{ github.event.issue.number }}.
+            You are the remote development agent for the agentintern repo. Task: issue #${{ github.event.issue.number }}.
             1. Read CLAUDE.md and the issue (gh issue view ${{ github.event.issue.number }} --comments).
             2. Implement on branch agent/${{ github.event.issue.number }}; run `pytest -q` and `ruff check src tests`.
             3. Before stopping you must do one of:
-               - Done: write .agentflow/out/verify.json following the verify-report skill,
-                 open a PR (with a ```json verify-report block in the description), then `agentflow report post .agentflow/out/verify.json`
-               - Can't finish: write .agentflow/out/blocked.json following the blocked-report skill,
-                 push whatever is done anyway, then `agentflow report post .agentflow/out/blocked.json`
+               - Done: write .agentintern/out/verify.json following the verify-report skill,
+                 open a PR (with a ```json verify-report block in the description), then `agentintern report post .agentintern/out/verify.json`
+               - Can't finish: write .agentintern/out/blocked.json following the blocked-report skill,
+                 push whatever is done anyway, then `agentintern report post .agentintern/out/blocked.json`
           claude_args: "--max-turns 60"
 
       - name: Upload audit log (out of the agent's reach afterwards)
@@ -67,6 +67,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: audit-${{ github.event.issue.number }}-${{ github.run_id }}
-          path: .agentflow/audit/
+          path: .agentintern/audit/
           if-no-files-found: ignore
           retention-days: 90

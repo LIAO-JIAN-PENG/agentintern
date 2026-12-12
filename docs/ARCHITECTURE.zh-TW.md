@@ -10,7 +10,7 @@
 3. **失敗必須有形狀。** 「做不到」不是結束狀態；阻塞報告的六個分類就是基建 backlog 的索引。
 4. **平台可替換。** 所有 ALM 操作經過 `alm.base.ALM`；指標只讀 label 與 comment marker，換平台不改指標。
 5. **本地與遠端共用一套規則。** 同一份 CLAUDE.md、skills、hooks；本地人陪同、遠端無人值守，差別只在
-   `AGENTFLOW_REQUIRE_REPORT`。
+   `AGENTINTERN_REQUIRE_REPORT`。
 6. **零執行期依賴。** 封閉網路也能裝；外部只需要 git 與 gh（或對應平台 CLI）。
 7. **Code is docs。** 意圖寫在命名、型別、小函式與測試裡。註解只留給程式碼說不出的「為什麼」，並標成 `# why:`。
    `tests/test_no_comments.py` 對 `src/` 強制執行；ruff `ERA` 抓註解掉的程式碼。
@@ -26,7 +26,8 @@
 │ 政策層     hooks.py：PreToolUse（稽核 + deny policy）· Stop（必交報告）   │
 │            audit_log.py：hash chain，另送 agent 寫不到的儲存              │
 ├──────────────────────────────────────────────────────────────┤
-│ 領域層     premises · audit · classify · reports · task · metrics       │
+│ 領域層     premises · markers · workflow · audit · classify · reports · │
+│            task · metrics                                                │
 ├──────────────────────────────────────────────────────────────┤
 │ ALM adapter  github（gh CLI）· local（JSON）· ado/gitlab（規劃中）        │
 └──────────────────────────────────────────────────────────────┘
@@ -44,9 +45,34 @@
 | `agent:rework` | 退回重做 | `review rework` |
 | `agent:accepted` | 驗收通過 | `review accept` |
 
-每個轉移同時寫一個 `<!-- agentflow:<event> ... -->` marker 到 comment，指標從 marker 計算。
+每個轉移都集中在 `workflow.py`，並由 `markers.py` 產生 `<!-- agentintern:<event> ... -->` marker 寫到 comment，指標從 marker 計算。
 分類使用英文識別字（`knowledge`、`environment`、`verification`、`permission`、`feedback`、`requirement`）；
 解析時也接受繁中名稱，所以用中文寫的報告與 marker 仍會被計入。
+
+## 模組地圖與擴充點
+
+```
+src/agentintern/
+  premises · config            定義與設定（不依賴其他模組）
+  markers                      comment marker 契約（寫入 + 解析）
+  workflow                     label 狀態機（所有轉移集中一處）
+  audit/  model · checks · engine · agent
+  classify · reports · task · metrics · scaffold
+  hooks · audit_log            政策層（需人工 code review）
+  alm/    base · github · local · PROVIDERS registry
+  cli/    每組指令一個模組，提供 register(sub)
+```
+
+| 要新增… | 只需改 | 由誰把關 |
+|---|---|---|
+| premise 或 stage 條件 | `premises.py`、`audit/checks.py` 的 `CHECKS` | `tests/test_audit.py` |
+| audit 證據來源（v0.2 `--evidence`） | `audit/` 新模組，在 `audit/engine.py` 接上 | — |
+| ALM（ADO、GitLab） | `alm/<name>.py` + `alm.PROVIDERS` 一筆 | `tests/test_layering.py` |
+| CLI 指令 | `cli/<name>.py`（`register(sub)`）+ `COMMANDS` | — |
+| label 轉移或 marker | `workflow.py` / `markers.py` | `tests/test_workflow.py`、`tests/test_layering.py` |
+
+`tests/test_layering.py` 強制：只有 `cli/` 會 import `cli`；ALM 實作只能透過 `alm` package 取得；
+只有 `markers.py` 含有 marker 字面值。詳見 [ADR-0006](adr/0006-module-layout-and-extension-points.zh-TW.md)。
 
 GitHub adapter 不保存 token：本機用 `gh auth login`，Actions 用 `GITHUB_TOKEN` 或 GitHub App token。
 agent 請用專用身分（GitHub App 或 machine user），不要用個人帳號。

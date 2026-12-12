@@ -22,7 +22,7 @@ by the weekly-report metrics.
 - `audit --evidence`: check that workflows actually succeeded in the last N runs and that the bot actually opened PRs →
   the audit is no longer only static
 - Verify report generator: fill `change` / `regression` / `risk` from `git diff --stat`, JUnit XML and risky paths
-- `agentflow eval capture <issue>` / `eval run`: build a regression eval set from past tasks; required before changing
+- `agentintern eval capture <issue>` / `eval run`: build a regression eval set from past tasks; required before changing
   skills or models
 - Per-check remediation hints (replacing per-premise hints)
 - `review` computes intervention time automatically (pull → done)

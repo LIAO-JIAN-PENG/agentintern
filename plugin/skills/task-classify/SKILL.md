@@ -5,11 +5,11 @@ description: Before dispatch, decide whether a task is routine (can go to a remo
 
 # Classification
 
-1. Run `agentflow classify <issue> --json` first to get the deterministic verdict (acceptance criteria, risky paths, stage).
+1. Run `agentintern classify <issue> --json` first to get the deterministic verdict (acceptance criteria, risky paths, stage).
 2. Judge each acceptance criterion marked ⚠️ (unsure): can a test, screenshot or log verify it automatically?
 3. Judge risk: touching auth, migrations, CI/Helm or adding a dependency → high risk (can be dispatched, but needs human code review).
-4. Compare with the repo stage (`agentflow audit`): S2 dispatches only changes provable by unit tests; UI/integration verification needs S3.
+4. Compare with the repo stage (`agentintern audit`): S2 dispatches only changes provable by unit tests; UI/integration verification needs S3.
 5. Output: routine / complex, reasons, missing acceptance criteria, and **rewritten acceptance criteria** ready to paste back into the issue.
 
-The way out for a complex task is not forcing it but splitting it: after `agentflow task pull` locally, write the
-subtasks into plan.md (`### Title` + `#### Acceptance criteria` + `#### Scope`), then run `agentflow task dispatch`.
+The way out for a complex task is not forcing it but splitting it: after `agentintern task pull` locally, write the
+subtasks into plan.md (`### Title` + `#### Acceptance criteria` + `#### Scope`), then run `agentintern task dispatch`.

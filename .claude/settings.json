@@ -6,7 +6,7 @@
       "Bash(pytest*)",
       "Bash(ruff *)",
       "Bash(pip install -e .*)",
-      "Bash(agentflow *)",
+      "Bash(agentintern *)",
       "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git add*)", "Bash(git commit*)",
       "Bash(git switch*)", "Bash(git checkout -b agent/*)", "Bash(git push origin agent/*)",
       "Bash(gh issue view*)", "Bash(gh issue comment*)", "Bash(gh pr create*)", "Bash(gh pr view*)"
@@ -19,10 +19,10 @@
   },
   "hooks": {
     "PreToolUse": [
-      { "matcher": "*", "hooks": [ { "type": "command", "command": "agentflow hook pre-tool-use" } ] }
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "agentintern hook pre-tool-use" } ] }
     ],
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "agentflow hook stop" } ] }
+      { "hooks": [ { "type": "command", "command": "agentintern hook stop" } ] }
     ]
   }
 }

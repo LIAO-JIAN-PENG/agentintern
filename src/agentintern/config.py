@@ -21,15 +21,15 @@ DEFAULTS: dict[str, Any] = {
     "risk": {"high_paths": ["**/auth/**", "**/migration*/**", ".github/workflows/**"]},
     "policy": {"deny_bash": [r"git\s+push\s+.*--force"]},
     "paths": {
-        "tasks_dir": ".agentflow/tasks",
-        "reports_dir": ".agentflow/out",
-        "audit_log": ".agentflow/audit/actions.jsonl",
+        "tasks_dir": ".agentintern/tasks",
+        "reports_dir": ".agentintern/out",
+        "audit_log": ".agentintern/audit/actions.jsonl",
         "eval_dir": "evals",
     },
     "stuck": {"hours": 4},
 }
 
-CONFIG_REL = Path(".agentflow/config.toml")
+CONFIG_REL = Path(".agentintern/config.toml")
 
 
 def _merge(base: dict, over: dict) -> dict:
@@ -62,7 +62,7 @@ class Config:
 def find_root(start: Path | None = None) -> Path:
     cur = (start or Path.cwd()).resolve()
     for p in [cur, *cur.parents]:
-        if (p / ".agentflow").is_dir() or (p / ".git").exists():
+        if (p / ".agentintern").is_dir() or (p / ".git").exists():
             return p
     return cur
 

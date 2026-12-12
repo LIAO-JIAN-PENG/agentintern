@@ -19,7 +19,7 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -e .
       - name: stuck detection
-        run: agentflow stuck --comment
+        run: agentintern stuck --comment
       - name: weekly metrics
         if: github.event.schedule == '41 0 * * 1' || github.event_name == 'workflow_dispatch'
-        run: agentflow weekly --days 7 | tee -a "$GITHUB_STEP_SUMMARY"
+        run: agentintern weekly --days 7 | tee -a "$GITHUB_STEP_SUMMARY"

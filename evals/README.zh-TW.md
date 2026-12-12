@@ -21,5 +21,5 @@ expected_category: verification   # blocked 案例才需要
 - 或：阻塞報告分類為 `verification`（驗證）
 ```
 
-累積到 10 個以上，`agentflow audit` 的 S5 條件 `scale.evals` 才會通過。
-執行器（`agentflow eval run`）在 roadmap v0.2。
+累積到 10 個以上，`agentintern audit` 的 S5 條件 `scale.evals` 才會通過。
+執行器（`agentintern eval run`）在 roadmap v0.2。

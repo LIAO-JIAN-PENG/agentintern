@@ -1,8 +1,8 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from agentflow import metrics, reports, task
-from agentflow.alm import Comment, GitHubALM, Task
+from agentintern import metrics, reports, task
+from agentintern.alm import Comment, GitHubALM, Task
 
 PLAN = """\
 # Plan
@@ -13,7 +13,7 @@ PLAN = """\
 #### Acceptance criteria
 - output contains a stage field
 #### Scope
-- src/agentflow/audit.py
+- src/agentintern/audit.py
 
 ### Redesign the login flow
 #### Acceptance criteria
@@ -65,8 +65,8 @@ def test_metrics_count_delivery_and_read_legacy_zh_tw_markers(cfg):
     now = datetime.now(UTC)
     ts = [
         _t(1, ["agent:accepted"], created=now - timedelta(hours=10), closed=now),
-        _t(2, ["agent:accepted"], ["<!-- agentflow:rework -->", "/intervention 30m"]),
-        _t(3, ["agent:blocked"], ["<!-- agentflow:blocked category=驗證 -->", "/介入 1 小時"]),
+        _t(2, ["agent:accepted"], ["<!-- agentintern:rework -->", "/intervention 30m"]),
+        _t(3, ["agent:blocked"], ["<!-- agentintern:blocked category=驗證 -->", "/介入 1 小時"]),
         _t(4, ["agent:in-progress"], updated=now - timedelta(hours=9)),
         _t(5, ["bug"]),
     ]

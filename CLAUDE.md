@@ -1,22 +1,26 @@
-# agentflow
+# agentintern
 
-An environment toolkit that gives teams a *reason* to trust coding agents. This repo manages itself with agentflow (dogfooding):
+An environment toolkit that gives teams a *reason* to trust coding agents. This repo manages itself with agentintern (dogfooding):
 the file you are reading is the agent's "knowledge" premise.
 
 ## Architecture
 
 ```
-src/agentflow/
+src/agentintern/
   premises.py    six premises, stages S0–S5 — the single source of definitions; other modules reference it
-  audit.py       readiness audit (static checks → stage + gaps)
+  config.py      .agentintern/config.toml loader and defaults
+  markers.py     the <!-- agentintern:... --> comment-marker contract: the only place that writes or parses one
+  workflow.py    label state machine: every ALM label transition (report post, accept, rework, take over, hand back)
+  audit/         readiness audit: model (Check, AuditResult) · checks (CHECKS registry) · engine (stage) · agent (--agent)
   classify.py    pre-dispatch classification (routine / complex, risk, required stage)
-  reports.py     verify report / blocked report: schema validation + render
+  reports.py     verify report / blocked report: schema validation, render, extract from a PR body
   task.py        human ⇄ agent handoff (pull / dispatch / done, branch = agent/<id>)
-  metrics.py     KPIs and weekly report (reads only ALM labels and <!-- agentflow:... --> markers)
+  metrics.py     KPIs and weekly report (reads only ALM labels and markers)
+  scaffold.py    `agentintern init` templates
   hooks.py       Claude Code hook entry points (audit log, policy, Stop requires a report)
   audit_log.py   hash-chained audit log
-  alm/           ALM adapters: base (interface), github (gh CLI), local (JSON file)
-  cli.py         argparse subcommands; parsing and output only, logic lives in the modules above
+  alm/           ALM adapters: base (interface), github (gh CLI), local (JSON file); PROVIDERS registry
+  cli/           one module per command group, each exposes register(sub); parsing and output only
 plugin/          Claude Code team plugin (skills, agents, hooks)
 .github/         CI, remote agent, feedback loop, ops, status page deploy
 ```
@@ -24,7 +28,15 @@ plugin/          Claude Code team plugin (skills, agents, hooks)
 Layering rules:
 - `cli.py` → other modules; other modules must **not** depend on `cli.py`.
 - Only `alm/` may talk to an ALM (GitHub/ADO); everything else goes through the `alm.base.ALM` interface.
-- Adding a premise or stage condition touches only `premises.py` + `CHECKS` in `audit.py`.
+- Only `markers.py` contains the `<!-- agentintern:` literal; only `workflow.py` decides which labels a transition sets.
+- These three rules are enforced by `tests/test_layering.py`.
+
+Extension points (one place each):
+- New premise or stage condition → `premises.py` + `CHECKS` in `audit/checks.py`.
+- New audit evidence source (e.g. `--evidence`) → a new module in `audit/`, wired in `audit/engine.py`.
+- New ALM (ADO, GitLab) → `alm/<name>.py` implementing `alm.base.ALM` + one entry in `alm.PROVIDERS`.
+- New CLI command → `cli/<name>.py` with `register(sub)` + add it to `COMMANDS` in `cli/__init__.py`.
+- New label transition → a function in `workflow.py`; new marker → `markers.marker(...)`.
 
 ## Build
 
@@ -37,7 +49,7 @@ scripts/dev-up.sh          # create .venv and pip install -e ".[dev]"
 ```bash
 pytest -q                  # all tests, must be green
 ruff check src tests
-agentflow audit --min-stage S2   # dogfood gate: this repo must not regress
+agentintern audit --min-stage S2   # dogfood gate: this repo must not regress
 ```
 
 ## Conventions
@@ -57,10 +69,10 @@ agentflow audit --min-stage S2   # dogfood gate: this repo must not regress
 ## Before stopping (remote agents must read)
 
 Always deliver a report — the Stop hook checks for it:
-- Done → skill `verify-report` → `.agentflow/out/verify.json`
-- Can't finish → skill `blocked-report` → `.agentflow/out/blocked.json`
+- Done → skill `verify-report` → `.agentintern/out/verify.json`
+- Can't finish → skill `blocked-report` → `.agentintern/out/blocked.json`
 
 ## Do not touch
 
-`src/agentflow/audit_log.py`, `src/agentflow/hooks.py`, `.github/workflows/**`, `pyproject.toml`
+`src/agentintern/audit_log.py`, `src/agentintern/hooks.py`, `.github/workflows/**`, `pyproject.toml`
 — these are the foundation of trust; any change is high risk and needs human code review.

@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentflow"
+name = "agentintern"
 version = "0.1.0"
-description = "agentflow: an environment toolkit that gives teams a reason to trust coding agents (audit, blocked reports, classification, handoff, metrics)"
+description = "agentintern: an environment toolkit that gives teams a reason to trust coding agents (audit, blocked reports, classification, handoff, metrics)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
@@ -15,7 +15,8 @@ dependencies = []
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
-agentflow = "agentflow.cli:main"
+agentintern = "agentintern.cli:main"
+intern = "agentintern.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

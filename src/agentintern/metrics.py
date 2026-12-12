@@ -8,10 +8,9 @@ from datetime import UTC, datetime, timedelta
 
 from .alm import Task
 from .config import Config
+from .markers import BLOCKED, REWORK, has_any
 from .premises import Premise
 
-BLOCK_RE = re.compile(r"<!-- agentflow:blocked category=(\S+?) -->")
-REWORK_RE = re.compile(r"<!-- agentflow:rework")
 INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
 HOUR_UNITS = ("h", "hr", "小時")
 
@@ -50,7 +49,7 @@ class Metrics:
 
 def _is_agent_task(t: Task, L: dict) -> bool:
     agent_labels = {L["ready"], L["in_progress"], L["review"], L["blocked"], L["accepted"], L["rejected"], L["human"]}
-    return bool(agent_labels & set(t.labels)) or any("<!-- agentflow:" in c.body for c in t.comments)
+    return bool(agent_labels & set(t.labels)) or any(has_any(c.body) for c in t.comments)
 
 
 def intervention_minutes(t: Task) -> int:
@@ -79,9 +78,9 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
         if upd and upd < since:
             continue
         m.dispatched += 1
-        reworks = sum(bool(REWORK_RE.search(c.body)) for c in t.comments) + (L["rejected"] in t.labels)
+        reworks = sum(bool(REWORK.search(c.body)) for c in t.comments) + (L["rejected"] in t.labels)
         m.rework += reworks
-        blocks = [BLOCK_RE.search(c.body) for c in t.comments]
+        blocks = [BLOCKED.search(c.body) for c in t.comments]
         blocks = [_category(b.group(1)) for b in blocks if b]
         if blocks:
             m.blocked += 1

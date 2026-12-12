@@ -4,7 +4,7 @@
 
 - Status: accepted (v0.1)
 - Context: "I can't" cannot be counted; free-form summaries cannot be checked by CI.
-- Decision: verify and blocked reports are stored as JSON (`.agentflow/out/*.json`) and checked by `reports.validate`;
+- Decision: verify and blocked reports are stored as JSON (`.agentintern/out/*.json`) and checked by `reports.validate`;
   when posted to an issue/PR they are rendered to Markdown with a machine-readable marker for metrics.
 - Enforcement happens at three points: the Stop hook (before the agent stops), the PR report gate (CI), and
   `report post` (before writing to the ALM).

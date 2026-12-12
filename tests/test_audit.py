@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from agentflow import audit, config, scaffold
-from agentflow.cli import main
+from agentintern import audit, config, scaffold
+from agentintern.cli import main
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -59,5 +59,5 @@ def test_min_stage_gate(cfg):
 def test_dogfood_this_repo_meets_min_stage():
     cfg = config.load(ROOT)
     r = audit.run(cfg)
-    from agentflow.premises import stage_index
+    from agentintern.premises import stage_index
     assert stage_index(r.stage) >= stage_index(cfg["project"]["min_stage"]), r.to_markdown()

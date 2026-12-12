@@ -5,9 +5,9 @@ The gap list uses premise-level hints, so e.g. the regression eval gap shows a d
 
 ### Acceptance criteria
 - Every item in `audit.CHECKS` has a non-empty hint string (checked by a test)
-- In the gap list printed by `agentflow audit`, the `scale.evals` row contains "evals/"
-- Every check object in `agentflow audit --json` contains a `hint` field
+- In the gap list printed by `agentintern audit`, the `scale.evals` row contains "evals/"
+- Every check object in `agentintern audit --json` contains a `hint` field
 
 ### Scope
-- src/agentflow/audit.py
+- src/agentintern/audit.py
 - tests/test_audit.py

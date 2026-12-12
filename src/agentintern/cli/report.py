@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+from .. import reports, workflow
+from ..alm import get_alm
+from .output import err, out
+
+
+def _extract(a, cfg) -> int:
+    found = reports.extract_from_pr(sys.stdin.read())
+    dst = Path(a.files[0]) if a.files else cfg.path("reports_dir") / "pr-report.json"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(found or "{}", encoding="utf-8")
+    if found is None:
+        err("✖ the PR description has no ```json verify-report or blocked-report block")
+        return 1
+    a.files = [str(dst)]
+    a.action = "validate"
+    return 0
+
+
+def _handle(a, cfg, f: Path, data: dict) -> None:
+    if a.action == "validate":
+        out(f"✔ {f} ({data['kind']}, {reports.verdict(data)})")
+    elif a.action == "render":
+        out(reports.render(data))
+    elif a.action == "post":
+        tid = workflow.post_report(get_alm(cfg), cfg.labels, a.task or data["task"], data)
+        out(f"✔ posted to #{tid}")
+
+
+def cmd_report(a, cfg):
+    if a.action == "extract" and _extract(a, cfg):
+        return 1
+    if a.action == "example":
+        out(json.dumps(reports.BLOCKED_EXAMPLE if a.kind == "blocked" else reports.VERIFY_EXAMPLE, ensure_ascii=False, indent=2))
+        return 0
+    files = [Path(f) for f in a.files] or reports.find_reports(cfg.path("reports_dir"))
+    if not files:
+        err("no report files")
+        return 1
+    rc = 0
+    for f in files:
+        try:
+            data = reports.load(f)
+        except reports.ReportError as e:
+            rc = 1
+            err(f"✖ {f}\n" + "".join(f"   - {p}\n" for p in e.problems))
+            continue
+        _handle(a, cfg, f, data)
+    return rc
+
+
+def register(sub) -> None:
+    s = sub.add_parser("report", help="verify report / blocked report")
+    s.add_argument("action", choices=["validate", "render", "post", "example", "extract"])
+    s.add_argument("files", nargs="*")
+    s.add_argument("--task")
+    s.add_argument("--kind", choices=["blocked", "verify"], default="blocked")
+    s.set_defaults(fn=cmd_report)

@@ -6,10 +6,10 @@ build/
 .pytest_cache/
 .ruff_cache/
 site/
-# agentflow
-.agentflow/tasks/
-.agentflow/out/
-.agentflow/audit/
-.agentflow/local-alm.json
+# agentintern
+.agentintern/tasks/
+.agentintern/out/
+.agentintern/audit/
+.agentintern/local-alm.json
 .claude/settings.local.json
 .env

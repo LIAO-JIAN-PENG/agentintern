@@ -1,7 +1,7 @@
 {
-  "name": "agentflow",
+  "name": "agentintern",
   "version": "0.1.0",
-  "description": "agentflow team plugin: readiness audit, blocked reports, verify reports, dispatch classification, plus audit-log and report hooks",
+  "description": "agentintern team plugin: readiness audit, blocked reports, verify reports, dispatch classification, plus audit-log and report hooks",
   "author": { "name": "Jpeng" },
   "license": "Apache-2.0"
 }

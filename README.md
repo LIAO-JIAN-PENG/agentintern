@@ -1,9 +1,10 @@
-# agentflow
+# agentintern
 
 **English** | [繁體中文](README.zh-TW.md)
 
-> Upgrade git-flow to **agent-flow**: not making agents write more code, but putting the team's judgment into the
-> environment, so you have **a reason** to trust that the agent will do the right thing.
+> Onboard your coding agent like an intern: **predictable tasks, reviewed work, earned autonomy.** Not making agents
+> write more code, but putting the team's judgment into the environment, so you have **a reason** to trust that the
+> agent will do the right thing — and a clear place to step in when it needs you.
 
 > "It's all about trust. Not blind trust, but investing in the agent's environment so you have a reason to believe
 > it will do the right thing."
@@ -14,13 +15,30 @@
 After adopting an agent platform, most of what teams hit is not a tooling problem — the conditions the agent needs
 are simply not in place yet:
 
-| Symptom on the ground | Root cause | What agentflow does |
+| Symptom on the ground | Root cause | What agentintern does |
 |---|---|---|
 | The agent says "I can't" and nobody knows where it got stuck | No structured exit for failure | **Blocked report**: enforced by the Stop hook, one of six categories → infrastructure backlog |
 | Development takes 2–5× longer | Tasks dispatched beyond what the repo supports | **Audit + classification**: dispatch only "routine" tasks that match the stage |
 | Verification is still manual | Humans judge right and wrong | **Verify report**: evidence for every acceptance criterion, checked by a CI gate |
 | KPIs measure usage | Input mistaken for output | **Metrics**: accepted, first-pass rate, blocked rate by category, intervention time |
 | Complex tasks stall remotely | No path to take over locally | **task pull / dispatch / done**: human ⇄ agent handoff on the same branch |
+
+## The intern model
+
+You are the senior; the agent is your intern. agentintern turns the way good teams run an internship into tooling:
+
+| A good internship | agentintern |
+|---|---|
+| The intern gets scoped, predictable tasks | `classify`: only "routine" tasks that match the repo's stage are dispatched |
+| Stuck? Ask in a known format, don't go silent | **Blocked report**, enforced by the Stop hook |
+| Hand in work with the test results attached | **Verify report**, checked by a CI gate |
+| A senior reviews before anything ships | `review accept / rework`; risky paths always need human code review |
+| The senior can take over at any moment | `task pull / dispatch / done` on the same branch |
+| A weekly report | `weekly`: accepted, first-pass rate, blocked categories, intervention time |
+| Good interns earn more responsibility | Stages S0–S5; autonomy is raised or lowered by the data |
+| A safe desk: they cannot break production | Hooks: audit log + deny policy; narrowed tool permissions |
+
+The CLI is `agentintern`, with `intern` as a short alias (`intern audit`, `intern task pull 12`).
 
 ## Core model
 
@@ -36,25 +54,26 @@ S0 chat → S1 reads → S2 builds & tests → S3 verifies → S4 closed loop �
 
 ```bash
 pip install -e ".[dev]"        # or scripts/dev-up.sh
-agentflow init                 # create config, CLAUDE.md, issue template, .worktreeinclude in your repo
-agentflow audit                # audit: current stage, weakest premise, list of gaps
-agentflow labels sync          # create agent-ready / agent:blocked / blocked:<category> labels on GitHub
-agentflow classify 12          # pre-dispatch classification (exit 0 = routine, can be labeled agent-ready)
+scripts/kind-up.sh             # optional: local kind cluster, contexts agentintern-dev (writable) / agentintern-prod (read-only)
+agentintern init                 # create config, CLAUDE.md, issue template, .worktreeinclude in your repo
+agentintern audit                # audit: current stage, weakest premise, list of gaps
+agentintern labels sync          # create agent-ready / agent:blocked / blocked:<category> labels on GitHub
+agentintern classify 12          # pre-dispatch classification (exit 0 = routine, can be labeled agent-ready)
 ```
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `agentflow audit [--json] [--strict] [--min-stage S2]` | six-premise audit, CI gate |
-| `agentflow classify <issue> [--comment --label]` | pre-dispatch classification |
-| `agentflow report validate\|render\|post\|extract\|example` | verify report / blocked report |
-| `agentflow review accept\|rework <issue> --reason` | human decision (writes a marker for metrics) |
-| `agentflow task pull\|dispatch\|done <issue>` | human ⇄ agent handoff |
-| `agentflow metrics` / `weekly` | metrics and weekly report |
-| `agentflow stuck [--comment]` | stuck-task detection |
-| `agentflow hook pre-tool-use\|stop` | Claude Code hooks (audit log, policy, required report) |
-| `agentflow log verify` | verify the hash-chained audit log |
+| `agentintern audit [--json] [--strict] [--min-stage S2]` | six-premise audit, CI gate |
+| `agentintern classify <issue> [--comment --label]` | pre-dispatch classification |
+| `agentintern report validate\|render\|post\|extract\|example` | verify report / blocked report |
+| `agentintern review accept\|rework <issue> --reason` | human decision (writes a marker for metrics) |
+| `agentintern task pull\|dispatch\|done <issue>` | human ⇄ agent handoff |
+| `agentintern metrics` / `weekly` | metrics and weekly report |
+| `agentintern stuck [--comment]` | stuck-task detection |
+| `agentintern hook pre-tool-use\|stop` | Claude Code hooks (audit log, policy, required report) |
+| `agentintern log verify` | verify the hash-chained audit log |
 
 ## Lifecycle of an issue
 
@@ -70,7 +89,7 @@ Human: review accept / rework, or task pull to take over locally → split into 
 
 ## Open-source / free components only
 
-| Role | Typical enterprise options | agentflow MVP |
+| Role | Typical enterprise options | agentintern MVP |
 |---|---|---|
 | ALM | Azure DevOps, Jira, GitLab | GitHub Issues/PRs (adapter interface ready for ADO, GitLab) |
 | CI/CD | Azure Pipelines, Jenkins, GitLab CI | GitHub Actions |
@@ -84,7 +103,7 @@ The only paid item is the model API.
 
 ## Dogfooding
 
-This repo manages itself with agentflow: `agentflow audit` currently rates it **S3**, and the weakest premise is
+This repo manages itself with agentintern: `agentintern audit` currently rates it **S3**, and the weakest premise is
 permission (no dedicated agent identity yet). CI blocks any PR that drops the stage below S2.
 See [docs/DOGFOODING.md](docs/DOGFOODING.md).
 
