@@ -63,7 +63,7 @@ agentintern classify 12          # 派工前分類（exit 0 = 例行，可標 ag
 
 | 指令 | 對應做法 |
 |---|---|
-| `agentintern audit [--json] [--strict] [--min-stage S2]` | 六前提盤點、CI gate |
+| `agentintern audit [--json] [--strict] [--evidence] [--min-stage S2]` | 六前提盤點、CI gate |
 | `agentintern classify <issue> [--comment --label]` | 派工前分類檢查 |
 | `agentintern report validate\|render\|post\|extract\|example` | 驗證報告／阻塞報告 |
 | `agentintern review accept\|rework <issue> --reason` | 人的決定（寫入 marker 供指標計算） |
