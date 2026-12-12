@@ -1,7 +1,5 @@
 # ADR-0001: Python, zero runtime dependencies
 
-**English** | [繁體中文](0001-python-zero-dependency.zh-TW.md)
-
 - Status: accepted (v0.1)
 - Context: target environments include air-gapped networks; the tool is called by hooks very often (once per tool
   call), so it must start fast and install simply.

@@ -134,6 +134,6 @@ See [docs/DOGFOODING.md](docs/DOGFOODING.md).
 - [Roadmap](docs/ROADMAP.md)
 - [ADRs](docs/adr/)
 
-Every doc has a Traditional Chinese version next to it (`*.zh-TW.md`).
+Every doc has a Traditional Chinese version next to it (`*.zh-TW.md`), except ADRs, which are English only.
 
 License: Apache-2.0 (add the LICENSE file with GitHub's license picker when creating the repo).

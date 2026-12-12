@@ -1,7 +1,5 @@
 # ADR-0003: Reports are a JSON contract; Markdown is only presentation
 
-**English** | [繁體中文](0003-reports-as-json-contract.zh-TW.md)
-
 - Status: accepted (v0.1)
 - Context: "I can't" cannot be counted; free-form summaries cannot be checked by CI.
 - Decision: verify and blocked reports are stored as JSON (`.agentintern/out/*.json`) and checked by `reports.validate`;

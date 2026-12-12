@@ -47,7 +47,7 @@ scripts/dev-up.sh   # start dependent services and seed data in one command
 
 ## Conventions
 
-- Branch: `agent/<issue>`; commit messages reference the issue (`#12`)
+- Branch: `agent/<issue>-<slug>` based on `main`, one PR per issue; commit messages reference the issue (`#12`)
 - When unsure: stop and file a blocked report instead of guessing
 
 ## Do not touch

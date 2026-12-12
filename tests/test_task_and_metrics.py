@@ -26,7 +26,7 @@ def test_pull_dispatch_done_roundtrip(cfg, alm):
     alm.comment(t.id, reports.render(reports.validate(dict(reports.BLOCKED_EXAMPLE))))
 
     r = task.pull(alm, cfg, t.id, me="jpeng")
-    assert r.worktree.exists() and r.branch == f"agent/{t.id}"
+    assert r.worktree.exists() and r.branch == f"agent/{t.id}-big-task"
     assert r.reports == 1
     got = alm.get(t.id)
     assert "agent:human-takeover" in got.labels and "agent:blocked" not in got.labels
@@ -42,6 +42,26 @@ def test_pull_dispatch_done_roundtrip(cfg, alm):
     f = task.done(alm, cfg, t.id, check_push=False)
     assert f.exists() and not r.worktree.exists()
     assert "agent:review" in alm.get(t.id).labels
+
+
+def test_branch_name_carries_a_slug_of_the_title():
+    assert task.branch_for("#12", "Audit --evidence: check CI runs!") == "agent/12-audit-evidence-check-ci-runs"
+    assert task.branch_for("12", "One two three four five six seven") == "agent/12-one-two-three-four-five"
+
+
+def test_branch_name_without_an_ascii_title_is_the_bare_issue():
+    assert task.branch_for("12", "中文標題") == "agent/12"
+    assert task.branch_for("12") == "agent/12"
+
+
+def test_pull_and_done_reuse_the_existing_branch_of_the_issue(cfg, alm):
+    t = alm.create("Brand new title", "")
+    task.git(cfg.root, "branch", f"agent/{t.id}0-another-issue")
+    task.git(cfg.root, "branch", f"agent/{t.id}-named-by-the-agent")
+    r = task.pull(alm, cfg, t.id, me="me")
+    assert r.branch == f"agent/{t.id}-named-by-the-agent"
+    handoff = task.done(alm, cfg, t.id, check_push=False).read_text()
+    assert f"agent/{t.id}-named-by-the-agent" in handoff
 
 
 def test_worktreeinclude_copies_env(cfg, alm):

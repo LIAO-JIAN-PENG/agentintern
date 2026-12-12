@@ -14,6 +14,23 @@
 5. 每週一 `ops.yml` 產出週報；`docs/WEEKLY.md` 手動留存重點，作為「這套方法有沒有用」的證據。
 6. CI gate：`agentintern audit --min-stage S2`。升級後提高 `min_stage`，只升不降。
 
+## 規劃
+
+做什麼由 roadmap 決定；PR 是關閉一張 issue 的最小單位，不是工作量的單位。
+
+1. **每個 roadmap 版本一個 milestone**（`v0.2`、`v0.3`…）。只有屬於當前 milestone 的 issue 才開工。roadmap 以外的
+   想法標 `icebox`，每週檢視一次：升級進 milestone，或附上理由關閉。
+2. **WIP limit：兩張。** 同時最多兩張 issue 處於 `agent:in-progress` 或 `agent:human-takeover`。完成或 blocked 一張，
+   才開始下一張。
+3. **一張 issue 一個 PR，base 一律是 `main`。** 不疊 PR：B 依賴 A，就等 A merge 再開 B。途中發現的修正（CI 權限、
+   錯字）併進手上的 PR，不另開 PR。
+4. **大小。** 目標是扣除 test 與 zh-TW 翻譯後少於約 400 行。明顯會更大的工作，寫 code 之前先用
+   `agentintern task pull` + `dispatch` 拆成子任務。
+5. **Branch 命名：** `agent/<issue>-<slug>`，例如 `agent/12-audit-evidence`；slug 取 issue 標題的 2–5 個小寫英文字。
+   `agentintern task pull` 會建立它，若該 issue 已有 branch 則沿用。
+6. **決策。** 設計決策寫在 PR 的 `## Decision` 段落；只有符合 [docs/adr/README.md](adr/README.md) 的門檻才寫 ADR。
+7. **紅燈不是常態。** `main` 上失敗的 workflow 一天內修好或停用，不放著繼續跑。
+
 ## 起步清單（把這個 repo 從 S3 推到 S4）
 
 | 缺口 | 行動 | 完成定義 |
@@ -21,6 +38,7 @@
 | 權限：agent 專用身分 | 建 GitHub App（contents/issues/PRs 寫入），token 存 `AGENTINTERN_BOT_TOKEN`，填 `alm.agent_login` | `agentintern audit` 的 perm.identity ✅；agent PR 作者是 bot |
 | 模型 | 設 `ANTHROPIC_API_KEY` secret | agent.yml 跑完一張例行 issue |
 | label | `agentintern labels sync` | 所有狀態 label 存在 |
+| Milestone | 建立 `v0.2` milestone，把種子 issue 掛上去 | 每張開著的 roadmap issue 都有 milestone |
 | 種子 issue | `scripts/seed-issues.sh` | roadmap v0.2 的 issue 都在 GitHub 上，且已跑過 classify |
 
 ## 要觀察的訊號

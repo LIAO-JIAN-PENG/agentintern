@@ -1,7 +1,5 @@
 # ADR-0007: Configurable output language, English machine contract
 
-**English** | [繁體中文](0007-output-language.zh-TW.md)
-
 - Status: accepted (v0.1)
 - Context: teams that review agent work in another language had to read every report, audit and comment in English.
   The output comes from two places — text the code renders, and prose the agent writes — and some of it is parsed by

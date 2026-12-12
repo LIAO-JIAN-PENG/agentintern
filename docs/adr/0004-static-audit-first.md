@@ -1,7 +1,5 @@
 # ADR-0004: Static audit first, agent judgment on top
 
-**English** | [繁體中文](0004-static-audit-first.zh-TW.md)
-
 - Status: accepted (v0.1)
 - Context: prompt-based audits give different results every run and cannot be a CI gate; pure static checks only see
   "configured".

@@ -54,7 +54,7 @@ jobs:
           prompt: |
             You are the remote development agent for the agentintern repo. Task: issue #${{ github.event.issue.number }}.
             1. Read CLAUDE.md and the issue (gh issue view ${{ github.event.issue.number }} --comments).
-            2. Implement on branch agent/${{ github.event.issue.number }}; run `pytest -q` and `ruff check src tests`.
+            2. Implement on branch agent/${{ github.event.issue.number }}-<slug> (slug: 2-5 lowercase words from the title, e.g. agent/12-audit-evidence); run `pytest -q` and `ruff check src tests`.
             3. Before stopping you must do one of:
                - Done: write .agentintern/out/verify.json following the verify-report skill,
                  open a PR (with a ```json verify-report block in the description), then `agentintern report post .agentintern/out/verify.json`
