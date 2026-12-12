@@ -3,16 +3,24 @@ from __future__ import annotations
 from .. import i18n
 from ..config import Config
 from ..premises import STAGES
+from . import evidence as evidence_source
 from .checks import CHECKS
 from .model import PASS, WARN, AuditResult, Check
 
 
-def run(cfg: Config, warn_blocks_stage: bool = False) -> AuditResult:
+def run(
+    cfg: Config,
+    warn_blocks_stage: bool = False,
+    evidence: evidence_source.Runner | None = None,
+) -> AuditResult:
     root = cfg.root
     checks: list[Check] = []
     for cid, prem, stage, fn in CHECKS:
         status, ev = fn(root, cfg)
         checks.append(Check(cid, prem, stage, i18n.t(cfg.language, f"check.{cid}.title"), status, ev))
+
+    if evidence is not None:
+        evidence_source.apply(checks, cfg, evidence)
 
     def ok(c: Check) -> bool:
         return c.status == PASS or (c.status == WARN and not warn_blocks_stage)
