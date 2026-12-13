@@ -31,6 +31,15 @@ def test_post_verify_report_moves_to_review(alm, cfg):
     assert alm.get(tid).labels == [L["review"]]
 
 
+def test_post_verify_report_after_rework_removes_rejected(alm, cfg):
+    L = cfg.labels
+    tid = _task(alm, [L["review"]])
+    workflow.rework(alm, L, tid, "alice", "missing test")
+    alm.add_labels(tid, [L["in_progress"]])
+    workflow.post_report(alm, L, tid, reports.validate(dict(reports.VERIFY_EXAMPLE)))
+    assert L["rejected"] not in alm.get(tid).labels
+
+
 def test_accept_and_rework_transitions(alm, cfg):
     L = cfg.labels
     tid = _task(alm, [L["review"]])

@@ -80,7 +80,7 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
         if upd and upd < since:
             continue
         m.dispatched += 1
-        reworks = sum(bool(REWORK.search(c.body)) for c in t.comments) + (L["rejected"] in t.labels)
+        reworks = sum(bool(REWORK.search(c.body)) for c in t.comments)
         m.rework += reworks
         blocks = [BLOCKED.search(c.body) for c in t.comments]
         blocks = [_category(b.group(1)) for b in blocks if b]
