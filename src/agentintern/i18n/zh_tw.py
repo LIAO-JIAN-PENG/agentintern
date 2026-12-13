@@ -233,6 +233,7 @@ MESSAGES = {
     "auto_dispatch.off": "自動派工未開啟（[dispatch] auto_risk 為空）",
     "auto_dispatch.skip.not_routine": "非 routine",
     "auto_dispatch.skip.hold": "hold（暫緩自動派工）",
+    "auto_dispatch.skip.external_author": "開 issue 的人不是 repo 成員",
     "auto_dispatch.skip.risk": "風險 {risk} 不在 auto_risk 內",
     "auto_dispatch.skip.wip_full": "WIP 已滿（{wip}/{limit}）",
     "auto_dispatch.would": "會派工  #{id}  {title}",

@@ -45,6 +45,12 @@ class LocalALM:
     def get(self, task_id: str) -> Task:
         return self._load()[norm_id(task_id)]
 
+    def opened_by_member(self, task_id: str) -> bool:
+        return not self.get(task_id).external_author
+
+    def mark_external(self, task_id: str) -> None:
+        self._mut(task_id, lambda t: setattr(t, "external_author", True))
+
     def list(self, label: str | None = None, state: str = "all", limit: int = 300) -> list[Task]:
         ts = list(self._load().values())
         if label:

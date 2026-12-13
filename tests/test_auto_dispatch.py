@@ -121,3 +121,30 @@ def test_hold_does_not_block_manual_ready_or_count_as_wip(alm, cfg):
     assert cfg.labels["hold"] not in autodispatch.WIP_LABELS
     assert alm.get("2").labels.count(cfg.labels["ready"]) == 1
     assert autodispatch.plan(alm, cfg, "S2").picks == []
+
+
+def test_skips_routine_issue_opened_by_someone_outside_the_repo(alm, cfg):
+    _enable(cfg)
+    outsider = _issue(alm)
+    alm.mark_external(outsider)
+    member = _issue(alm)
+    autodispatch.dispatch(alm, cfg, "S2")
+    assert alm.triggered == [member]
+    result = autodispatch.plan(alm, cfg, "S2")
+    assert {s.task_id: s.reason_key for s in result.skipped} == {outsider: "auto_dispatch.skip.external_author"}
+    assert alm.get(outsider).labels == [] and alm.get(outsider).comments == []
+
+
+@pytest.mark.parametrize(("association", "member"), [
+    ("OWNER", True), ("MEMBER", True), ("COLLABORATOR", True),
+    ("CONTRIBUTOR", False), ("NONE", False), ("", False),
+])
+def test_github_counts_only_owner_member_and_collaborator_as_members(association, member):
+    calls = []
+
+    def runner(args, stdin=None):
+        calls.append(args)
+        return association + "\n"
+
+    assert GitHubALM(runner=runner).opened_by_member("#7") is member
+    assert calls == [["api", "repos/{owner}/{repo}/issues/7", "-q", ".author_association"]]
