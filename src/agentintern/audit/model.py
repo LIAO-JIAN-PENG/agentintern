@@ -20,6 +20,7 @@ class Check:
     title: str
     status: str = FAIL
     evidence: str = ""
+    hint: str = ""
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -72,6 +73,5 @@ class AuditResult:
         if self.gaps:
             lines += ["", say("audit.gaps_heading"), ""]
             for i, c in enumerate(self.gaps, 1):
-                hint = say(f"premise.hint.{c.premise.value}")
-                lines.append(f"{i}. [{c.required_for_stage} | {c.premise.value}] {c.title} → {hint}")
+                lines.append(f"{i}. [{c.required_for_stage} | {c.premise.value}] {c.title} → {c.hint}")
         return "\n".join(lines)
