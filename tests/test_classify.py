@@ -1,4 +1,6 @@
-from agentintern.classify import NO_CRITERIA, classify
+import pytest
+
+from agentintern.classify import NO_CRITERIA, classify, match_risk
 
 HIGH = ["**/auth/**", "**/migration*/**", ".github/workflows/**"]
 
@@ -81,3 +83,20 @@ def test_github_edit_comment_patches_the_comment_by_numeric_id():
     args, stdin = calls[0]
     assert args[:3] == ["api", "-X", "PATCH"] and "repos/o/r/issues/comments/99" in args
     assert json.loads(stdin) == {"body": "new"}
+
+
+@pytest.mark.parametrize("line, hit", [
+    ("pyproject.toml（do-not-touch：需人工 code review）", "pyproject.toml"),
+    (".github/workflows/agent.yml (do-not-touch: review)", ".github/workflows/agent.yml"),
+    ("src/a.py、.github/workflows/ci.yml", ".github/workflows/ci.yml"),
+    ("src/a.py, pyproject.toml", "pyproject.toml"),
+    ("src/a.py pyproject.toml", "pyproject.toml"),
+])
+def test_sensitive_path_found_in_annotated_or_multi_path_scope(line, hit):
+    r = classify(f"## Scope\n- {line}\n", "S3", ["pyproject.toml", ".github/workflows/**"])
+    assert r.risk == "high"
+    assert hit in match_risk([line], ["pyproject.toml", ".github/workflows/**"])
+
+
+def test_scope_without_sensitive_path_stays_low():
+    assert classify("## Scope\n- src/a.py（說明：改邏輯）\n", "S3", ["pyproject.toml"]).risk == "low"

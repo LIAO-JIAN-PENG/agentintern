@@ -108,9 +108,16 @@ def judge_criterion(text: str, language: str = i18n.DEFAULT) -> Criterion:
     return Criterion(text, "unsure", say("classify.criterion.unsure"))
 
 
+PATH_SEPARATORS = re.compile(r"[\s,;、，；()（）:：]+")
+
+
+def path_tokens(entries: list[str]) -> list[str]:
+    return [t for e in entries for t in PATH_SEPARATORS.split(e.replace("`", " ")) if t]
+
+
 def match_risk(paths: list[str], high_globs: list[str]) -> list[str]:
     hits = []
-    for p in paths:
+    for p in path_tokens(paths):
         for g in high_globs:
             if fnmatch.fnmatch(p, g) or fnmatch.fnmatch(p, g.replace("**/", "")):
                 hits.append(p)
