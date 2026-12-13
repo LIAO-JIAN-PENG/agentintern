@@ -18,6 +18,7 @@ DEFAULTS: dict[str, Any] = {
         "review": "agent:review",
         "blocked": "agent:blocked",
         "human": "agent:human-takeover",
+        "hold": "agent:hold",
         "rejected": "agent:rework",
         "accepted": "agent:accepted",
         "blocked_prefix": "blocked:",

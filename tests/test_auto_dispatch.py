@@ -101,3 +101,23 @@ def test_github_trigger_agent_args_and_milestone():
     assert GitHubALM(runner=lambda a, s: out).get("7").milestone == "v0.2"
     out = json.dumps({"number": 7, "milestone": None, "labels": []})
     assert GitHubALM(runner=lambda a, s: out).get("7").milestone == ""
+
+
+def test_hold_skips_only_auto_dispatch(alm, cfg):
+    _enable(cfg, limit=1)
+    held = _issue(alm, labels=[cfg.labels["hold"]])
+    other = _issue(alm)
+    result = autodispatch.plan(alm, cfg, "S2")
+    assert [p[0] for p in result.picks] == [other]
+    assert [(s.task_id, s.reason_key) for s in result.skipped] == [(held, "auto_dispatch.skip.hold")]
+    assert autodispatch.dispatch(alm, cfg, "S2", dry_run=True).skipped[0].reason_key == "auto_dispatch.skip.hold"
+    assert alm.get(held).labels == [cfg.labels["hold"]]
+
+
+def test_hold_does_not_block_manual_ready_or_count_as_wip(alm, cfg):
+    _enable(cfg, limit=1)
+    _issue(alm, labels=[cfg.labels["hold"]])
+    _issue(alm, labels=[cfg.labels["hold"], cfg.labels["ready"]])
+    assert cfg.labels["hold"] not in autodispatch.WIP_LABELS
+    assert alm.get("2").labels.count(cfg.labels["ready"]) == 1
+    assert autodispatch.plan(alm, cfg, "S2").picks == []
