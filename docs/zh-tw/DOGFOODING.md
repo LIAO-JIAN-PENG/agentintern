@@ -31,15 +31,14 @@
 6. **決策。** 設計決策寫在 PR 的 `## Decision` 段落；只有符合 [docs/adr/README.md](../adr/README.md) 的門檻才寫 ADR。
 7. **紅燈不是常態。** `main` 上失敗的 workflow 一天內修好或停用，不放著繼續跑。
 
-## 起步清單（把這個 repo 從 S3 推到 S4）
+## 下一步：從 S3 到 S4
+
+模型 token（`CLAUDE_CODE_OAUTH_TOKEN` secret，由 `claude setup-token` 產生）、狀態 label、`v0.2` milestone 都已設定。
+剩下的缺口：
 
 | 缺口 | 行動 | 完成定義 |
 |---|---|---|
 | 權限：agent 專用身分 | 建 GitHub App（contents/issues/PRs 寫入），token 存 `AGENTINTERN_BOT_TOKEN`，填 `alm.agent_login` | `agentintern audit` 的 perm.identity ✅；agent PR 作者是 bot |
-| 模型 | 用 Claude Pro/Max 訂閱執行 `claude setup-token`，把 token 存成 `CLAUDE_CODE_OAUTH_TOKEN` secret（用量算在該人的訂閱額度；共用或組織環境改用 Console API key，透過 `anthropic_api_key` 傳入） | agent.yml 跑完一張例行 issue |
-| label | `agentintern labels sync` | 所有狀態 label 存在 |
-| Milestone | 建立 `v0.2` milestone，把種子 issue 掛上去 | 每張開著的 roadmap issue 都有 milestone |
-| 種子 issue | `scripts/seed-issues.sh` | roadmap v0.2 的 issue 都在 GitHub 上，且已跑過 classify |
 
 ## 要觀察的訊號
 
@@ -48,4 +47,4 @@
 - **本地接手比例**：多少任務最後要人 pull？拆解後子任務的例行比例是多少？
 - **agent 改到「不要碰」清單的次數**：應該是 0；不是 0 代表 policy 或 CLAUDE.md 有洞。
 
-<!-- translated-from: DOGFOODING.md sha256:fc41fbcaf11bf50f -->
+<!-- translated-from: DOGFOODING.md sha256:4432dd9d288dfef6 -->

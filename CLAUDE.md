@@ -12,7 +12,7 @@ src/agentintern/
   i18n/          message catalogs (en, zh_tw) for every human-facing string; i18n.t(language, key)
   markers.py     the <!-- agentintern:... --> comment-marker contract: the only place that writes or parses one
   workflow.py    label state machine: every ALM label transition (report post, accept, rework, take over, hand back)
-  audit/         readiness audit: model (Check, AuditResult) · checks (CHECKS registry) · engine (stage) · agent (--agent)
+  audit/         readiness audit: model (Check, AuditResult) · checks (CHECKS registry) · engine (stage) · evidence (--evidence) · agent (--agent)
   classify.py    pre-dispatch classification (routine / complex, risk, required stage)
   reports.py     verify report / blocked report: schema validation, render, extract from a PR body
   task.py        human ⇄ agent handoff (pull / dispatch / done, branch = agent/<issue>-<slug>)

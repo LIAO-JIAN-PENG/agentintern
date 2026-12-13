@@ -61,6 +61,22 @@ agentintern labels sync          # create agent-ready / agent:blocked / blocked:
 agentintern classify 12          # pre-dispatch classification (exit 0 = routine, can be labeled agent-ready)
 ```
 
+## Claude Code plugin
+
+`plugin/` gives the agent its side of the process. Install the CLI first (the hooks call `agentintern`), then load the
+plugin from a clone of this repo:
+
+```bash
+claude --plugin-dir /path/to/agentintern/plugin
+```
+
+| Part | What it does |
+|---|---|
+| Skills `readiness-audit`, `task-classify` | judge what the static rules cannot: repo readiness, whether a task is routine |
+| Skills `verify-report`, `blocked-report` | write the report the agent has to deliver before stopping |
+| Agents `verifier`, `reviewer` | check acceptance criteria with evidence; review a change before a human does |
+| Hooks | audit log and deny policy before every tool call; report check on stop |
+
 ## Commands
 
 | Command | Purpose |
@@ -137,4 +153,4 @@ See [docs/DOGFOODING.md](docs/DOGFOODING.md).
 
 Every doc has a Traditional Chinese version in `docs/zh-tw/`, except ADRs, which are English only. CI fails when a translation falls behind.
 
-License: Apache-2.0 (add the LICENSE file with GitHub's license picker when creating the repo).
+License: [Apache-2.0](LICENSE).

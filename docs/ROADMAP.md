@@ -19,13 +19,13 @@ by the weekly-report metrics.
 - [x] English by default with zh-TW docs; "code is docs" enforced by tests
 
 ## v0.2 — from "configured" to "evidenced"
-- `audit --evidence`: check that workflows actually succeeded in the last N runs and that the bot actually opened PRs →
-  the audit is no longer only static
-- Verify report generator: fill `change` / `regression` / `risk` from `git diff --stat`, JUnit XML and risky paths
-- `agentintern eval capture <issue>` / `eval run`: build a regression eval set from past tasks; required before changing
-  skills or models
-- Per-check remediation hints (replacing per-premise hints)
-- `review` computes intervention time automatically (pull → done)
+- [ ] `audit --evidence`: check that workflows actually succeeded in the last N runs and that the bot actually opened PRs →
+  the audit is no longer only static (done: CI runs; open: bot PRs)
+- [x] Verify report generator: fill `change` / `regression` / `risk` from `git diff --stat`, JUnit XML and risky paths
+- [ ] `agentintern eval capture <issue>` / `eval run`: build a regression eval set from past tasks; required before
+  changing skills or models
+- [x] Per-check remediation hints (replacing per-premise hints)
+- [ ] `review` computes intervention time automatically (pull → done)
 
 ## v0.3 — enterprise platforms
 - ADO adapter (REST + service principal; work item = PBI; state fields mapped to the label state machine)
