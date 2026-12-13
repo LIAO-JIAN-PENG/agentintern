@@ -152,6 +152,11 @@ MESSAGES = {
     "weekly.footer": "> 使用量是投入，不是產出。這份週報只算交付與阻塞；\n"
                      "> 每一種阻塞分類都對應一張基建 ticket。",
 
+    "comment.usage": "📊 Agent 用量：model {model}、"
+    "tokens {input_tokens} 輸入 / {output_tokens} 輸出、成本 ${cost_usd}、耗時 {duration_s} 秒",
+    "comment.usage.empty": "無",
+    "usage.read_failed": "無法讀取用量檔 {path}：{error}",
+    "usage.invalid_json": "{path} 不是合法的 JSON",
     "comment.accept": "✅ 驗收通過（{who}）",
     "comment.rework": "↩️ 退回重做（{who}）：{reason}",
     "comment.take_over": "🙋 {who} 已手動接手（`agentintern task pull`），branch `{branch}`。",

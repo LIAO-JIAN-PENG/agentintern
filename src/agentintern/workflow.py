@@ -92,3 +92,10 @@ def auto_dispatch(alm: ALM, labels: dict, task_id: str, risk: str, language: str
     alm.add_labels(tid, [labels["in_progress"]])
     alm.comment(tid, f"{i18n.t(language, 'comment.auto_dispatch', risk=risk)}\n{marker('auto-dispatch', risk=risk)}")
     alm.trigger_agent(tid)
+
+
+def post_usage(alm: ALM, task_id: str, usage: dict, language: str = i18n.DEFAULT) -> None:
+    attrs = {k: "" if v is None else str(v).replace(" ", "_") for k, v in usage.items()}
+    empty = i18n.t(language, "comment.usage.empty")
+    shown = {k: empty if v is None else v for k, v in usage.items()}
+    alm.comment(task_id, f"{i18n.t(language, 'comment.usage', **shown)}\n{marker('usage', **attrs)}")

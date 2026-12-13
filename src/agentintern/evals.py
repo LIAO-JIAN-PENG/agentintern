@@ -262,6 +262,20 @@ def parse_stats(output: str) -> dict:
             "cost_usd": _number(data, "total_cost_usd", (int, float))}
 
 
+def parse_usage(output: str) -> dict:
+    stats = parse_stats(output)
+    data = json.loads(output) if stats else {}
+    usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+    model = data.get("model")
+    if not isinstance(model, str) and isinstance(data.get("modelUsage"), dict):
+        model = next(iter(data["modelUsage"]), None)
+    return {"model": model if isinstance(model, str) else None,
+            "input_tokens": _number(usage, "input_tokens", int),
+            "output_tokens": _number(usage, "output_tokens", int),
+            "cost_usd": stats.get("cost_usd"),
+            "duration_s": stats.get("duration_s")}
+
+
 def _write_log(log_path: Path, run: AgentRun) -> None:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text(run.output, encoding="utf-8")

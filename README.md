@@ -96,6 +96,7 @@ claude --plugin-dir /path/to/agentintern/plugin
 | `agentintern classify <issue> [--comment --label]` | pre-dispatch classification |
 | `agentintern report validate\|render\|post\|extract\|example` | verify report / blocked report |
 | `agentintern report draft --task <n> [--base origin/main] [--junit <file>]` | prefill a verify report from the issue, `git diff --numstat` and JUnit XML (skipped, failed and errored tests count as not passed) |
+| `agentintern report usage <issue> --from <agent JSON output>` | comment the agent run's model, tokens, cost and duration on the issue, with a usage marker |
 | `agentintern review accept\|rework <issue> --reason` | human decision (writes a marker for metrics) |
 | `agentintern task list [--remote\|--local] [--state open\|closed\|all] [--label <name>] [--json]` | tasks on the ALM and pulled locally, grouped by flow state, with worktree, branch and uncommitted changes |
 | `agentintern task show <issue>` | one task: flow state, labels, assignees, comment count, local folder, spec |

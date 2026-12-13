@@ -93,6 +93,7 @@ claude --plugin-dir /path/to/agentintern/plugin
 | `agentintern classify <issue> [--comment --label]` | 派工前分類檢查 |
 | `agentintern report validate\|render\|post\|extract\|example` | 驗證報告／阻塞報告 |
 | `agentintern report draft --task <n> [--base origin/main] [--junit <file>]` | 依 issue、`git diff --numstat` 與 JUnit XML 預填驗證報告（略過、失敗、錯誤的測試都不算通過） |
+| `agentintern report usage <issue> --from <agent JSON 輸出檔>` | 在 issue 留言記錄 agent 這次執行的 model、tokens、成本與耗時，附 usage marker |
 | `agentintern review accept\|rework <issue> --reason` | 人的決定（寫入 marker 供指標計算） |
 | `agentintern task list [--remote\|--local] [--state open\|closed\|all] [--label <name>] [--json]` | ALM 上和本機拉下來的任務，依流程狀態分組，並顯示 worktree、branch 和未 commit 的改動 |
 | `agentintern task show <issue>` | 單一任務：流程狀態、labels、負責人、留言數、本機資料夾、spec |
@@ -164,4 +165,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:93aa51dfd638ef64 -->
+<!-- translated-from: README.md sha256:6b7ca03a364f08bc -->

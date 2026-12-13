@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-from .. import reports, workflow
+from .. import evals, i18n, reports, workflow
 from ..alm import get_alm, norm_id
 from .output import err, out
 
@@ -44,7 +44,30 @@ def _draft(a, cfg) -> int:
     return 0
 
 
+def _usage(a, cfg) -> int:
+    path = Path(a.source) if a.source else None
+    if len(a.files) != 1 or path is None:
+        err("✖ report usage <issue> --from <file>")
+        return 1
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as e:
+        err("✖ " + i18n.t(cfg.language, "usage.read_failed", path=path, error=e.strerror or e))
+        return 1
+    try:
+        json.loads(text)
+    except ValueError:
+        err("✖ " + i18n.t(cfg.language, "usage.invalid_json", path=path))
+        return 1
+    tid = norm_id(a.files[0])
+    workflow.post_usage(get_alm(cfg), tid, evals.parse_usage(text), cfg.language)
+    out(f"✔ posted to #{tid}")
+    return 0
+
+
 def cmd_report(a, cfg):
+    if a.action == "usage":
+        return _usage(a, cfg)
     if a.action == "draft":
         return _draft(a, cfg)
     if a.action == "extract" and _extract(a, cfg):
@@ -70,10 +93,11 @@ def cmd_report(a, cfg):
 
 def register(sub) -> None:
     s = sub.add_parser("report", help="verify report / blocked report")
-    s.add_argument("action", choices=["validate", "render", "post", "example", "extract", "draft"])
+    s.add_argument("action", choices=["validate", "render", "post", "example", "extract", "draft", "usage"])
     s.add_argument("files", nargs="*")
     s.add_argument("--task")
     s.add_argument("--kind", choices=["blocked", "verify"], default="blocked")
     s.add_argument("--base", default="origin/main")
     s.add_argument("--junit")
+    s.add_argument("--from", dest="source")
     s.set_defaults(fn=cmd_report)
