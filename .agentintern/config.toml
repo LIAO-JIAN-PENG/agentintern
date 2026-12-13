@@ -47,4 +47,4 @@ hours = 4
 
 [dispatch]
 auto_risk = ["low"]
-wip_limit = 2
+wip_limit = 4

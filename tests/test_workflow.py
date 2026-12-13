@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from agentintern import markers, reports, workflow
@@ -105,3 +107,58 @@ def test_accept_clears_blocked_labels(alm, cfg):
     tid = _task(alm, [L["blocked"], f"{L['blocked_prefix']}environment"])
     workflow.accept(alm, L, tid, "me")
     assert set(alm.get(tid).labels) == {L["accepted"]}
+
+
+USAGE_OUTPUT = ('{"model": "claude-sonnet-5-5", "usage": {"input_tokens": 120, "output_tokens": 45}, '
+                '"total_cost_usd": 0.5, "duration_ms": 12300}')
+
+
+def test_post_usage_comment_marker_round_trips(alm):
+    from agentintern import evals
+    tid = _task(alm)
+    workflow.post_usage(alm, tid, evals.parse_usage(USAGE_OUTPUT))
+    body = alm.get(tid).comments[-1].body
+    assert markers.parse_usage(body) == {"model": "claude-sonnet-5-5", "input_tokens": "120",
+                                         "output_tokens": "45", "cost_usd": "0.5", "duration_s": "12.3"}
+
+
+def test_post_usage_missing_fields_are_empty(alm):
+    from agentintern import evals
+    tid = _task(alm)
+    workflow.post_usage(alm, tid, evals.parse_usage('{"num_turns": 3}'))
+    assert markers.parse_usage(alm.get(tid).comments[-1].body) == {
+        "model": "", "input_tokens": "", "output_tokens": "", "cost_usd": "", "duration_s": ""}
+
+
+REAL_RESULT = {
+    "type": "result", "total_cost_usd": 1.29, "duration_ms": 60000,
+    "usage": {"input_tokens": 46, "cache_creation_input_tokens": 75741,
+              "cache_read_input_tokens": 1798469, "output_tokens": 900},
+    "modelUsage": {"claude-haiku-5-5": {"costUSD": 0.0003}, "claude-opus-5-5": {"costUSD": 1.29}}}
+
+
+def test_parse_usage_picks_costliest_model_and_sums_cache_input():
+    from agentintern import evals
+    usage = evals.parse_usage(json.dumps(REAL_RESULT))
+    assert usage["model"] == "claude-opus-5-5"
+    assert usage["input_tokens"] == 46 + 75741 + 1798469
+    assert usage["output_tokens"] == 900
+
+
+def test_parse_usage_reads_last_result_of_message_array():
+    from agentintern import evals
+    messages = [{"type": "system"}, {"type": "result", "total_cost_usd": 9.0},
+                {"type": "assistant"}, REAL_RESULT, {"type": "system"}]
+    usage = evals.parse_usage(json.dumps(messages))
+    assert usage["model"] == "claude-opus-5-5"
+    assert usage["cost_usd"] == 1.29
+    assert usage["duration_s"] == 60.0
+
+
+def test_report_usage_cli_rejects_bad_input(tmp_path, monkeypatch, capsys):
+    from agentintern.cli import main
+    bad = tmp_path / "bad.json"
+    bad.write_text("not json")
+    assert main(["-C", str(tmp_path), "report", "usage", "1", "--from", str(bad)]) == 1
+    assert main(["-C", str(tmp_path), "report", "usage", "1", "--from", str(tmp_path / "none.json")]) == 1
+    assert "✖" in capsys.readouterr().err

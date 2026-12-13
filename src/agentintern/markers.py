@@ -12,6 +12,7 @@ PULL = re.compile(r"<!-- agentintern:pull\b")
 HANDOFF = re.compile(r"<!-- agentintern:handoff\b")
 COMPLEX_CLASSIFY = re.compile(r"<!-- agentintern:classify verdict=complex[^>]*-->")
 CLASSIFY = re.compile(r"<!-- agentintern:classify[^>]*-->")
+USAGE = re.compile(r"<!-- agentintern:usage((?: \w+=\S*)*) -->")
 AGENT_REPORT = re.compile(r"<!-- agentintern:(blocked|verify|classify)[^>]*-->")
 
 
@@ -26,3 +27,10 @@ def has_any(text: str) -> bool:
 
 def has_dispatch_signal(text: str) -> bool:
     return has_any(COMPLEX_CLASSIFY.sub("", text))
+
+
+def parse_usage(text: str) -> dict[str, str] | None:
+    found = USAGE.search(text)
+    if not found:
+        return None
+    return dict(pair.split("=", 1) for pair in found.group(1).split())
