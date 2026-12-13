@@ -164,7 +164,7 @@ def select_cases(eval_dir: Path, tasks: list[str], limit: int | None) -> list[Pa
 
 
 def agent_prompt(case: EvalCase, language: str) -> str:
-    return i18n.t(language, "eval.prompt", spec=case.spec)
+    return i18n.t(language, "eval.prompt", task=case.task, spec=case.spec)
 
 
 def _in_scope(path: str, scope: list[str]) -> bool:

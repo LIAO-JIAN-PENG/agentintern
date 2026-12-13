@@ -210,6 +210,7 @@ MESSAGES = {
     "eval.run.fail": "失敗",
     "eval.prompt": (
         "這是 eval 重跑：只寫 report 檔，不要 commit、push、開 PR 或 post report。"
+        "這是任務 #{task}，report 的 task 欄位請填 \"{task}\"。"
         "完成以下任務。做完請寫 .agentintern/out/verify.json；做不完請寫 .agentintern/out/blocked.json。\n\n{spec}"
     ),
     "eval.fail.no_report": "沒有產生 {name}",

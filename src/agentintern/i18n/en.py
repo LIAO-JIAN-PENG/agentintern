@@ -212,6 +212,7 @@ MESSAGES = {
     "eval.run.fail": "fail",
     "eval.prompt": (
         "This is an eval re-run: only write the report file; do not commit, push, open a PR or post the report. "
+        "This is task #{task}; set the report's \"task\" field to \"{task}\". "
         "Implement the following task. When done, write .agentintern/out/verify.json; "
         "if you cannot finish, write .agentintern/out/blocked.json.\n\n{spec}"
     ),
