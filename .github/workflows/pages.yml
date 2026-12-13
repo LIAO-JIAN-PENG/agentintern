@@ -25,6 +25,8 @@ jobs:
           mkdir -p site
           { echo "# agentintern status"; echo; agentintern audit; echo; agentintern weekly --days 7 || true; } > site/index.md
           agentintern audit --json > site/audit.json
+      # 簡報草稿：slides/ 原樣放到 /slides/，刪掉資料夾即從網站移除
+      - run: if [ -d slides ]; then cp -r slides site/slides; fi
       - uses: actions/configure-pages@v5
       - uses: actions/jekyll-build-pages@v1
         with: { source: site, destination: _site }
