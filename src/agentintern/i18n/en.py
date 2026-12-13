@@ -196,4 +196,5 @@ MESSAGES = {
     "eval.fail.criteria": "no passing criterion for: {missing}",
     "eval.fail.worktree": "cannot create a worktree at {base}: {error}",
     "eval.fail.agent": "cannot run the agent: {error}",
+    "eval.fail.timeout": "agent timed out after {minutes} minutes and was terminated",
 }

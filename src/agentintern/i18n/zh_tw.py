@@ -191,4 +191,5 @@ MESSAGES = {
     "eval.fail.criteria": "下列條件沒有 pass 的 criterion：{missing}",
     "eval.fail.worktree": "無法在 {base} 建立 worktree：{error}",
     "eval.fail.agent": "無法執行 agent：{error}",
+    "eval.fail.timeout": "agent 超過 {minutes} 分鐘未完成，已被終止",
 }

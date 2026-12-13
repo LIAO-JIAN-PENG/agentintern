@@ -15,6 +15,7 @@ from .premises import Premise
 
 PR_REPORT_BLOCK = re.compile(r"```json\s+(verify|blocked)-report\s*\n(.*?)\n```", re.DOTALL)
 EVAL_RUN_FILE = "eval-run.json"
+EVAL_RUN_DIR = "eval-run"
 RISK = ("low", "medium", "high")
 CRIT_STATUS = ("pass", "fail", "skip")
 
@@ -100,7 +101,9 @@ def extract_from_pr(body: str) -> str | None:
 
 
 def find_reports(reports_dir: Path) -> list[Path]:
-    return sorted(p for p in reports_dir.glob("*.json") if p.name != EVAL_RUN_FILE) if reports_dir.is_dir() else []
+    if not reports_dir.is_dir():
+        return []
+    return sorted(p for p in reports_dir.glob("*.json") if p.is_file() and p.name != EVAL_RUN_FILE)
 
 
 def verdict(data: dict) -> str:

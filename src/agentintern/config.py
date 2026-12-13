@@ -31,7 +31,7 @@ DEFAULTS: dict[str, Any] = {
         "eval_dir": "evals",
     },
     "stuck": {"hours": 4},
-    "eval": {"agent_command": "claude -p --permission-mode acceptEdits"},
+    "eval": {"agent_command": "claude -p --permission-mode acceptEdits", "timeout_minutes": 30},
 }
 
 CONFIG_REL = Path(".agentintern/config.toml")

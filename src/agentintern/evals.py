@@ -85,7 +85,15 @@ def capture(alm: ALM, cfg: Config, task_id: str, force: bool = False) -> tuple[P
     return path, case
 
 
-AgentRunner = Callable[[list[str], Path], None]
+
+
+@dataclass
+class AgentRun:
+    output: str = ""
+    timed_out: bool = False
+
+
+AgentRunner = Callable[[list[str], Path, float], AgentRun]
 FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.DOTALL)
 PLACEHOLDER = "\0"
 
@@ -106,6 +114,7 @@ class Result:
     outcome: str
     passed: bool
     reason: str = ""
+    log: str = ""
 
 
 def _section(text: str, heading: str) -> str:
@@ -191,12 +200,27 @@ def judge(case: EvalCase, workdir: Path, language: str) -> Result:
     return Result(case.task, case.outcome, True)
 
 
-def default_runner(command: list[str], cwd: Path) -> None:
-    subprocess.run(command, cwd=cwd, check=False, capture_output=True, text=True)
+def _text(data: str | bytes | None) -> str:
+    return data.decode("utf-8", "replace") if isinstance(data, bytes) else data or ""
 
 
-def run_case(root: Path, case: EvalCase, command: list[str], language: str, runner: AgentRunner) -> Result:
+def default_runner(command: list[str], cwd: Path, timeout: float) -> AgentRun:
+    try:
+        done = subprocess.run(command, cwd=cwd, check=False, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        return AgentRun(_text(e.stdout) + _text(e.stderr), timed_out=True)
+    return AgentRun(done.stdout + done.stderr)
+
+
+def _write_log(log_path: Path, run: AgentRun) -> None:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(run.output, encoding="utf-8")
+
+
+def run_case(root: Path, case: EvalCase, command: list[str], language: str, runner: AgentRunner,
+             timeout_minutes: float, log_path: Path) -> Result:
     say = lambda key, **p: i18n.t(language, key, **p)  # noqa: E731
+    log = str(log_path.relative_to(root)) if log_path.is_relative_to(root) else str(log_path)
     parent = Path(tempfile.mkdtemp(prefix="agentintern-eval-"))
     workdir = parent / "wt"
     added = subprocess.run(["git", "-C", str(root), "worktree", "add", "--detach", str(workdir), case.base],
@@ -205,10 +229,15 @@ def run_case(root: Path, case: EvalCase, command: list[str], language: str, runn
         if added.returncode != 0:
             return Result(case.task, case.outcome, False, say("eval.fail.worktree", base=case.base, error=added.stderr.strip()))
         try:
-            runner([*command, agent_prompt(case, language)], workdir)
+            agent_run = runner([*command, agent_prompt(case, language)], workdir, timeout_minutes * 60)
         except OSError as e:
             return Result(case.task, case.outcome, False, say("eval.fail.agent", error=e))
-        return judge(case, workdir, language)
+        _write_log(log_path, agent_run)
+        if agent_run.timed_out:
+            return Result(case.task, case.outcome, False, say("eval.fail.timeout", minutes=timeout_minutes), log)
+        result = judge(case, workdir, language)
+        result.log = log
+        return result
     finally:
         subprocess.run(["git", "-C", str(root), "worktree", "remove", "--force", str(workdir)],
                        check=False, capture_output=True, text=True)
@@ -218,7 +247,12 @@ def run_case(root: Path, case: EvalCase, command: list[str], language: str, runn
 def run(cfg: Config, files: list[Path], runner: AgentRunner | None = None) -> list[Result]:
     runner = runner or default_runner
     command = shlex.split(cfg["eval"]["agent_command"])
-    results = [run_case(cfg.root, parse_case(f), command, cfg.language, runner) for f in files]
+    minutes = cfg["eval"]["timeout_minutes"]
+    log_dir = cfg.path("reports_dir") / reports.EVAL_RUN_DIR
+    results = []
+    for f in files:
+        case = parse_case(f)
+        results.append(run_case(cfg.root, case, command, cfg.language, runner, minutes, log_dir / f"{case.task}.log"))
     out = cfg.path("reports_dir") / reports.EVAL_RUN_FILE
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps([vars(r) for r in results], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

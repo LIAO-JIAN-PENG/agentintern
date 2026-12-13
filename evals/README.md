@@ -53,7 +53,12 @@ worktree is removed afterwards, whether the run passed or not. The command comes
 ```toml
 [eval]
 agent_command = "claude -p --permission-mode acceptEdits"   # the prompt is appended as the last argument
+timeout_minutes = 30                                        # an agent running longer is terminated (default 30)
 ```
+
+An agent that exceeds `timeout_minutes` is terminated and its case fails with a timeout reason. The agent's stdout and
+stderr are written to `.agentintern/out/eval-run/<issue>.log`, and each entry in `eval-run.json` has a `log` field
+pointing to that file. Files under `.agentintern/out/eval-run/` are never treated as reports.
 
 A case passes when: `accepted` / `rework` — a valid verify report in which every `## Expected` criterion has a
 matching criterion with status `pass`; `blocked` — a valid blocked report whose `category` equals `expected_category`.
