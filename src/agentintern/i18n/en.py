@@ -182,4 +182,18 @@ MESSAGES = {
     "eval.captured": "captured #{task} → {path} (outcome: {outcome}, base: {base})",
     "eval.expected.criterion": "the verify report has a criterion matching: {text}",
     "eval.expected.category": "the blocked report's category is \"{category}\"",
+    "eval.run.need_selection": "choose what to run: --case <issue> (repeatable), --limit <n> or --all; no agent was started",
+    "eval.run.line": "#{task}  {outcome}  {verdict}  {reason}",
+    "eval.run.pass": "pass",
+    "eval.run.fail": "fail",
+    "eval.prompt": (
+        "Implement the following task. When done, write .agentintern/out/verify.json; "
+        "if you cannot finish, write .agentintern/out/blocked.json.\n\n{spec}"
+    ),
+    "eval.fail.no_report": "{name} was not written",
+    "eval.fail.bad_report": "{name} is invalid: {problems}",
+    "eval.fail.category": "blocked category is \"{actual}\", expected \"{expected}\"",
+    "eval.fail.criteria": "no passing criterion for: {missing}",
+    "eval.fail.worktree": "cannot create a worktree at {base}: {error}",
+    "eval.fail.agent": "cannot run the agent: {error}",
 }

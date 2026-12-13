@@ -35,4 +35,27 @@ agentintern eval capture 12 --force  # overwrite an existing case
 is a blocked report, which also sets `expected_category`). `base` is the last `origin/main` commit before the first
 dispatch signal (routine classification or `pull`). A task with no accept marker and no blocked report cannot be captured.
 
-The runner (`agentintern eval run`) is on the v0.2 roadmap.
+Re-run cases with the agent and compare the result:
+
+```bash
+agentintern eval run --case 12 --case 13   # specific cases (repeatable)
+agentintern eval run --limit 3             # the first 3 cases
+agentintern eval run --all                 # every case
+```
+
+Exactly one kind of selection is required; with none, the command fails and no agent is started. Every run spends
+agent quota, so start with `--case` or `--limit` and use `--all` only before a skill / prompt / model change ships.
+
+Each case gets a temporary git worktree at its `base` commit; the agent command runs there with the `## Spec` and an
+instruction to write `.agentintern/out/verify.json` (done) or `.agentintern/out/blocked.json` (cannot finish). The
+worktree is removed afterwards, whether the run passed or not. The command comes from `.agentintern/config.toml`:
+
+```toml
+[eval]
+agent_command = "claude -p"   # the prompt is appended as the last argument
+```
+
+A case passes when: `accepted` / `rework` — a valid verify report in which every `## Expected` criterion has a
+matching criterion with status `pass`; `blocked` — a valid blocked report whose `category` equals `expected_category`.
+A missing or schema-invalid report fails. One line per case is printed (case, outcome, pass / fail, reason), the
+results are written to `.agentintern/out/eval-run.json`, and the exit code is 1 if any case failed.
