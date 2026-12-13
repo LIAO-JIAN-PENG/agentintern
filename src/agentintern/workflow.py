@@ -7,7 +7,7 @@ from .premises import Premise
 
 LABEL_COLORS = {
     "ready": "0E8A16", "in_progress": "FBCA04", "review": "1D76DB", "blocked": "D93F0B",
-    "human": "5319E7", "rejected": "B60205", "accepted": "0E8A16",
+    "human": "5319E7", "hold": "BFD4F2", "rejected": "B60205", "accepted": "0E8A16",
 }
 BLOCKED_CATEGORY_COLOR = "F9D0C4"
 

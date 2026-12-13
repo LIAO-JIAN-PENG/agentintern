@@ -81,6 +81,7 @@ App token. Agents should run under a dedicated identity (GitHub App or machine u
 | `agent:review` | awaiting human acceptance | `report post` (verify) / `task done` |
 | `agent:blocked` + `blocked:<category>` | blocked | `report post` (blocked) |
 | `agent:human-takeover` | taken over by a human | `task pull` |
+| `agent:hold` | excluded from `auto-dispatch` only; manual `agent-ready` still works | human |
 | `agent:rework` | sent back | `review rework` |
 | `agent:accepted` | accepted | `review accept` |
 

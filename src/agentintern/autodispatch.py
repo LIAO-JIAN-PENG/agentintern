@@ -36,6 +36,9 @@ def plan(alm: ALM, cfg: Config, stage: str) -> Plan:
                         key=lambda t: (t.milestone == "", t.milestone, int(t.id)))
     result = Plan()
     for t in candidates:
+        if cfg.labels["hold"] in t.labels:
+            result.skipped.append(Skip(t.id, t.title, "auto_dispatch.skip.hold"))
+            continue
         verdict = classify(t.body, stage, cfg["risk"]["high_paths"], language=cfg.language)
         if verdict.verdict != "routine":
             result.skipped.append(Skip(t.id, t.title, "auto_dispatch.skip.not_routine"))

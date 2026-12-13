@@ -200,6 +200,7 @@ MESSAGES = {
     "comment.auto_dispatch": "🤖 Auto-dispatched to the remote agent (risk: {risk}).",
     "auto_dispatch.off": "Auto-dispatch is off ([dispatch] auto_risk is empty)",
     "auto_dispatch.skip.not_routine": "not routine",
+    "auto_dispatch.skip.hold": "hold",
     "auto_dispatch.skip.risk": "risk {risk} is not in auto_risk",
     "auto_dispatch.skip.wip_full": "WIP is full ({wip}/{limit})",
     "auto_dispatch.would": "would dispatch  #{id}  {title}",

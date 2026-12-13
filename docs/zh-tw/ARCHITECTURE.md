@@ -42,6 +42,7 @@
 | `agent:review` | 待人驗收 | `report post`（verify）/ `task done` |
 | `agent:blocked` + `blocked:<分類>` | 阻塞 | `report post`（blocked） |
 | `agent:human-takeover` | 人工接手 | `task pull` |
+| `agent:hold` | 只擋 `auto-dispatch`；手動標 `agent-ready` 不受影響 | 人 |
 | `agent:rework` | 退回重做 | `review rework` |
 | `agent:accepted` | 驗收通過 | `review accept` |
 
@@ -89,4 +90,4 @@ agent 請用專用身分（GitHub App 或 machine user），不要用個人帳�
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:71a00395199676f6 -->
+<!-- translated-from: ARCHITECTURE.md sha256:e534ca712a8d12f1 -->
