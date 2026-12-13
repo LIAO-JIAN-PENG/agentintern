@@ -153,7 +153,59 @@ def test_short_or_empty_criterion_text_does_not_cover(cfg, repo, history):
 
 
 def test_default_agent_command_accepts_edits(cfg):
-    assert cfg["eval"]["agent_command"] == "claude -p --permission-mode acceptEdits"
+    assert "--permission-mode acceptEdits" in cfg["eval"]["agent_command"]
+
+
+def test_default_agent_command_restricts_and_pins_model(cfg):
+    import shlex
+    command = shlex.split(cfg["eval"]["agent_command"])
+    denied = command[command.index("--disallowedTools") + 1]
+    for banned in ("Bash(gh:*)", "Bash(git push:*)", "Bash(agentintern report post:*)"):
+        assert banned in denied.split(",")
+    assert command[command.index("--model") + 1] == "claude-sonnet-5-5"
+    assert command[command.index("--output-format") + 1] == "json"
+
+
+def test_prompt_says_eval_rerun_in_every_language():
+    case = evals.EvalCase("1", "accepted", "b", "spec", [])
+    assert "eval 重跑" in evals.agent_prompt(case, "zh-TW")
+    assert "eval re-run" in evals.agent_prompt(case, "en")
+
+
+def _json_agent(output, calls=None):
+    def runner(command, cwd, timeout):
+        out = cwd / ".agentintern" / "out"
+        out.mkdir(parents=True)
+        (out / "verify.json").write_text(json.dumps(_verify(("prints a stage field", "pass"))))
+        return evals.AgentRun(output)
+    return runner
+
+
+def test_json_log_adds_stats(cfg, repo, history):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    files = evals.select_cases(repo / "evals", ["7"], None)
+    log = json.dumps({"duration_ms": 12345, "num_turns": 4, "total_cost_usd": 0.5})
+    r = evals.run(cfg, files, _json_agent(log))[0]
+    assert (r.duration_s, r.turns, r.cost_usd) == (12.3, 4, 0.5)
+    saved = json.loads((repo / ".agentintern/out/eval-run.json").read_text())
+    assert saved[0]["turns"] == 4 and saved[0]["cost_usd"] == 0.5
+
+
+def test_non_json_log_gives_null_stats(cfg, repo, history):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    files = evals.select_cases(repo / "evals", ["7"], None)
+    r = evals.run(cfg, files, _json_agent("plain text"))[0]
+    assert r.passed and (r.duration_s, r.turns, r.cost_usd) == (None, None, None)
+    saved = json.loads((repo / ".agentintern/out/eval-run.json").read_text())
+    assert saved[0]["duration_s"] is None and "cost_usd" in saved[0]
+
+
+def test_cli_line_shows_duration_and_cost(cfg, repo, history, capsys, monkeypatch):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    log = json.dumps({"duration_ms": 2000, "num_turns": 1, "total_cost_usd": 0.25})
+    monkeypatch.setattr(evals, "default_runner", _json_agent(log))
+    assert main(["-C", str(repo), "eval", "run", "--all"]) == 0
+    assert "2s · $0.25" in capsys.readouterr().out
 
 
 def test_run_blocked_category(cfg, repo, history):

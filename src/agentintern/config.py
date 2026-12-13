@@ -9,6 +9,11 @@ from typing import Any
 
 from . import i18n
 
+DEFAULT_EVAL_AGENT_COMMAND = (
+    "claude -p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json "
+    '--disallowedTools "Bash(gh:*),Bash(git push:*),Bash(agentintern report post:*)"'
+)
+
 DEFAULTS: dict[str, Any] = {
     "project": {"name": "", "target_stage": "S2", "min_stage": "S0", "language": i18n.DEFAULT},
     "alm": {"provider": "github", "repo": "", "agent_login": ""},
@@ -31,7 +36,7 @@ DEFAULTS: dict[str, Any] = {
         "eval_dir": "evals",
     },
     "stuck": {"hours": 4},
-    "eval": {"agent_command": "claude -p --permission-mode acceptEdits", "timeout_minutes": 30},
+    "eval": {"agent_command": DEFAULT_EVAL_AGENT_COMMAND, "timeout_minutes": 30},
 }
 
 CONFIG_REL = Path(".agentintern/config.toml")

@@ -52,13 +52,20 @@ worktree is removed afterwards, whether the run passed or not. The command comes
 
 ```toml
 [eval]
-agent_command = "claude -p --permission-mode acceptEdits"   # the prompt is appended as the last argument
+agent_command = 'claude -p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json --disallowedTools "Bash(gh:*),Bash(git push:*),Bash(agentintern report post:*)"'  # the prompt is appended as the last argument
 timeout_minutes = 30                                        # an agent running longer is terminated (default 30)
 ```
 
 An agent that exceeds `timeout_minutes` is terminated and its case fails with a timeout reason. The agent's stdout and
 stderr are written to `.agentintern/out/eval-run/<issue>.log`, and each entry in `eval-run.json` has a `log` field
 pointing to that file. Files under `.agentintern/out/eval-run/` are never treated as reports.
+
+The default command pins the model to `claude-sonnet-5-5` (same as `.github/workflows/agent.yml`), asks for
+`--output-format json`, and disallows `gh`, `git push` and `agentintern report post` Bash commands. The prompt also
+tells the agent this is an eval re-run: write only the report file, and do not commit, push, open a PR or post a report.
+
+When the log is JSON, each `eval-run.json` entry also has `duration_s`, `turns` and `cost_usd`; otherwise those three
+are `null` and the case is judged as usual. The per-case output line shows the duration and cost (`-` when unknown).
 
 A case passes when: `accepted` / `rework` — a valid verify report in which every `## Expected` criterion has a
 matching criterion with status `pass`; `blocked` — a valid blocked report whose `category` equals `expected_category`.
