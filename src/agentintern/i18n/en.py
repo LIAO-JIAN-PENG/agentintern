@@ -154,6 +154,7 @@ MESSAGES = {
     "comment.accept": "✅ Accepted ({who})",
     "comment.rework": "↩️ Sent back for rework ({who}): {reason}",
     "comment.take_over": "🙋 {who} took this over manually (`agentintern task pull`), branch `{branch}`.",
+    "comment.run_failed": "🛑 The agent run failed before it could deliver a report: {url}",
     "comment.stuck": "⏳ No progress for over {hours} h. Agent: deliver a verify or blocked report; "
                      "or a human takes over with `agentintern task pull`.",
 

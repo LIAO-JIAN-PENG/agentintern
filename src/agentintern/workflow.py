@@ -29,6 +29,17 @@ def post_report(alm: ALM, labels: dict, task_id: str, data: dict, language: str 
     return tid
 
 
+def fail_environment(alm: ALM, labels: dict, task_id: str, run_url: str, language: str = i18n.DEFAULT) -> bool:
+    tid = norm_id(task_id)
+    if labels["in_progress"] not in alm.get(tid).labels:
+        return False
+    alm.remove_labels(tid, [labels["in_progress"]])
+    alm.add_labels(tid, [labels["blocked"], f"{labels['blocked_prefix']}{Premise.ENVIRONMENT.value}"])
+    alm.comment(tid, f"{i18n.t(language, 'comment.run_failed', url=run_url)}\n"
+                     f"{marker('blocked', category=Premise.ENVIRONMENT.value)}")
+    return True
+
+
 def accept(alm: ALM, labels: dict, task_id: str, who: str, language: str = i18n.DEFAULT) -> None:
     alm.remove_labels(task_id, [labels["review"], labels["rejected"]])
     alm.add_labels(task_id, [labels["accepted"]])

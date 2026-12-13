@@ -72,3 +72,22 @@ def test_alm_registry_resolves_configured_provider(cfg):
 def test_extract_report_from_pr_body():
     assert reports.extract_from_pr("```json verify-report\n{}\n```") == "{}"
     assert reports.extract_from_pr("nothing") is None
+
+
+def test_fail_environment_blocks_a_task_that_never_reported(alm, cfg):
+    L = cfg.labels
+    tid = _task(alm, [L["in_progress"]])
+    assert workflow.fail_environment(alm, L, tid, "https://example.test/run/1")
+    t = alm.get(tid)
+    assert set(t.labels) == {L["blocked"], f"{L['blocked_prefix']}environment"}
+    assert "https://example.test/run/1" in t.comments[-1].body
+    assert markers.BLOCKED.search(t.comments[-1].body).group(1) == "environment"
+
+
+def test_fail_environment_keeps_labels_after_a_report(alm, cfg):
+    L = cfg.labels
+    tid = _task(alm, [L["in_progress"]])
+    workflow.post_report(alm, L, tid, reports.validate(dict(reports.VERIFY_EXAMPLE)))
+    before = (set(alm.get(tid).labels), len(alm.get(tid).comments))
+    assert not workflow.fail_environment(alm, L, tid, "https://example.test/run/1")
+    assert (set(alm.get(tid).labels), len(alm.get(tid).comments)) == before
