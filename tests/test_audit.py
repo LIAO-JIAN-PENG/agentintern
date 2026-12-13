@@ -63,6 +63,46 @@ def test_dogfood_this_repo_meets_min_stage():
     assert stage_index(r.stage) >= stage_index(cfg["project"]["min_stage"]), r.to_markdown()
 
 
+def _ci_workflow(cfg):
+    (cfg.root / ".github/workflows").mkdir(parents=True)
+    (cfg.root / ".github/workflows/ci.yml").write_text("on: pull_request\njobs:\n  t:\n    steps:\n      - run: pytest\n")
+
+
+def _check(r, cid):
+    return next(c for c in r.checks if c.id == cid)
+
+
+def test_evidence_reports_latest_ci_run(cfg):
+    _ci_workflow(cfg)
+    runs = [{"conclusion": "success", "url": "https://x/runs/9", "status": "completed"}]
+    r = audit.run(cfg, evidence=lambda args: json.dumps(runs))
+    c = _check(r, "verify.ci")
+    assert c.status == audit.PASS
+    assert "success" in c.evidence and "https://x/runs/9" in c.evidence
+
+
+def test_evidence_warns_when_last_five_ci_runs_failed(cfg):
+    _ci_workflow(cfg)
+    runs = [{"conclusion": "failure", "url": f"https://x/runs/{i}", "status": "completed"} for i in range(5)]
+    r = audit.run(cfg, evidence=lambda args: json.dumps(runs))
+    assert _check(r, "verify.ci").status == audit.WARN
+
+
+def test_evidence_survives_gh_failure(cfg):
+    _ci_workflow(cfg)
+
+    def broken(args):
+        raise RuntimeError("no gh")
+
+    c = _check(audit.run(cfg, evidence=broken), "verify.ci")
+    assert c.status == audit.PASS and "no gh" in c.evidence
+
+
+def test_without_evidence_output_is_unchanged(cfg):
+    _ci_workflow(cfg)
+    assert "latest ci run" not in _check(audit.run(cfg), "verify.ci").evidence
+
+
 def test_every_check_has_a_hint(cfg):
     from agentintern import i18n
     for lang in i18n.CATALOGS:

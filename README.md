@@ -65,7 +65,7 @@ agentintern classify 12          # pre-dispatch classification (exit 0 = routine
 
 | Command | Purpose |
 |---|---|
-| `agentintern audit [--json] [--strict] [--min-stage S2]` | six-premise audit, CI gate |
+| `agentintern audit [--json] [--strict] [--evidence] [--min-stage S2]` | six-premise audit, CI gate |
 | `agentintern classify <issue> [--comment --label]` | pre-dispatch classification |
 | `agentintern report validate\|render\|post\|extract\|example` | verify report / blocked report |
 | `agentintern review accept\|rework <issue> --reason` | human decision (writes a marker for metrics) |
