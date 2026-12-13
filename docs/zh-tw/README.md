@@ -67,6 +67,7 @@ agentintern init                 # 在你的 repo 建 config、CLAUDE.md、issue
 agentintern audit                # 盤點：目前階段、最弱前提、缺口清單
 agentintern labels sync          # 在 GitHub 建好 agent-ready / agent:blocked / blocked:<分類> 等 label
 agentintern classify 12          # 派工前分類（exit 0 = 例行，可標 agent-ready）
+agentintern auto-dispatch --dry-run  # 列出 [dispatch] auto_risk 會自動派給 agent 的例行 issue，以及其他 issue 還在等的原因
 ```
 
 ## Claude Code plugin
@@ -159,4 +160,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:a6725661f0004983 -->
+<!-- translated-from: README.md sha256:64b933a5d11b8f77 -->

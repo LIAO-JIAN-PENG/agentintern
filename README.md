@@ -69,6 +69,7 @@ agentintern init                 # create config, CLAUDE.md, issue template, .wo
 agentintern audit                # audit: current stage, weakest premise, list of gaps
 agentintern labels sync          # create agent-ready / agent:blocked / blocked:<category> labels on GitHub
 agentintern classify 12          # pre-dispatch classification (exit 0 = routine, can be labeled agent-ready)
+agentintern auto-dispatch --dry-run  # which routine issues [dispatch] auto_risk would send to the agent, and why others wait
 ```
 
 ## Claude Code plugin

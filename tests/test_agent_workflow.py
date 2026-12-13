@@ -26,3 +26,26 @@ def test_block_job_runs_on_a_fresh_runner_when_the_agent_job_failed_or_was_cance
 def test_block_job_installs_agentintern_from_its_own_checkout_not_editable():
     job = _job("block-on-failure")
     assert "actions/checkout" in job and "pip install ." in job and "-e" not in job
+
+
+OPS_YML = (Path(__file__).parents[1] / ".github/workflows/ops.yml").read_text(encoding="utf-8")
+
+
+def test_agent_workflow_accepts_auto_dispatch_with_one_task_number_everywhere():
+    assert "workflow_dispatch:" in AGENT_YML and "issue:" in AGENT_YML
+    assert "github.event_name == 'workflow_dispatch'" in _job("run")
+    bare = re.findall(r"\$\{\{ github\.event\.issue\.number \}\}", AGENT_YML)
+    assert not bare, "every task reference must also accept inputs.issue"
+
+
+def test_non_routine_auto_dispatched_task_leaves_the_in_progress_state():
+    classify_step = _job("run").split("id: classify", 1)[1].split("\n      - ", 1)[0]
+    failed = next(line for line in classify_step.splitlines() if "-ne 0" in line)
+    assert "--remove-label agent-ready" in failed and "--remove-label agent:in-progress" in failed
+
+
+def test_ops_runs_auto_dispatch_serially_and_may_start_workflows():
+    assert "agentintern auto-dispatch" in OPS_YML
+    assert "actions: write" in OPS_YML
+    assert "group: ops" in OPS_YML and "cancel-in-progress: false" in OPS_YML
+    assert re.search(r"issues:\n\s+types: \[closed\]", OPS_YML)
