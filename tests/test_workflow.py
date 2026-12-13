@@ -50,6 +50,13 @@ def test_accept_and_rework_transitions(alm, cfg):
     assert L["accepted"] in alm.get(tid).labels and L["rejected"] not in alm.get(tid).labels
 
 
+def test_accept_clears_hold(alm, cfg):
+    L = cfg.labels
+    tid = _task(alm, [L["review"], L["hold"]])
+    workflow.accept(alm, L, tid, "alice")
+    assert alm.get(tid).labels == [L["accepted"]]
+
+
 def test_rework_requires_reason(alm, cfg):
     with pytest.raises(ValueError):
         workflow.rework(alm, cfg.labels, _task(alm), "alice", "")

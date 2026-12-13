@@ -41,7 +41,7 @@ def fail_environment(alm: ALM, labels: dict, task_id: str, run_url: str, languag
 
 
 def accept(alm: ALM, labels: dict, task_id: str, who: str, language: str = i18n.DEFAULT) -> None:
-    alm.remove_labels(task_id, [labels["review"], labels["rejected"]])
+    alm.remove_labels(task_id, [labels["review"], labels["rejected"], labels["hold"]])
     alm.add_labels(task_id, [labels["accepted"]])
     alm.comment(task_id, f"{i18n.t(language, 'comment.accept', who=who)}\n{marker('accept')}")
 
