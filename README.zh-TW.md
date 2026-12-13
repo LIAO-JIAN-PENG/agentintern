@@ -66,6 +66,7 @@ agentintern classify 12          # 派工前分類（exit 0 = 例行，可標 ag
 | `agentintern audit [--json] [--strict] [--min-stage S2]` | 六前提盤點、CI gate |
 | `agentintern classify <issue> [--comment --label]` | 派工前分類檢查 |
 | `agentintern report validate\|render\|post\|extract\|example` | 驗證報告／阻塞報告 |
+| `agentintern report draft --task <n> [--base origin/main] [--junit <file>]` | 依 issue、`git diff --numstat` 與 JUnit XML 預填驗證報告（略過、失敗、錯誤的測試都不算通過） |
 | `agentintern review accept\|rework <issue> --reason` | 人的決定（寫入 marker 供指標計算） |
 | `agentintern task pull\|dispatch\|done <issue>` | 人 ⇄ agent 交接 |
 | `agentintern metrics` / `weekly` | 指標與週報 |

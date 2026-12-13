@@ -68,6 +68,7 @@ agentintern classify 12          # pre-dispatch classification (exit 0 = routine
 | `agentintern audit [--json] [--strict] [--min-stage S2]` | six-premise audit, CI gate |
 | `agentintern classify <issue> [--comment --label]` | pre-dispatch classification |
 | `agentintern report validate\|render\|post\|extract\|example` | verify report / blocked report |
+| `agentintern report draft --task <n> [--base origin/main] [--junit <file>]` | prefill a verify report from the issue, `git diff --numstat` and JUnit XML (skipped, failed and errored tests count as not passed) |
 | `agentintern review accept\|rework <issue> --reason` | human decision (writes a marker for metrics) |
 | `agentintern task pull\|dispatch\|done <issue>` | human ⇄ agent handoff |
 | `agentintern metrics` / `weekly` | metrics and weekly report |
