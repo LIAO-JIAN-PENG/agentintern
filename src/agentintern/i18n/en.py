@@ -174,4 +174,12 @@ MESSAGES = {
     "task.dispatched": "🟢 dispatched to agent",
     "task.left_for_human": "🟠 left for a human",
     "task.handoff": "## 🤝 Handoff summary | #{task}\n\n**Branch** `{branch}`\n\n**Commits**\n```\n{log}\n```\n\n**Plan**\n\n{plan}",
+
+    "eval.not_finished": "task #{task} is not finished (no accept marker and no blocked report); nothing captured",
+    "eval.no_dispatch": "task #{task} has no dispatch signal (routine classification or pull); cannot determine base",
+    "eval.no_base": "no commit on origin/main before {time}; cannot determine base",
+    "eval.exists": "{path} already exists (use --force to overwrite)",
+    "eval.captured": "captured #{task} → {path} (outcome: {outcome}, base: {base})",
+    "eval.expected.criterion": "the verify report has a criterion matching: {text}",
+    "eval.expected.category": "the blocked report's category is \"{category}\"",
 }
