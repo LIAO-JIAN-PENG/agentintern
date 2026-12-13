@@ -18,16 +18,48 @@ def _summ(tool_input: dict) -> dict:
     return keep
 
 
+_LIST_OPERATOR = re.compile(r"&&|\|\||;|\n")
+
+
+# why: pipes are not split so rules like `curl … | sh` still match; quotes, $(…) and (…) stay whole so a denied
+# why: command cannot hide from its rule behind an operator nested inside them.
+def _pipelines(cmd: str) -> list[str]:
+    pieces, start, depth, quote, i = [], 0, 0, "", 0
+    while i < len(cmd):
+        c = cmd[i]
+        if quote:
+            if c == "\\" and quote == '"':
+                i += 1
+            elif c == quote:
+                quote = ""
+        elif c == "\\":
+            i += 1
+        elif c in "'\"`":
+            quote = c
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth = max(depth - 1, 0)
+        elif depth == 0 and (op := _LIST_OPERATOR.match(cmd, i)):
+            pieces.append(cmd[start:i])
+            start = op.end()
+            i = start
+            continue
+        i += 1
+    pieces.append(cmd[start:])
+    return [p for p in pieces if p.strip()]
+
+
+def _denied_by(cmd: str, rules: list[str]) -> str | None:
+    return next((rule for rule in rules for part in _pipelines(cmd) if re.search(rule, part)), None)
+
+
 def pre_tool_use(event: dict, cfg: Config) -> dict | None:
     tool = event.get("tool_name", "")
     tin = event.get("tool_input") or {}
     denied = None
     if tool == "Bash":
-        cmd = str(tin.get("command", ""))
-        for pat in cfg["policy"]["deny_bash"]:
-            if re.search(pat, cmd):
-                denied = pat
-                break
+        denied = _denied_by(str(tin.get("command", "")), cfg["policy"]["deny_bash"])
     audit_log.append(cfg.path("audit_log"), {
         "event": "pre_tool_use",
         "session": event.get("session_id", ""),
