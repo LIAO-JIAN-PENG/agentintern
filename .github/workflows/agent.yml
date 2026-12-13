@@ -62,6 +62,10 @@ jobs:
                  push whatever is done anyway, then `agentintern report post .agentintern/out/blocked.json`
           claude_args: "--model claude-sonnet-5-5 --max-turns 60"
 
+      - name: Block the task when the run failed before a report
+        if: failure() && steps.classify.outputs.routine == 'true'
+        run: agentintern task run-failed "$AGENTINTERN_TASK" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
       - name: Upload audit log (out of the agent's reach afterwards)
         if: always()
         uses: actions/upload-artifact@v4
