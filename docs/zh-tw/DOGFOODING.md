@@ -30,6 +30,9 @@
    `agentintern task pull` 會建立它，若該 issue 已有 branch 則沿用。
 6. **決策。** 設計決策寫在 PR 的 `## Decision` 段落；只有符合 [docs/adr/README.md](../adr/README.md) 的門檻才寫 ADR。
 7. **紅燈不是常態。** `main` 上失敗的 workflow 一天內修好或停用，不放著繼續跑。
+8. **發版。** milestone 對應的 roadmap 項目全部完成時：改 `src/agentintern/__init__.py` 的 `__version__`（版本號
+   只放這裡），在 `main` 的 merge commit 打 `vX.Y.0` tag，發佈 GitHub Release（notes 列出 milestone 已關閉的
+   issue），再關閉 milestone。不開 release branch：舊版需要修正時，才從 tag 切出 `release/X.Y`。
 
 ## 下一步：從 S3 到 S4
 
@@ -47,4 +50,4 @@
 - **本地接手比例**：多少任務最後要人 pull？拆解後子任務的例行比例是多少？
 - **agent 改到「不要碰」清單的次數**：應該是 0；不是 0 代表 policy 或 CLAUDE.md 有洞。
 
-<!-- translated-from: DOGFOODING.md sha256:4432dd9d288dfef6 -->
+<!-- translated-from: DOGFOODING.md sha256:65b7126faa4c9218 -->
