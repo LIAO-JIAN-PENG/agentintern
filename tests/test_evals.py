@@ -181,6 +181,24 @@ def test_prompt_says_eval_rerun_in_every_language():
     assert "eval re-run" in evals.agent_prompt(case, "en")
 
 
+@pytest.mark.parametrize("language", ["en", "zh-TW"])
+def test_prompt_carries_issue_number(language):
+    case = evals.EvalCase("47", "accepted", "b", "spec", [])
+    assert "#47" in evals.agent_prompt(case, language)
+
+
+def test_agent_receives_issue_number_as_last_argument(cfg, repo, history):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    commands = []
+
+    def runner(command, cwd, timeout):
+        commands.append(command)
+        return _json_agent("")(command, cwd, timeout)
+
+    evals.run(cfg, evals.select_cases(repo / "evals", ["7"], None), runner)
+    assert "#7" in commands[0][-1]
+
+
 def _json_agent(output, calls=None):
     def runner(command, cwd, timeout):
         out = cwd / ".agentintern" / "out"
