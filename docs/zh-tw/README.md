@@ -14,18 +14,7 @@
 agentintern 不是另一個 agent，而是包在你現有 agent 周圍的環境層：決定哪些任務可以安心交出去、
 要求 agent 用固定格式回報，並量測成果是不是真的被驗收。
 
-```mermaid
-flowchart LR
-    A[有驗收條件的 issue] --> B{classify}
-    B -- complex --> H[人接手]
-    B -- routine --> C[Agent 實作]
-    C --> D[驗證報告 + PR]
-    C --> E[阻塞報告]
-    D --> F[CI + report gate]
-    F --> G[人：accept / rework]
-    E --> I[基礎建設待辦]
-    G --> J[週報]
-```
+![從 issue 到週報：分類、agent、報告、關卡、審查，以及 rework 與阻塞分支](../assets/task-flow.zh-tw.png)
 
 > 「這一切都關乎信任。不是盲目的信任，而是投資在 agent 的環境上，讓你有理由相信它會做對的事。」
 > —— Lauren Tan（@poteto），演講《All Code Is Slop (Except Mine)》大意
@@ -170,4 +159,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:ccc36b17fcab88d3 -->
+<!-- translated-from: README.md sha256:a6725661f0004983 -->

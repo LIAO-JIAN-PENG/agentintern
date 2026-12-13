@@ -14,18 +14,7 @@
 agentintern is not another agent. It is the environment layer around the agent you already use: it decides which tasks
 are safe to hand over, makes the agent report in a fixed format, and measures whether the work was actually accepted.
 
-```mermaid
-flowchart LR
-    A[Issue with acceptance criteria] --> B{classify}
-    B -- complex --> H[Human takes over]
-    B -- routine --> C[Agent implements]
-    C --> D[Verify report + PR]
-    C --> E[Blocked report]
-    D --> F[CI + report gate]
-    F --> G[Human: accept / rework]
-    E --> I[Infrastructure backlog]
-    G --> J[Weekly report]
-```
+![From issue to weekly report: classify, agent, report, gate, review, with rework and blocked branches](docs/assets/task-flow.en.png)
 
 > "It's all about trust. Not blind trust, but investing in the agent's environment so you have a reason to believe
 > it will do the right thing."

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 720" width="1800" height="720">
+<defs><style>@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+TC:wght@600&display=swap");.d{font-family:'Noto Serif TC', 'Fraunces', serif} .b{font-family:'Noto Sans TC', 'Instrument Sans', sans-serif} .m{font-family:'JetBrains Mono', monospace}</style>
+<marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#1B1A17" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#C8431D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect width="1800" height="720" fill="#F3ECDD"/>
+<g opacity=".5" stroke="#1B1A17" stroke-width=".7"><line x1="0" y1="64" x2="1800" y2="64"/><line x1="0" y1="716" x2="1800" y2="716"/></g>
+<text x="96" y="150" class="d" font-size="55" font-weight="600" fill="#1B1A17" letter-spacing="-1">每個任務都留下證據。</text>
+<text x="96" y="196" class="b" font-size="24" fill="#7A7366">從一張寫清楚的 issue，到一個經過審查的週報數字，每個決策都有人把關。</text>
+<rect x="115.85714285714286" y="309.0" width="196" height="150" rx="4" fill="#1B1A17"/>
+<rect x="112.85714285714286" y="305.0" width="196" height="150" rx="4" fill="#FBF7EC" stroke="#1B1A17" stroke-width="1.6"/>
+<text x="130.85714285714286" y="339.0" class="m" font-size="17" font-weight="500" fill="#C8431D" letter-spacing="1.5">01</text>
+<text x="130.85714285714286" y="389.0" class="d" font-size="38" font-weight="600" fill="#1B1A17" letter-spacing="-0.8">Issue</text>
+<text x="130.85714285714286" y="419.0" class="b" font-size="18" fill="#7A7366" opacity="1">驗收條件</text>
+<rect x="345.57142857142856" y="309.0" width="196" height="150" rx="4" fill="#1B1A17"/>
+<rect x="342.57142857142856" y="305.0" width="196" height="150" rx="4" fill="#C8431D" stroke="#1B1A17" stroke-width="1.6"/>
+<text x="360.57142857142856" y="339.0" class="m" font-size="17" font-weight="500" fill="#FBF7EC" letter-spacing="1.5">02</text>
+<text x="360.57142857142856" y="389.0" class="d" font-size="38" font-weight="600" fill="#FBF7EC" letter-spacing="-0.8">Classify</text>
+<text x="360.57142857142856" y="419.0" class="b" font-size="18" fill="#FBF7EC" opacity="0.92">routine 或 complex</text>
+<rect x="575.2857142857143" y="309.0" width="196" height="150" rx="4" fill="#1B1A17"/>
+<rect x="572.2857142857143" y="305.0" width="196" height="150" rx="4" fill="#FBF7EC" stroke="#1B1A17" stroke-width="1.6"/>
+<text x="590.2857142857143" y="339.0" class="m" font-size="17" font-weight="500" fill="#C8431D" letter-spacing="1.5">03</text>
+<text x="590.2857142857143" y="389.0" class="d" font-size="38" font-weight="600" fill="#1B1A17" letter-spacing="-0.8">Agent</text>
+<text x="590.2857142857143" y="419.0" class="b" font-size="18" fill="#7A7366" opacity="1">在分支上作業</text>
+<rect x="805.0" y="309.0" width="196" height="150" rx="4" fill="#1B1A17"/>
+<rect x="802.0" y="305.0" width="196" height="150" rx="4" fill="#FBF7EC" stroke="#1B1A17" stroke-width="1.6"/>
+<text x="820.0" y="339.0" class="m" font-size="17" font-weight="500" fill="#C8431D" letter-spacing="1.5">04</text>
+<text x="820.0" y="389.0" class="d" font-size="38" font-weight="600" fill="#1B1A17" letter-spacing="-0.8">報告</text>
+<text x="820.0" y="419.0" class="b" font-size="18" fill="#7A7366" opacity="1">驗證或阻塞</text>
+<rect x="1034.7142857142858" y="309.0" width="196" height="150" rx="4" fill="#1B1A17"/>
+<rect x="1031.7142857142858" y="305.0" width="196" height="150" rx="4" fill="#C8431D" stroke="#1B1A17" stroke-width="1.6"/>
+<text x="1049.7142857142858" y="339.0" class="m" font-size="17" font-weight="500" fill="#FBF7EC" letter-spacing="1.5">05</text>
+<text x="1049.7142857142858" y="389.0" class="d" font-size="38" font-weight="600" fill="#FBF7EC" letter-spacing="-0.8">關卡</text>
+<text x="1049.7142857142858" y="419.0" class="b" font-size="18" fill="#FBF7EC" opacity="0.92">CI + 報告檢查</text>
+<rect x="1264.4285714285716" y="309.0" width="196" height="150" rx="4" fill="#1B1A17"/>
+<rect x="1261.4285714285716" y="305.0" width="196" height="150" rx="4" fill="#C8431D" stroke="#1B1A17" stroke-width="1.6"/>
+<text x="1279.4285714285716" y="339.0" class="m" font-size="17" font-weight="500" fill="#FBF7EC" letter-spacing="1.5">06</text>
+<text x="1279.4285714285716" y="389.0" class="d" font-size="38" font-weight="600" fill="#FBF7EC" letter-spacing="-0.8">審查</text>
+<text x="1279.4285714285716" y="419.0" class="b" font-size="18" fill="#FBF7EC" opacity="0.92">accept 或 rework</text>
+<rect x="1494.142857142857" y="309.0" width="196" height="150" rx="4" fill="#1B1A17"/>
+<rect x="1491.142857142857" y="305.0" width="196" height="150" rx="4" fill="#FBF7EC" stroke="#1B1A17" stroke-width="1.6"/>
+<text x="1509.142857142857" y="339.0" class="m" font-size="17" font-weight="500" fill="#C8431D" letter-spacing="1.5">07</text>
+<text x="1509.142857142857" y="389.0" class="d" font-size="38" font-weight="600" fill="#1B1A17" letter-spacing="-0.8">週報</text>
+<text x="1509.142857142857" y="419.0" class="b" font-size="18" fill="#7A7366" opacity="1">一次通過率</text>
+<line x1="316.8571428571429" y1="380" x2="334.57142857142856" y2="380" stroke="#1B1A17" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="546.5714285714286" y1="380" x2="564.2857142857143" y2="380" stroke="#1B1A17" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="776.2857142857143" y1="380" x2="794.0" y2="380" stroke="#1B1A17" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="1006.0" y1="380" x2="1023.7142857142858" y2="380" stroke="#1B1A17" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="1235.7142857142858" y1="380" x2="1253.4285714285716" y2="380" stroke="#1B1A17" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="1465.4285714285716" y1="380" x2="1483.142857142857" y2="380" stroke="#1B1A17" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M1359.4285714285716 297.0 V261.0 Q1359.4285714285716 243.0 1341.4285714285716 243.0 H688.2857142857143 Q670.2857142857143 243.0 670.2857142857143 261.0 V295.0" fill="none" stroke="#C8431D" stroke-width="2" stroke-dasharray="7 7" marker-end="url(#arA)"/>
+<text x="1014.8571428571429" y="229.0" class="m" font-size="17" font-weight="500" fill="#C8431D" text-anchor="middle" letter-spacing=".6">REWORK — 附上理由退回給 agent</text>
+<path d="M440.57142857142856 463.0 V525.0" stroke="#1B1A17" stroke-width="1.8" stroke-dasharray="2 7" stroke-linecap="round" fill="none" marker-end="url(#ar)"/>
+<text x="440.57142857142856" y="563.0" class="d" font-size="28" font-weight="600" fill="#1B1A17" text-anchor="middle">複雜任務</text>
+<text x="440.57142857142856" y="593.0" class="b" font-size="19" fill="#7A7366" text-anchor="middle">交給人接手</text>
+<text x="440.57142857142856" y="621.0" class="m" font-size="15" fill="#C8431D" text-anchor="middle" letter-spacing=".5">→ 不會派給 agent</text>
+<path d="M900.0 463.0 V525.0" stroke="#1B1A17" stroke-width="1.8" stroke-dasharray="2 7" stroke-linecap="round" fill="none" marker-end="url(#ar)"/>
+<text x="900.0" y="563.0" class="d" font-size="28" font-weight="600" fill="#1B1A17" text-anchor="middle">阻塞</text>
+<text x="900.0" y="593.0" class="b" font-size="19" fill="#7A7366" text-anchor="middle">六大類別之一</text>
+<text x="900.0" y="621.0" class="m" font-size="15" fill="#C8431D" text-anchor="middle" letter-spacing=".5">→ 基礎建設待辦</text>
+<text x="96" y="680" class="m" font-size="16" fill="#7A7366" letter-spacing="1">AGENTINTERN  ·  可預期的任務  ·  經過審查的成果  ·  靠表現贏得的自主權</text>
+<rect x="1554" y="664" width="18" height="18" rx="2" fill="#C8431D" stroke="#1B1A17" stroke-width="1.4"/>
+<text x="1584" y="679" class="m" font-size="16" fill="#7A7366" letter-spacing="1">檢查關卡</text>
+</svg>
