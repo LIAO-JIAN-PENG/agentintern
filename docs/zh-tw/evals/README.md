@@ -67,9 +67,15 @@ agent 超過 `timeout_minutes` 會被終止，該案例判為失敗，原因寫�
 log 是 JSON 時，`eval-run.json` 每筆結果多 `duration_s`、`turns`、`cost_usd` 三個欄位；不是 JSON 時三者為 `null`，案例照常判定。
 每個案例的輸出行會附上耗時與花費（未知時顯示 `-`）。
 
+刪除 worktree 前，agent 相對 `base` 的改動（含未 commit 的修改與新檔案，不含 `.agentintern/out/` 底下的 report 檔）
+會存成 `.agentintern/out/eval-run/<issue>.diff`，`eval-run.json` 每筆結果的 `diff` 欄位指向該檔。
+
+案例的 `## Spec` 若有 `### Scope` 段落（檔案、目錄或 glob 的條列），改動的檔案超出 Scope 就判為失敗，原因會列出超出的檔案；
+沒有 `### Scope` 段落則不做這項檢查。
+
 通過條件：`accepted` / `rework` — 有合 schema 的 verify report，且 `## Expected` 的每條條件都有一條 `status` 為
 `pass` 的對應 criterion；`blocked` — 有合 schema 的 blocked report，且 `category` 等於 `expected_category`。
 沒有 report 或不合 schema 都算失敗。每個案例輸出一行（案例、outcome、通過／失敗、原因），結果寫入
 `.agentintern/out/eval-run.json`，任一案例失敗時 exit code 為 1。
 
-<!-- translated-from: README.md sha256:4ce0443e7b97e278 -->
+<!-- translated-from: README.md sha256:98fafc27e95c0e76 -->

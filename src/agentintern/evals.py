@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import fnmatch
 import json
 import re
 import shlex
@@ -118,6 +119,7 @@ class Result:
     duration_s: float | None = None
     turns: int | None = None
     cost_usd: float | None = None
+    diff: str = ""
 
 
 def _section(text: str, heading: str) -> str:
@@ -162,6 +164,44 @@ def select_cases(eval_dir: Path, tasks: list[str], limit: int | None) -> list[Pa
 
 def agent_prompt(case: EvalCase, language: str) -> str:
     return i18n.t(language, "eval.prompt", spec=case.spec)
+
+
+def scope_paths(spec: str) -> list[str] | None:
+    m = re.search(r"(?ms)^### Scope[ \t]*\n(.*?)(?=^#{1,3} |\Z)", spec)
+    if not m:
+        return None
+    paths = []
+    for line in m.group(1).splitlines():
+        item = line.strip().removeprefix("- ").strip().strip("`")
+        if line.strip().startswith("- ") and item:
+            paths.append(item.split()[0].strip("`"))
+    return paths
+
+
+def _in_scope(path: str, scope: list[str]) -> bool:
+    for entry in scope:
+        prefix = entry.rstrip("/")
+        if path == prefix or path.startswith(prefix + "/") or fnmatch.fnmatchcase(path, entry):
+            return True
+    return False
+
+
+def out_of_scope(changed: list[str], scope: list[str]) -> list[str]:
+    return [f for f in changed if not _in_scope(f, scope)]
+
+
+REPORT_EXCLUDE = ":(exclude).agentintern/out"
+
+
+def capture_diff(workdir: Path, base: str, diff_path: Path) -> list[str]:
+    def git(*args: str) -> str:
+        done = subprocess.run(["git", "-C", str(workdir), *args], check=False, capture_output=True, text=True)
+        return done.stdout
+
+    git("add", "-A", "--", ".", REPORT_EXCLUDE)
+    diff_path.parent.mkdir(parents=True, exist_ok=True)
+    diff_path.write_text(git("diff", "--cached", "--binary", base, "--", ".", REPORT_EXCLUDE), encoding="utf-8")
+    return [f for f in git("diff", "--cached", "--name-only", "-z", base, "--", ".", REPORT_EXCLUDE).split("\0") if f]
 
 
 def _normalize(text: str) -> str:
@@ -239,9 +279,12 @@ def _write_log(log_path: Path, run: AgentRun) -> None:
 
 
 def run_case(root: Path, case: EvalCase, command: list[str], language: str, runner: AgentRunner,
-             timeout_minutes: float, log_path: Path) -> Result:
+             timeout_minutes: float, log_path: Path, diff_path: Path) -> Result:
     say = lambda key, **p: i18n.t(language, key, **p)  # noqa: E731
-    log = str(log_path.relative_to(root)) if log_path.is_relative_to(root) else str(log_path)
+    def shown(path: Path) -> str:
+        return str(path.relative_to(root)) if path.is_relative_to(root) else str(path)
+
+    log = shown(log_path)
     parent = Path(tempfile.mkdtemp(prefix="agentintern-eval-"))
     workdir = parent / "wt"
     added = subprocess.run(["git", "-C", str(root), "worktree", "add", "--detach", str(workdir), case.base],
@@ -256,8 +299,16 @@ def run_case(root: Path, case: EvalCase, command: list[str], language: str, runn
         _write_log(log_path, agent_run)
         if agent_run.timed_out:
             return Result(case.task, case.outcome, False, say("eval.fail.timeout", minutes=timeout_minutes), log)
+        changed = capture_diff(workdir, case.base, diff_path)
         result = judge(case, workdir, language)
         result.log = log
+        result.diff = shown(diff_path)
+        scope = scope_paths(case.spec)
+        extra = out_of_scope(changed, scope) if scope is not None else []
+        if extra:
+            reason = say("eval.fail.scope", files=", ".join(extra))
+            result.reason = f"{result.reason}; {reason}" if result.reason else reason
+            result.passed = False
         for key, value in parse_stats(agent_run.output).items():
             setattr(result, key, value)
         return result
@@ -275,7 +326,8 @@ def run(cfg: Config, files: list[Path], runner: AgentRunner | None = None) -> li
     results = []
     for f in files:
         case = parse_case(f)
-        results.append(run_case(cfg.root, case, command, cfg.language, runner, minutes, log_dir / f"{case.task}.log"))
+        results.append(run_case(cfg.root, case, command, cfg.language, runner, minutes, log_dir / f"{case.task}.log",
+                                log_dir / f"{case.task}.diff"))
     out = cfg.path("reports_dir") / reports.EVAL_RUN_FILE
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps([vars(r) for r in results], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

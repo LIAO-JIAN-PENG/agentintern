@@ -196,6 +196,7 @@ MESSAGES = {
     "eval.fail.worktree": "無法在 {base} 建立 worktree：{error}",
     "eval.fail.agent": "無法執行 agent：{error}",
     "eval.fail.timeout": "agent 超過 {minutes} 分鐘未完成，已被終止",
+    "eval.fail.scope": "改動超出 Scope 的檔案：{files}",
     "comment.auto_dispatch": "🤖 已自動派給 remote agent（風險：{risk}）。",
     "auto_dispatch.off": "自動派工未開啟（[dispatch] auto_risk 為空）",
     "auto_dispatch.skip.not_routine": "非 routine",
