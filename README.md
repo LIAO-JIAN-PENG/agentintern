@@ -1,6 +1,6 @@
 # agentintern
 
-**English** | [繁體中文](README.zh-TW.md)
+**English** | [繁體中文](docs/zh-tw/README.md)
 
 > Onboard your coding agent like an intern: **predictable tasks, reviewed work, earned autonomy.** Not making agents
 > write more code, but putting the team's judgment into the environment, so you have **a reason** to trust that the
@@ -135,6 +135,6 @@ See [docs/DOGFOODING.md](docs/DOGFOODING.md).
 - [Roadmap](docs/ROADMAP.md)
 - [ADRs](docs/adr/)
 
-Every doc has a Traditional Chinese version next to it (`*.zh-TW.md`), except ADRs, which are English only.
+Every doc has a Traditional Chinese version in `docs/zh-tw/`, except ADRs, which are English only. CI fails when a translation falls behind.
 
 License: Apache-2.0 (add the LICENSE file with GitHub's license picker when creating the repo).

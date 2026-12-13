@@ -1,6 +1,6 @@
 # Regression eval set
 
-**English** | [繁體中文](README.zh-TW.md)
+**English** | [繁體中文](../docs/zh-tw/evals/README.md)
 
 Every agent task that was accepted or sent back can become an eval case: give the same spec to a new version of a
 skill / prompt / model and check whether the result regressed.

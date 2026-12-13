@@ -1,6 +1,6 @@
 # Architecture
 
-**English** | [繁體中文](ARCHITECTURE.zh-TW.md)
+**English** | [繁體中文](zh-tw/ARCHITECTURE.md)
 
 ## Design principles
 

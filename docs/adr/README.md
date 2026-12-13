@@ -12,10 +12,11 @@ ADRs record *why* a hard-to-reverse decision was made. The rules as they stand t
 | [0002](0002-alm-via-cli-adapter.md) | ALM through a CLI adapter, GitHub first | accepted |
 | [0003](0003-reports-as-json-contract.md) | Reports are a JSON contract | accepted |
 | [0004](0004-static-audit-first.md) | Static audit first, agent judgment on top | accepted |
-| [0005](0005-english-default-code-is-docs.md) | English by default, zh-TW docs, code is docs | accepted; ADR translations superseded by 0008 |
+| [0005](0005-english-default-code-is-docs.md) | English by default, zh-TW docs, code is docs | accepted; partly superseded by 0008 and 0009 |
 | [0006](0006-module-layout-and-extension-points.md) | Module layout and extension points | accepted |
 | [0007](0007-output-language.md) | Configurable output language, English machine contract | accepted |
 | [0008](0008-lightweight-adrs.md) | Lightweight ADRs, English only | accepted |
+| [0009](0009-zh-tw-conversation-checked-translations.md) | zh-TW issues, PRs and commits; checked doc translations | accepted |
 
 ## When to write one
 

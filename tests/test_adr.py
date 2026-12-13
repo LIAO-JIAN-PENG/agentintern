@@ -24,7 +24,7 @@ def test_every_adr_states_its_status():
 
 
 def test_adrs_are_english_only():
-    assert sorted(p.name for p in ADR_DIR.glob("*.zh-TW.md")) == []
+    assert sorted(p.name for p in ADR_DIR.rglob("*.md") if ".zh-TW" in p.name or p.parent != ADR_DIR) == []
 
 
 def test_the_index_lists_every_adr():
