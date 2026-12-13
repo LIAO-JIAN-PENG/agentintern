@@ -5,6 +5,7 @@ import re
 PREFIX = "<!-- agentintern:"
 BLOCKED = re.compile(r"<!-- agentintern:blocked category=(\S+?) -->")
 REWORK = re.compile(r"<!-- agentintern:rework")
+COMPLEX_CLASSIFY = re.compile(r"<!-- agentintern:classify verdict=complex[^>]*-->")
 AGENT_REPORT = re.compile(r"<!-- agentintern:(blocked|verify|classify)[^>]*-->")
 
 
@@ -15,3 +16,7 @@ def marker(event: str, **attrs: str) -> str:
 
 def has_any(text: str) -> bool:
     return PREFIX in text
+
+
+def has_dispatch_signal(text: str) -> bool:
+    return has_any(COMPLEX_CLASSIFY.sub("", text))
