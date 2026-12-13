@@ -77,6 +77,11 @@ def test_draft_matches_numstat_and_flags_sensitive_paths():
     assert d["criteria"][0]["note"] == "to be verified"
 
 
+def test_draft_unverified_note_follows_language():
+    d = reports.draft("12", ISSUE_BODY, NUMSTAT, [], language="zh-TW")
+    assert d["criteria"][0]["note"] == "待驗證"
+
+
 def test_draft_low_and_medium_risk():
     assert reports.draft("1", ISSUE_BODY, "1\t1\ta.py\n", [])["risk"] == "low"
     many = "".join(f"1\t0\tf{i}.py\n" for i in range(6))

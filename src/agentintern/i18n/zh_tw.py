@@ -115,6 +115,7 @@ MESSAGES = {
     "classify.suggest.rewrite": "把「{text}」改寫成可量測的條件（數字、狀態、輸出）",
 
     "report.field_header": "| 欄位 | 內容 |\n|---|---|",
+    "report.draft.unverified": "待驗證",
     "report.blocked.title": "## 🚧 阻塞報告 | {task}",
     "report.blocked.status": "| 狀態 | **阻塞（BLOCKED）** |",
     "report.blocked.category": "| 分類 | `{category}` |",

@@ -168,8 +168,6 @@ def _render_verify(data: dict, say) -> str:
 
 
 MEDIUM_RISK_FILES = 5
-TO_BE_VERIFIED = "to be verified"
-
 
 def git_numstat(root: Path, base: str) -> str:
     p = subprocess.run(["git", "-C", str(root), "diff", "--numstat", "--no-renames", f"{base}...HEAD"],
@@ -204,14 +202,16 @@ def parse_junit(text: str) -> dict:
     return {"passed": total - failed, "total": total}
 
 
-def draft(task: str, issue_body: str, numstat: str, high_globs: list[str], junit_xml: str | None = None) -> dict:
+def draft(task: str, issue_body: str, numstat: str, high_globs: list[str], junit_xml: str | None = None,
+          language: str = i18n.DEFAULT) -> dict:
     paths, additions, deletions = parse_numstat(numstat)
     sensitive = match_risk(paths, high_globs)
     risk = "high" if sensitive else "medium" if len(paths) > MEDIUM_RISK_FILES else "low"
+    note = i18n.t(language, "report.draft.unverified")
     data: dict = {
         "kind": "verify",
         "task": f"#{task}",
-        "criteria": [{"text": t, "status": "skip", "note": TO_BE_VERIFIED} for t in acceptance_criteria(issue_body)],
+        "criteria": [{"text": t, "status": "skip", "note": note} for t in acceptance_criteria(issue_body)],
         "anomalies": [],
         "change": {"files": len(paths), "additions": additions, "deletions": deletions, "sensitive_paths": sensitive},
         "risk": risk,
