@@ -10,8 +10,8 @@ from typing import Any
 from . import i18n
 
 DEFAULT_EVAL_AGENT_COMMAND = (
-    "claude -p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json "
-    '--disallowedTools "Bash(gh:*),Bash(git push:*),Bash(agentintern report post:*)"'
+    'claude --disallowedTools "Bash(gh:*),Bash(git push:*),Bash(agentintern report post:*)" '
+    "-p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json"
 )
 
 DEFAULTS: dict[str, Any] = {

@@ -52,7 +52,7 @@ worktree is removed afterwards, whether the run passed or not. The command comes
 
 ```toml
 [eval]
-agent_command = 'claude -p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json --disallowedTools "Bash(gh:*),Bash(git push:*),Bash(agentintern report post:*)"'  # the prompt is appended as the last argument
+agent_command = 'claude --disallowedTools "Bash(gh:*),Bash(git push:*),Bash(agentintern report post:*)" -p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json'  # the prompt is appended as the last argument
 timeout_minutes = 30                                        # an agent running longer is terminated (default 30)
 ```
 

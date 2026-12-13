@@ -125,7 +125,7 @@ def test_run_passing_case_and_cleans_worktree(cfg, repo, history):
                         _fake_agent("verify.json", _verify(("Prints a stage field", "pass")), calls))
     assert [(r.task, r.passed) for r in results] == [("7", True)]
     command, cwd = calls[0]
-    assert command[:2] == ["claude", "-p"] and "Do the thing" in command[-1]
+    assert command[0] == "claude" and "-p" in command and "Do the thing" in command[-1]
     assert "verify.json" in command[-1] and "blocked.json" in command[-1]
     assert not cwd.exists()
     listing = subprocess.run(["git", "-C", str(repo), "worktree", "list"], check=False, capture_output=True, text=True).stdout
@@ -164,6 +164,15 @@ def test_default_agent_command_restricts_and_pins_model(cfg):
         assert banned in denied.split(",")
     assert command[command.index("--model") + 1] == "claude-sonnet-5-5"
     assert command[command.index("--output-format") + 1] == "json"
+
+
+def test_default_agent_command_ends_with_plain_option(cfg):
+    import shlex
+    command = shlex.split(cfg["eval"]["agent_command"])
+    assert command.index("--disallowedTools") == 1
+    assert command[-2].startswith("-")
+    assert not command[-1].startswith("-")
+    assert command[command.index("--disallowedTools") + 2].startswith("-")
 
 
 def test_prompt_says_eval_rerun_in_every_language():

@@ -52,7 +52,7 @@ agentintern eval run --all                 # 全部案例
 
 ```toml
 [eval]
-agent_command = 'claude -p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json --disallowedTools "Bash(gh:*),Bash(git push:*),Bash(agentintern report post:*)"'   # prompt 會附加成最後一個參數
+agent_command = 'claude --disallowedTools "Bash(gh:*),Bash(git push:*),Bash(agentintern report post:*)" -p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json'   # prompt 會附加成最後一個參數
 timeout_minutes = 30                                        # agent 執行超過此分鐘數會被終止（預設 30）
 ```
 
@@ -72,4 +72,4 @@ log 是 JSON 時，`eval-run.json` 每筆結果多 `duration_s`、`turns`、`cos
 沒有 report 或不合 schema 都算失敗。每個案例輸出一行（案例、outcome、通過／失敗、原因），結果寫入
 `.agentintern/out/eval-run.json`，任一案例失敗時 exit code 為 1。
 
-<!-- translated-from: README.md sha256:7b3adcaaea8f0f1b -->
+<!-- translated-from: README.md sha256:4ce0443e7b97e278 -->
