@@ -55,3 +55,9 @@ def test_claude_code_step_allows_only_the_actions_bot_that_auto_dispatch_runs_as
     agent_step = _job("run").split("- name: Claude Code", 1)[1].split("\n      - ", 1)[0]
     assert 'allowed_bots: "github-actions"' in agent_step
     assert "*" not in agent_step.split("allowed_bots:", 1)[1].splitlines()[0]
+
+
+def test_allowed_bots_comes_with_an_explicit_permission_mode():
+    agent_step = _job("run").split("- name: Claude Code", 1)[1].split("\n      - ", 1)[0]
+    claude_args = next(line for line in agent_step.splitlines() if "claude_args:" in line)
+    assert "allowed_bots:" not in agent_step or "--permission-mode auto" in claude_args
