@@ -51,3 +51,33 @@ def test_issue_form_plain_text_block():
     body = "### Acceptance criteria\n\noutput contains a stage field\n\n### Scope\n\n_No response_\n"
     r = classify(body, "S2", HIGH)
     assert len(r.criteria) == 1 and r.verdict == "routine"
+
+
+def test_classify_comment_twice_leaves_one_comment_with_latest_result(cfg, alm, monkeypatch):
+    from agentintern.cli import classify as cli_classify
+
+    t = alm.create("Spec", GOOD)
+    alm.comment(t.id, "unrelated human comment")
+    monkeypatch.setattr(cli_classify, "get_alm", lambda _cfg: alm)
+    args = type("A", (), {"task": t.id, "file": None, "paths": None, "stage": "S2", "json": False,
+                          "comment": True, "label": False})()
+    cli_classify.cmd_classify(args, cfg)
+    alm.edit_comment(t.id, alm.get(t.id).comments[-1].id, alm.get(t.id).comments[-1].body + "\nstale")
+    cli_classify.cmd_classify(args, cfg)
+    bodies = [c.body for c in alm.get(t.id).comments]
+    assert len(bodies) == 2
+    assert bodies[0] == "unrelated human comment"
+    assert "stale" not in bodies[1] and "agentintern:classify" in bodies[1]
+
+
+def test_github_edit_comment_patches_the_comment_by_numeric_id():
+    import json
+
+    from agentintern.alm import GitHubALM
+
+    calls = []
+    g = GitHubALM("o/r", runner=lambda args, stdin=None: calls.append((args, stdin)) or "")
+    g.edit_comment("5", "99", "new")
+    args, stdin = calls[0]
+    assert args[:3] == ["api", "-X", "PATCH"] and "repos/o/r/issues/comments/99" in args
+    assert json.loads(stdin) == {"body": "new"}

@@ -25,7 +25,7 @@ class LocalALM:
         raw = json.loads(self.path.read_text(encoding="utf-8"))
         out = {}
         for k, v in raw.items():
-            v["comments"] = [Comment(**c) for c in v.get("comments", [])]
+            v["comments"] = [Comment(**{**c, "id": c.get("id") or str(i)}) for i, c in enumerate(v.get("comments", []), 1)]
             out[k] = Task(**v)
         return out
 
@@ -61,7 +61,16 @@ class LocalALM:
         return t
 
     def comment(self, task_id: str, body: str) -> None:
-        self._mut(task_id, lambda t: t.comments.append(Comment(self.me, body, _now())))
+        self._mut(task_id, lambda t: t.comments.append(Comment(self.me, body, _now(), str(len(t.comments) + 1))))
+
+    def edit_comment(self, task_id: str, comment_id: str, body: str) -> None:
+        def f(t: Task):
+            for c in t.comments:
+                if c.id == comment_id:
+                    c.body = body
+                    return
+            raise KeyError(f"comment {comment_id} not found on task {t.id}")
+        self._mut(task_id, f)
 
     def add_labels(self, task_id: str, labels: list[str]) -> None:
         self._mut(task_id, lambda t: t.labels.extend(x for x in labels if x not in t.labels))

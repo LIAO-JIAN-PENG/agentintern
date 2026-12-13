@@ -2,11 +2,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .. import markers
 from ..alm import get_alm
 from ..classify import classify
 from ..premises import STAGES
 from .audit import repo_stage
 from .output import out
+
+
+def _upsert_classify_comment(alm, task_id: str, body: str) -> None:
+    previous = [c for c in alm.get(task_id).comments if c.id and markers.CLASSIFY.search(c.body)]
+    if previous:
+        alm.edit_comment(task_id, previous[-1].id, body)
+    else:
+        alm.comment(task_id, body)
 
 
 def cmd_classify(a, cfg):
@@ -16,7 +25,7 @@ def cmd_classify(a, cfg):
     if a.task and (a.comment or a.label):
         alm = get_alm(cfg)
         if a.comment:
-            alm.comment(a.task, r.to_markdown())
+            _upsert_classify_comment(alm, a.task, r.to_markdown())
         if a.label:
             (alm.add_labels if r.verdict == "routine" else alm.remove_labels)(a.task, [cfg.labels["ready"]])
     return 0 if r.verdict == "routine" else 3

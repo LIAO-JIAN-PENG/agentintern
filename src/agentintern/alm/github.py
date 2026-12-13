@@ -19,6 +19,11 @@ def default_runner(args: list[str], stdin: str | None = None) -> str:
     return p.stdout
 
 
+def _comment_id(url: str) -> str:
+    m = re.search(r"#issuecomment-(\d+)$", url)
+    return m.group(1) if m else ""
+
+
 def _task(d: dict) -> Task:
     return Task(
         id=str(d["number"]),
@@ -33,7 +38,7 @@ def _task(d: dict) -> Task:
         url=d.get("url", ""),
         comments=[
             Comment(author=(c.get("author") or {}).get("login", ""), body=c.get("body", ""),
-                    created_at=c.get("createdAt", ""))
+                    created_at=c.get("createdAt", ""), id=_comment_id(c.get("url", "")))
             for c in d.get("comments", []) or []
         ],
     )
@@ -69,6 +74,11 @@ class GitHubALM:
 
     def comment(self, task_id: str, body: str) -> None:
         self.run(["issue", "comment", norm_id(task_id), *self._r(), "--body-file", "-"], body)
+
+    def edit_comment(self, task_id: str, comment_id: str, body: str) -> None:
+        repo = self.repo or "{owner}/{repo}"
+        self.run(["api", "-X", "PATCH", f"repos/{repo}/issues/comments/{comment_id}", "--input", "-"],
+                 json.dumps({"body": body}))
 
     def add_labels(self, task_id: str, labels: list[str]) -> None:
         if labels:
