@@ -129,3 +129,8 @@ def test_metrics_do_not_count_tasks_classify_rejected_as_dispatched(cfg):
     running = _t(2, ["agent:in-progress"], [routine_marker])
     m = metrics.compute([rejected, running], cfg, days=7)
     assert m.dispatched == 1 and m.in_progress == 1
+
+
+def test_metrics_count_one_rework_per_marker_whatever_the_labels(cfg):
+    ts = [_t(1, ["agent:review", "agent:rework"], ["<!-- agentintern:rework -->"])]
+    assert metrics.compute(ts, cfg, days=7).rework == 1
