@@ -42,8 +42,17 @@ def existing_branch(root: Path, task_id: str) -> str | None:
     return next(iter(local + remote), None)
 
 
+def main_root(root: Path) -> Path:
+    common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir", check=False)
+    return Path(common).parent if common else root
+
+
+def tasks_root(cfg: Config) -> Path:
+    return main_root(cfg.root) / cfg.data["paths"]["tasks_dir"]
+
+
 def task_dir(cfg: Config, task_id: str) -> Path:
-    return cfg.path("tasks_dir") / norm_id(task_id)
+    return tasks_root(cfg) / norm_id(task_id)
 
 
 def copy_worktreeinclude(src_root: Path, dst_root: Path) -> list[str]:
@@ -187,7 +196,7 @@ def done(alm: ALM, cfg: Config, task_id: str, check_push: bool = True, keep_work
     (d / "handoff.md").write_text(handoff, encoding="utf-8")
     workflow.hand_back(alm, cfg.labels, tid, handoff)
     if wt.exists() and not keep_worktree:
-        git(cfg.root, "worktree", "remove", str(wt))
+        git(main_root(cfg.root), "worktree", "remove", str(wt))
     return d / "handoff.md"
 
 
@@ -222,7 +231,7 @@ def local_task(cfg: Config, task_id: str) -> LocalTask | None:
 
 
 def local_task_ids(cfg: Config) -> list[str]:
-    root = cfg.path("tasks_dir")
+    root = tasks_root(cfg)
     return [p.name for p in root.iterdir() if p.is_dir()] if root.is_dir() else []
 
 
