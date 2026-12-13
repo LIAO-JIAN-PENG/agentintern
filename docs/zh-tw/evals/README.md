@@ -53,11 +53,16 @@ agentintern eval run --all                 # 全部案例
 ```toml
 [eval]
 agent_command = "claude -p --permission-mode acceptEdits"   # prompt 會附加成最後一個參數
+timeout_minutes = 30                                        # agent 執行超過此分鐘數會被終止（預設 30）
 ```
+
+agent 超過 `timeout_minutes` 會被終止，該案例判為失敗，原因寫明超時。agent 的 stdout 與 stderr 寫入
+`.agentintern/out/eval-run/<issue>.log`，`eval-run.json` 每筆結果的 `log` 欄位指向該檔。
+`.agentintern/out/eval-run/` 底下的檔案不會被當成 report。
 
 通過條件：`accepted` / `rework` — 有合 schema 的 verify report，且 `## Expected` 的每條條件都有一條 `status` 為
 `pass` 的對應 criterion；`blocked` — 有合 schema 的 blocked report，且 `category` 等於 `expected_category`。
 沒有 report 或不合 schema 都算失敗。每個案例輸出一行（案例、outcome、通過／失敗、原因），結果寫入
 `.agentintern/out/eval-run.json`，任一案例失敗時 exit code 為 1。
 
-<!-- translated-from: README.md sha256:6080b26cea0ff725 -->
+<!-- translated-from: README.md sha256:4d95c17e50908517 -->

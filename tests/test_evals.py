@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from agentintern import evals, markers
+from agentintern import evals, markers, reports
 from agentintern.cli import main
 
 BODY = "## Goal\nx\n\n## Acceptance criteria\n- prints a stage field\n- exits 0\n\n## Scope\n- src/a.py\n"
@@ -103,12 +103,13 @@ def _verify(*crits):
 
 
 def _fake_agent(report_name, data, calls):
-    def runner(command, cwd):
+    def runner(command, cwd, timeout):
         calls.append((command, cwd))
         out = cwd / ".agentintern" / "out"
         out.mkdir(parents=True)
         if data is not None:
             (out / report_name).write_text(json.dumps(data))
+        return evals.AgentRun("agent said hi\n")
     return runner
 
 
@@ -181,3 +182,49 @@ def test_run_limit_and_missing_case(cfg, repo, history):
     assert len(evals.select_cases(repo / "evals", [], 2)) == 2
     with pytest.raises(FileNotFoundError):
         evals.select_cases(repo / "evals", ["99"], None)
+
+
+def test_default_timeout_is_30_minutes(cfg):
+    assert cfg["eval"]["timeout_minutes"] == 30
+
+
+def test_run_writes_log_and_links_it(cfg, repo, history):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    files = evals.select_cases(repo / "evals", ["7"], None)
+    evals.run(cfg, files, _fake_agent("verify.json", _verify(("prints a stage field", "pass")), []))
+    saved = json.loads((repo / ".agentintern/out/eval-run.json").read_text())
+    assert saved[0]["log"] == ".agentintern/out/eval-run/7.log"
+    assert (repo / saved[0]["log"]).read_text() == "agent said hi\n"
+
+
+def test_timeout_fails_case_and_keeps_partial_log(cfg, repo, history):
+    _write_case(repo, "7", "accepted", history, ["x"])
+    seen = []
+
+    def runner(command, cwd, timeout):
+        seen.append(timeout)
+        return evals.AgentRun("partial", timed_out=True)
+
+    cfg.data["eval"]["timeout_minutes"] = 2
+    result = evals.run(cfg, evals.select_cases(repo / "evals", ["7"], None), runner)[0]
+    assert seen == [120]
+    assert not result.passed and "2" in result.reason and "timed out" in result.reason
+    assert (repo / result.log).read_text() == "partial"
+
+
+def test_default_runner_terminates_on_timeout(tmp_path):
+    run = evals.default_runner(["python3", "-c", "import time; print('hi', flush=True); time.sleep(30)"], tmp_path, 1)
+    assert run.timed_out and "hi" in run.output
+
+
+def test_default_runner_captures_stdout_and_stderr(tmp_path):
+    run = evals.default_runner(["python3", "-c", "import sys; print('o'); print('e', file=sys.stderr)"], tmp_path, 30)
+    assert not run.timed_out and "o" in run.output and "e" in run.output
+
+
+def test_find_reports_ignores_eval_run_dir(tmp_path):
+    (tmp_path / "eval-run").mkdir()
+    (tmp_path / "eval-run" / "7.json").write_text("{}")
+    (tmp_path / "eval-run.json").write_text("[]")
+    (tmp_path / "verify.json").write_text("{}")
+    assert [p.name for p in reports.find_reports(tmp_path)] == ["verify.json"]
