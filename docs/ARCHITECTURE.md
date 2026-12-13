@@ -48,7 +48,7 @@ src/agentintern/
   markers                      comment-marker contract (write + parse)
   i18n/   en · zh_tw             message catalogs for every human-facing string
   workflow                     label state machine (every transition in one place)
-  audit/  model · checks · engine · agent
+  audit/  model · checks · engine · evidence · agent
   classify · reports · task · metrics · scaffold
   hooks · audit_log            policy layer (human code review required)
   alm/    base · github · local · PROVIDERS registry
@@ -60,7 +60,7 @@ src/agentintern/
 | a premise or stage condition | `premises.py`, `CHECKS` in `audit/checks.py`, texts in every `i18n/` catalog | `tests/test_audit.py`, `tests/test_i18n.py` |
 | a human-facing string | a key in every `i18n/` catalog, `i18n.t(language, key)` | `tests/test_i18n.py` |
 | an output language | `i18n/<code>.py` + one entry in `i18n.CATALOGS` | `tests/test_i18n.py` |
-| an audit evidence source (v0.2 `--evidence`) | new module in `audit/`, wired in `audit/engine.py` | — |
+| an audit evidence source (like `--evidence`) | new module in `audit/`, wired in `audit/engine.py` | — |
 | an ALM (ADO, GitLab) | `alm/<name>.py` + one entry in `alm.PROVIDERS` | `tests/test_layering.py` |
 | a CLI command | `cli/<name>.py` with `register(sub)` + `COMMANDS` | — |
 | a label transition or marker | `workflow.py` / `markers.py` | `tests/test_workflow.py`, `tests/test_layering.py` |
@@ -90,8 +90,9 @@ Every transition lives in `workflow.py` and also writes a `<!-- agentintern:<eve
 
 ## Known limitations (honest MVP list)
 
-- **The audit checks "configured", not "working".** Having feedback.yml does not mean it actually routes failures back.
-  v0.2 adds `audit --evidence`: use ALM/CI APIs to check that the last N runs actually succeeded.
+- **By default the audit checks "configured", not "working".** Having feedback.yml does not mean it actually routes
+  failures back. `audit --evidence` looks only at recent CI runs (`verify.ci`); it does not yet check other workflows or
+  that the bot opened PRs.
 - The hash chain is tamper-evident, not tamper-proof; production must also ship the events to append-only storage the
   agent cannot write (Actions artifacts, S3 Object Lock, a log platform).
 - `classify`'s automatability judgment is keyword rules; ⚠️ items need a skill or a human to decide.

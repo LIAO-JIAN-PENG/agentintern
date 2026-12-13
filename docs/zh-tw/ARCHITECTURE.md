@@ -57,7 +57,7 @@ src/agentintern/
   markers                      comment marker 契約（寫入 + 解析）
   i18n/   en · zh_tw             所有給人看的字串的訊息目錄
   workflow                     label 狀態機（所有轉移集中一處）
-  audit/  model · checks · engine · agent
+  audit/  model · checks · engine · evidence · agent
   classify · reports · task · metrics · scaffold
   hooks · audit_log            政策層（需人工 code review）
   alm/    base · github · local · PROVIDERS registry
@@ -69,7 +69,7 @@ src/agentintern/
 | premise 或 stage 條件 | `premises.py`、`audit/checks.py` 的 `CHECKS`、每份 `i18n/` 目錄的文字 | `tests/test_audit.py`、`tests/test_i18n.py` |
 | 給人看的字串 | 每份 `i18n/` 目錄加一個 key，用 `i18n.t(language, key)` 取用 | `tests/test_i18n.py` |
 | 輸出語言 | `i18n/<code>.py` + `i18n.CATALOGS` 一筆 | `tests/test_i18n.py` |
-| audit 證據來源（v0.2 `--evidence`） | `audit/` 新模組，在 `audit/engine.py` 接上 | — |
+| audit 證據來源（如 `--evidence`） | `audit/` 新模組，在 `audit/engine.py` 接上 | — |
 | ALM（ADO、GitLab） | `alm/<name>.py` + `alm.PROVIDERS` 一筆 | `tests/test_layering.py` |
 | CLI 指令 | `cli/<name>.py`（`register(sub)`）+ `COMMANDS` | — |
 | label 轉移或 marker | `workflow.py` / `markers.py` | `tests/test_workflow.py`、`tests/test_layering.py` |
@@ -82,11 +82,11 @@ agent 請用專用身分（GitHub App 或 machine user），不要用個人帳�
 
 ## 已知限制（MVP 誠實清單）
 
-- **盤點是「有設定」而不是「有在運作」。** 有 feedback.yml 不代表它真的會回送成功。
-  v0.2 加 `audit --evidence`：用 ALM/CI API 檢查最近 N 次執行實際成功。
+- **預設的盤點是「有設定」而不是「有在運作」。** 有 feedback.yml 不代表它真的會回送成功。
+  `audit --evidence` 只看最近的 CI 執行紀錄（`verify.ci`），還不會檢查其他 workflow 或 bot 是否開過 PR。
 - hash chain 只能偵測竄改，不能防止；正式環境需另外送到 agent 寫不到的 append-only 儲存
   （Actions artifact、S3 Object Lock、log 平台）。
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:62524268e87a648f -->
+<!-- translated-from: ARCHITECTURE.md sha256:71a00395199676f6 -->

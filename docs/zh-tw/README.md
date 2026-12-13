@@ -59,6 +59,21 @@ agentintern labels sync          # 在 GitHub 建好 agent-ready / agent:blocked
 agentintern classify 12          # 派工前分類（exit 0 = 例行，可標 agent-ready）
 ```
 
+## Claude Code plugin
+
+`plugin/` 提供流程中 agent 那一端的能力。先安裝 CLI（hooks 會呼叫 `agentintern`），再從本 repo 的 clone 載入 plugin：
+
+```bash
+claude --plugin-dir /path/to/agentintern/plugin
+```
+
+| 組成 | 作用 |
+|---|---|
+| Skills `readiness-audit`、`task-classify` | 判斷靜態規則判不了的事：repo 就緒程度、任務是否例行 |
+| Skills `verify-report`、`blocked-report` | 產出 agent 結束前必須交的報告 |
+| Agents `verifier`、`reviewer` | 逐條以證據驗證驗收條件；在人之前先 review 變更 |
+| Hooks | 每次 tool call 前做稽核紀錄與 deny policy；停止時檢查報告 |
+
 ## 指令一覽
 
 | 指令 | 對應做法 |
@@ -132,6 +147,6 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 每份文件都有英文版（主版本）與繁體中文版（放在 `docs/zh-tw/`），ADR 例外，只有英文版。翻譯落後於英文版時 CI 會失敗。
 
-License：Apache-2.0（建立 GitHub repo 時用 license picker 加入 LICENSE 檔）。
+License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:4e157e443e121923 -->
+<!-- translated-from: README.md sha256:35060a15a4ed9c57 -->

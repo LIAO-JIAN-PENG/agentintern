@@ -18,11 +18,12 @@
 - [x] 預設英文、文件附繁中版；以測試強制「code is docs」
 
 ## v0.2 — 從「有設定」到「有證據」
-- `audit --evidence`：檢查 workflow 最近 N 次實際成功、bot 實際開過 PR → 盤點不再只是靜態
-- 驗證報告產生器：從 `git diff --stat`、JUnit XML、風險路徑自動填 `change` / `regression` / `risk`
-- `agentintern eval capture <issue>` / `eval run`：從過去任務建回歸評估集，skill 或模型變更前必跑
-- per-check 的修補建議（取代 per-premise 提示）
-- `review` 自動計算介入時間（pull → done）
+- [ ] `audit --evidence`：檢查 workflow 最近 N 次實際成功、bot 實際開過 PR → 盤點不再只是靜態（已完成：CI 執行紀錄；
+  未完成：bot PR）
+- [x] 驗證報告產生器：從 `git diff --stat`、JUnit XML、風險路徑自動填 `change` / `regression` / `risk`
+- [ ] `agentintern eval capture <issue>` / `eval run`：從過去任務建回歸評估集，skill 或模型變更前必跑
+- [x] per-check 的修補建議（取代 per-premise 提示）
+- [ ] `review` 自動計算介入時間（pull → done）
 
 ## v0.3 — 企業平台
 - ADO adapter（REST + service principal；work item = PBI；狀態欄位對應 label 狀態機）
@@ -44,4 +45,4 @@
 - 多 repo workspace（repos.yaml、跨 repo spec）
 - 政策即程式碼（policy 檔案 review 後才能生效，含回歸測試）
 
-<!-- translated-from: ROADMAP.md sha256:d30822786561c513 -->
+<!-- translated-from: ROADMAP.md sha256:351eed720c92061b -->
