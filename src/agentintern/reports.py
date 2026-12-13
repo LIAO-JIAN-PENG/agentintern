@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
+import xml.etree.ElementTree as ET
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 from . import i18n
+from .classify import acceptance_criteria, match_risk
 from .markers import marker
 from .premises import Premise
 
@@ -158,6 +161,60 @@ def _render_verify(data: dict, say) -> str:
         f"{say('report.verify.anomalies')}\n{anomalies}\n\n"
         f"{marker('verify', verdict=verdict(data), risk=data['risk'])}\n"
     )
+
+
+MEDIUM_RISK_FILES = 5
+TO_BE_VERIFIED = "to be verified"
+
+
+def git_numstat(root: Path, base: str) -> str:
+    p = subprocess.run(["git", "-C", str(root), "diff", "--numstat", "--no-renames", f"{base}...HEAD"],
+                       capture_output=True, text=True, check=False)
+    if p.returncode:
+        raise RuntimeError(f"git diff --numstat {base}...HEAD: {p.stderr.strip()}")
+    return p.stdout
+
+
+def parse_numstat(text: str) -> tuple[list[str], int, int]:
+    paths, additions, deletions = [], 0, 0
+    for line in text.splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) != 3:
+            continue
+        add, dele, path = parts
+        additions += int(add) if add.isdigit() else 0
+        deletions += int(dele) if dele.isdigit() else 0
+        paths.append(path)
+    return paths, additions, deletions
+
+
+def parse_junit(text: str) -> dict:
+    root = ET.fromstring(text)
+    suites = [root] if root.tag == "testsuite" else root.iter("testsuite")
+    total = failed = 0
+    for s in suites:
+        if root.tag == "testsuites" and s is not root and any(a.tag == "testsuite" for a in s.iter() if a is not s):
+            continue
+        total += int(s.get("tests", 0))
+        failed += int(s.get("failures", 0)) + int(s.get("errors", 0)) + int(s.get("skipped", 0))
+    return {"passed": total - failed, "total": total}
+
+
+def draft(task: str, issue_body: str, numstat: str, high_globs: list[str], junit_xml: str | None = None) -> dict:
+    paths, additions, deletions = parse_numstat(numstat)
+    sensitive = match_risk(paths, high_globs)
+    risk = "high" if sensitive else "medium" if len(paths) > MEDIUM_RISK_FILES else "low"
+    data: dict = {
+        "kind": "verify",
+        "task": f"#{task}",
+        "criteria": [{"text": t, "status": "skip", "note": TO_BE_VERIFIED} for t in acceptance_criteria(issue_body)],
+        "anomalies": [],
+        "change": {"files": len(paths), "additions": additions, "deletions": deletions, "sensitive_paths": sensitive},
+        "risk": risk,
+    }
+    if junit_xml is not None:
+        data["regression"] = parse_junit(junit_xml)
+    return validate(data)
 
 
 BLOCKED_EXAMPLE = {

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from .. import reports, workflow
-from ..alm import get_alm
+from ..alm import get_alm, norm_id
 from .output import err, out
 
 
@@ -32,7 +32,21 @@ def _handle(a, cfg, f: Path, data: dict) -> None:
         out(f"✔ posted to #{tid}")
 
 
+def _draft(a, cfg) -> int:
+    if not a.task:
+        err("✖ report draft needs --task")
+        return 1
+    tid = norm_id(a.task)
+    junit = Path(a.junit).read_text(encoding="utf-8") if a.junit else None
+    data = reports.draft(tid, get_alm(cfg).get(tid).body, reports.git_numstat(cfg.root, a.base),
+                         cfg["risk"]["high_paths"], junit)
+    out(json.dumps(data, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_report(a, cfg):
+    if a.action == "draft":
+        return _draft(a, cfg)
     if a.action == "extract" and _extract(a, cfg):
         return 1
     if a.action == "example":
@@ -56,8 +70,10 @@ def cmd_report(a, cfg):
 
 def register(sub) -> None:
     s = sub.add_parser("report", help="verify report / blocked report")
-    s.add_argument("action", choices=["validate", "render", "post", "example", "extract"])
+    s.add_argument("action", choices=["validate", "render", "post", "example", "extract", "draft"])
     s.add_argument("files", nargs="*")
     s.add_argument("--task")
     s.add_argument("--kind", choices=["blocked", "verify"], default="blocked")
+    s.add_argument("--base", default="origin/main")
+    s.add_argument("--junit")
     s.set_defaults(fn=cmd_report)
