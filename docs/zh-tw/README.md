@@ -2,9 +2,19 @@
 
 [English](../../README.md) | **繁體中文**
 
-> 像帶實習生一樣導入 coding agent：**可預期的任務、經過審查的成果、靠表現贏得的自主權。**
-> 不是讓 agent 寫更多 code，而是把團隊的判斷力放進環境，讓你**有理由**相信 agent 會做對的事，
-> 而且在它需要你的時候，清楚知道該在哪裡介入。
+[![ci](https://github.com/LIAO-JIAN-PENG/agentintern/actions/workflows/ci.yml/badge.svg)](https://github.com/LIAO-JIAN-PENG/agentintern/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/LIAO-JIAN-PENG/agentintern)](https://github.com/LIAO-JIAN-PENG/agentintern/releases)
+[![license](https://img.shields.io/github/license/LIAO-JIAN-PENG/agentintern)](../../LICENSE)
+![python](https://img.shields.io/badge/python-3.11%2B-blue)
+![zero dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)
+![self-audit](https://img.shields.io/badge/self--audit-S3-blue)
+
+**像帶實習生一樣導入 coding agent：可預期的任務、經過審查的成果、靠表現贏得的自主權。**
+
+agentintern 不是另一個 agent，而是包在你現有 agent 周圍的環境層：決定哪些任務可以安心交出去、
+要求 agent 用固定格式回報，並量測成果是不是真的被驗收。
+
+![從 issue 到週報：分類、agent、報告、關卡、審查，以及 rework 與阻塞分支](../assets/task-flow.zh-tw.png)
 
 > 「這一切都關乎信任。不是盲目的信任，而是投資在 agent 的環境上，讓你有理由相信它會做對的事。」
 > —— Lauren Tan（@poteto），演講《All Code Is Slop (Except Mine)》大意
@@ -149,4 +159,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:35060a15a4ed9c57 -->
+<!-- translated-from: README.md sha256:a6725661f0004983 -->
