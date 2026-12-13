@@ -21,7 +21,7 @@ def label_colors(labels: dict) -> dict[str, str]:
 def post_report(alm: ALM, labels: dict, task_id: str, data: dict, language: str = i18n.DEFAULT) -> str:
     tid = norm_id(task_id)
     alm.comment(tid, reports.render(data, language))
-    alm.remove_labels(tid, [labels["in_progress"]])
+    alm.remove_labels(tid, [labels["in_progress"], labels["rejected"]])
     if data["kind"] == "blocked":
         alm.add_labels(tid, [labels["blocked"], f"{labels['blocked_prefix']}{data['category']}"])
     else:

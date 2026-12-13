@@ -120,3 +120,8 @@ def test_github_adapter_uses_gh_cli():
     assert gh.create("x", "body", ["agent-ready"]).id == "8"
     gh.comment("7", "hello")
     assert calls[-1] == (["issue", "comment", "7", "-R", "o/r", "--body-file", "-"], "hello")
+
+
+def test_metrics_count_one_rework_per_marker_whatever_the_labels(cfg):
+    ts = [_t(1, ["agent:review", "agent:rework"], ["<!-- agentintern:rework -->"])]
+    assert metrics.compute(ts, cfg, days=7).rework == 1
