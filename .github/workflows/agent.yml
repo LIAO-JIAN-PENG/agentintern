@@ -82,11 +82,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
 
-  block-on-failure:
+  block-without-report:
     needs: run
-    if: >
-      always() && needs.run.outputs.routine == 'true' &&
-      (needs.run.result == 'failure' || needs.run.result == 'cancelled')
+    # why: a run can succeed without a report (the Stop hook blocks only once); run-failed ignores reported tasks
+    if: always() && needs.run.outputs.routine == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -97,5 +96,5 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install .
-      - name: Block the task when the run failed before a report
+      - name: Block the task when the run ended without a report
         run: agentintern task run-failed "$AGENTINTERN_TASK" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

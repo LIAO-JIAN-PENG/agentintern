@@ -17,14 +17,17 @@ def test_agent_job_runs_no_agentintern_after_the_agent_step():
     assert not CLI_CALL.search(later_steps)
 
 
-def test_block_job_runs_on_a_fresh_runner_when_the_agent_job_failed_or_was_cancelled():
-    job = _job("block-on-failure")
-    assert "needs: run" in job and "always()" in job
-    assert "needs.run.result == 'failure'" in job and "needs.run.result == 'cancelled'" in job
+def test_block_job_runs_on_a_fresh_runner_after_every_routine_run_however_it_ended():
+    job = _job("block-without-report")
+    condition = job.split("if:", 1)[1].split("runs-on:", 1)[0]
+    assert "needs: run" in job and "always()" in condition
+    assert "needs.run.outputs.routine == 'true'" in condition
+    assert "needs.run.result" not in condition
+    assert "agentintern task run-failed" in job
 
 
 def test_block_job_installs_agentintern_from_its_own_checkout_not_editable():
-    job = _job("block-on-failure")
+    job = _job("block-without-report")
     assert "actions/checkout" in job and "pip install ." in job and "-e" not in job
 
 
