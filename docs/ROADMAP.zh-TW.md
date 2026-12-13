@@ -43,3 +43,5 @@
 - 多 agent 平行（worktree pool、concurrency 控制、成本預算）
 - 多 repo workspace（repos.yaml、跨 repo spec）
 - 政策即程式碼（policy 檔案 review 後才能生效，含回歸測試）
+
+<!-- translated-from: ROADMAP.md sha256:5079aab81c953cd2 -->

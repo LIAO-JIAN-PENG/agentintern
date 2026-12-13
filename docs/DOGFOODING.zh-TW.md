@@ -47,3 +47,5 @@
 - **一次通過率**：spec 與 skill 的品質。
 - **本地接手比例**：多少任務最後要人 pull？拆解後子任務的例行比例是多少？
 - **agent 改到「不要碰」清單的次數**：應該是 0；不是 0 代表 policy 或 CLAUDE.md 有洞。
+
+<!-- translated-from: DOGFOODING.md sha256:aaf3a421a2f7e751 -->

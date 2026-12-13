@@ -51,3 +51,5 @@ Intervention  avg — min / task
 - 把漏洞 1–4 開成 issue；1 會動到 `.github/workflows/**`，需要人工 review。
 - 改寫 #16 的驗收標準，重新 classify。
 - 觀察 Pro 訂閱能不能撐一天跑超過一次 agent。
+
+<!-- translated-from: WEEKLY.md sha256:0671233e9f3c437b -->

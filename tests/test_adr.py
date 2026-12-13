@@ -23,7 +23,7 @@ def test_every_adr_states_its_status():
     assert missing == []
 
 
-def test_adrs_have_no_translated_copies():
+def test_adrs_are_english_only():
     assert sorted(p.name for p in ADR_DIR.glob("*.zh-TW.md")) == []
 
 

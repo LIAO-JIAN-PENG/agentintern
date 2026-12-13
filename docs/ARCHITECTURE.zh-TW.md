@@ -88,3 +88,5 @@ agent 請用專用身分（GitHub App 或 machine user），不要用個人帳�
   （Actions artifact、S3 Object Lock、log 平台）。
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
+
+<!-- translated-from: ARCHITECTURE.md sha256:8e43212c959c5c1e -->

@@ -1,6 +1,6 @@
 # ADR-0008: Lightweight ADRs, English only
 
-- Status: accepted (v0.1); English only superseded by [ADR-0009](0009-zh-tw-repo-language.md)
+- Status: accepted (v0.1)
 - Context: seven ADRs were written in the first day, two of them restating CLAUDE.md and one recording a single
   feature's design. Each ADR also had a zh-TW copy, so every decision cost two files to write and keep in sync. ADRs
   were turning into a changelog that nobody re-reads.

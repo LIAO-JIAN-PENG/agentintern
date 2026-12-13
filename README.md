@@ -135,7 +135,6 @@ See [docs/DOGFOODING.md](docs/DOGFOODING.md).
 - [Roadmap](docs/ROADMAP.md)
 - [ADRs](docs/adr/)
 
-This README is the official English introduction. The project is developed in Traditional Chinese: the `*.zh-TW.md`
-docs are the maintained ones, and issues, PRs and commits are written in Traditional Chinese.
+Every doc has a Traditional Chinese version next to it (`*.zh-TW.md`), except ADRs, which are English only. CI fails when a translation falls behind.
 
 License: Apache-2.0 (add the LICENSE file with GitHub's license picker when creating the repo).
