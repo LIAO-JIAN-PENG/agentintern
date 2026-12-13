@@ -18,6 +18,7 @@ class LocalALM:
     def __init__(self, path: Path, me: str = "local-user"):
         self.path = path
         self.me = me
+        self.triggered: list[str] = []
 
     def _load(self) -> dict[str, Task]:
         if not self.path.exists():
@@ -87,6 +88,9 @@ class LocalALM:
         def f(t: Task):
             t.state, t.closed_at = "closed", _now()
         self._mut(task_id, f)
+
+    def trigger_agent(self, task_id: str) -> None:
+        self.triggered.append(norm_id(task_id))
 
     def ensure_labels(self, labels: dict[str, str]) -> None:
         return None

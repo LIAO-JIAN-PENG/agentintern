@@ -192,4 +192,13 @@ MESSAGES = {
     "eval.fail.worktree": "無法在 {base} 建立 worktree：{error}",
     "eval.fail.agent": "無法執行 agent：{error}",
     "eval.fail.timeout": "agent 超過 {minutes} 分鐘未完成，已被終止",
+    "comment.auto_dispatch": "🤖 已自動派給 remote agent（風險：{risk}）。",
+    "auto_dispatch.off": "自動派工未開啟（[dispatch] auto_risk 為空）",
+    "auto_dispatch.skip.not_routine": "非 routine",
+    "auto_dispatch.skip.risk": "風險 {risk} 不在 auto_risk 內",
+    "auto_dispatch.skip.wip_full": "WIP 已滿（{wip}/{limit}）",
+    "auto_dispatch.would": "會派工  #{id}  {title}",
+    "auto_dispatch.done": "已派工  #{id}  {title}",
+    "auto_dispatch.skipped": "略過  #{id}  {title}：{reason}",
+    "auto_dispatch.none": "沒有可派的 issue",
 }

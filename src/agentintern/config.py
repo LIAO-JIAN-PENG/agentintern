@@ -30,10 +30,12 @@ DEFAULTS: dict[str, Any] = {
         "audit_log": ".agentintern/audit/actions.jsonl",
         "eval_dir": "evals",
     },
+    "dispatch": {"auto_risk": [], "wip_limit": 2},
     "stuck": {"hours": 4},
     "eval": {"agent_command": "claude -p --permission-mode acceptEdits", "timeout_minutes": 30},
 }
 
+RISK_LEVELS = ("low", "medium", "high")
 CONFIG_REL = Path(".agentintern/config.toml")
 
 
@@ -68,6 +70,15 @@ class Config:
         return self.data["project"]["language"]
 
 
+def _validate_dispatch(dispatch: dict) -> None:
+    risks = dispatch["auto_risk"]
+    if not isinstance(risks, list) or any(r not in RISK_LEVELS for r in risks):
+        raise ValueError(f"invalid [dispatch] auto_risk = {risks!r}: expected a subset of {list(RISK_LEVELS)}")
+    limit = dispatch["wip_limit"]
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError(f"invalid [dispatch] wip_limit = {limit!r}: expected a positive integer")
+
+
 def find_root(start: Path | None = None) -> Path:
     cur = (start or Path.cwd()).resolve()
     for p in [cur, *cur.parents]:
@@ -82,6 +93,7 @@ def load(root: Path | None = None, language: str | None = None) -> Config:
     exists = f.exists()
     loaded = tomllib.loads(f.read_text(encoding="utf-8")) if exists else {}
     data = _merge(copy.deepcopy(DEFAULTS), loaded)
+    _validate_dispatch(data["dispatch"])
     chosen = language or os.environ.get("AGENTINTERN_LANGUAGE") or data["project"]["language"]
     data["project"]["language"] = i18n.normalize(chosen)
     return Config(root=root, data=data, exists=exists)

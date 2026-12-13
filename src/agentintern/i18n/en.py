@@ -197,4 +197,13 @@ MESSAGES = {
     "eval.fail.worktree": "cannot create a worktree at {base}: {error}",
     "eval.fail.agent": "cannot run the agent: {error}",
     "eval.fail.timeout": "agent timed out after {minutes} minutes and was terminated",
+    "comment.auto_dispatch": "🤖 Auto-dispatched to the remote agent (risk: {risk}).",
+    "auto_dispatch.off": "Auto-dispatch is off ([dispatch] auto_risk is empty)",
+    "auto_dispatch.skip.not_routine": "not routine",
+    "auto_dispatch.skip.risk": "risk {risk} is not in auto_risk",
+    "auto_dispatch.skip.wip_full": "WIP is full ({wip}/{limit})",
+    "auto_dispatch.would": "would dispatch  #{id}  {title}",
+    "auto_dispatch.done": "dispatched  #{id}  {title}",
+    "auto_dispatch.skipped": "skipped  #{id}  {title}: {reason}",
+    "auto_dispatch.none": "nothing to dispatch",
 }

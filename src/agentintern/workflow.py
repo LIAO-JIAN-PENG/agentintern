@@ -69,3 +69,10 @@ def hand_back(alm: ALM, labels: dict, task_id: str, handoff: str) -> None:
 
 def flag_stuck(alm: ALM, task_id: str, hours: int, language: str = i18n.DEFAULT) -> None:
     alm.comment(task_id, f"{i18n.t(language, 'comment.stuck', hours=hours)}\n{marker('stuck')}")
+
+
+def auto_dispatch(alm: ALM, labels: dict, task_id: str, risk: str, language: str = i18n.DEFAULT) -> None:
+    tid = norm_id(task_id)
+    alm.add_labels(tid, [labels["in_progress"]])
+    alm.comment(tid, f"{i18n.t(language, 'comment.auto_dispatch', risk=risk)}\n{marker('auto-dispatch', risk=risk)}")
+    alm.trigger_agent(tid)

@@ -9,7 +9,7 @@ from .base import Comment, Task, norm_id
 
 Runner = Callable[[list[str], str | None], str]
 
-FIELDS = "number,title,body,labels,state,assignees,createdAt,updatedAt,closedAt,url"
+FIELDS = "number,title,body,labels,state,assignees,createdAt,updatedAt,closedAt,url,milestone"
 
 
 def default_runner(args: list[str], stdin: str | None = None) -> str:
@@ -36,6 +36,7 @@ def _task(d: dict) -> Task:
         updated_at=d.get("updatedAt") or "",
         closed_at=d.get("closedAt") or "",
         url=d.get("url", ""),
+        milestone=(d.get("milestone") or {}).get("title", ""),
         comments=[
             Comment(author=(c.get("author") or {}).get("login", ""), body=c.get("body", ""),
                     created_at=c.get("createdAt", ""), id=_comment_id(c.get("url", "")))
@@ -90,6 +91,9 @@ class GitHubALM:
 
     def assign(self, task_id: str, login: str) -> None:
         self.run(["issue", "edit", norm_id(task_id), *self._r(), "--add-assignee", login], None)
+
+    def trigger_agent(self, task_id: str) -> None:
+        self.run(["workflow", "run", "agent.yml", *self._r(), "-f", f"issue={norm_id(task_id)}"], None)
 
     def ensure_labels(self, labels: dict[str, str]) -> None:
         for name, color in labels.items():
