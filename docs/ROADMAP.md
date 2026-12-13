@@ -26,6 +26,8 @@ by the weekly-report metrics.
   changing skills or models
 - [x] Per-check remediation hints (replacing per-premise hints)
 - [x] `review` computes intervention time automatically (pull → done); weekly adds touches and review wait
+- [ ] Model usage per task: verify / blocked reports record `model`, `tokens`, `cost_usd` and `duration_s` (from the
+  agent's JSON output or OpenTelemetry); `weekly` adds cost per accepted task and first-pass rate per model
 
 ## v0.3 — enterprise platforms
 - ADO adapter (REST + service principal; work item = PBI; state fields mapped to the label state machine)
