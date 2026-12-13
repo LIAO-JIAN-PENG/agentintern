@@ -39,7 +39,7 @@ def _draft(a, cfg) -> int:
     tid = norm_id(a.task)
     junit = Path(a.junit).read_text(encoding="utf-8") if a.junit else None
     data = reports.draft(tid, get_alm(cfg).get(tid).body, reports.git_numstat(cfg.root, a.base),
-                         cfg["risk"]["high_paths"], junit)
+                         cfg["risk"]["high_paths"], junit, cfg.language)
     out(json.dumps(data, ensure_ascii=False, indent=2))
     return 0
 

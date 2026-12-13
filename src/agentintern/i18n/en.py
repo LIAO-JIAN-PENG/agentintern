@@ -116,6 +116,7 @@ MESSAGES = {
     "classify.suggest.rewrite": "rewrite \"{text}\" as a measurable condition (a number, a state, an output)",
 
     "report.field_header": "| Field | Value |\n|---|---|",
+    "report.draft.unverified": "to be verified",
     "report.blocked.title": "## 🚧 Blocked report | {task}",
     "report.blocked.status": "| Status | **BLOCKED** |",
     "report.blocked.category": "| Category | `{category}` |",
