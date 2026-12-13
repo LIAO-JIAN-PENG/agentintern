@@ -91,7 +91,7 @@ def _show(a, cfg, alm) -> None:
 
 def _clean(a, cfg, alm) -> None:
     say = partial(i18n.t, cfg.language)
-    items = task.clean(alm, cfg, dry_run=a.dry_run)
+    items = task.clean(alm, cfg, dry_run=a.dry_run, only=a.task or None)
     if not items:
         out(say("task.clean.empty"))
         return
@@ -109,8 +109,10 @@ ACTIONS = {"list": _list, "show": _show, "pull": _pull, "dispatch": _dispatch, "
 
 
 def cmd_task(a, cfg):
-    if a.action not in ("list", "clean") and not a.task:
-        raise ValueError(i18n.t(cfg.language, "task.needs_task", action=a.action))
+    if a.action not in ("list", "clean"):
+        if len(a.task) != 1:
+            raise ValueError(i18n.t(cfg.language, "task.needs_task", action=a.action))
+        a.task = a.task[0]
     ACTIONS[a.action](a, cfg, get_alm(cfg))
     return 0
 
@@ -118,7 +120,7 @@ def cmd_task(a, cfg):
 def register(sub) -> None:
     s = sub.add_parser("task", help="human ⇄ agent handoff")
     s.add_argument("action", choices=list(ACTIONS))
-    s.add_argument("task", nargs="?", help="issue number (every action except list and clean)")
+    s.add_argument("task", nargs="*", help="issue number (every action except list; clean takes any number of them)")
     s.add_argument("--base", default="main")
     s.add_argument("--stage", choices=STAGES)
     s.add_argument("--dry-run", action="store_true")

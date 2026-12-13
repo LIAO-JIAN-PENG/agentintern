@@ -193,6 +193,7 @@ MESSAGES = {
     "task.clean.reason.missing": "not found on the ALM",
     "task.clean.reason.open": "task is still open",
     "task.clean.reason.dirty": "worktree has uncommitted changes",
+    "task.clean.reason.not_local": "no local folder for this task",
     "task.clean.nothing": "nothing to clean",
     "task.list.local": "💻 {where}",
     "task.list.worktree": "worktree {branch}",

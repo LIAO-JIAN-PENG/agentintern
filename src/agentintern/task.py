@@ -282,5 +282,10 @@ def _clean_one(alm: ALM, cfg: Config, task_id: str, dry_run: bool) -> CleanItem:
     return CleanItem(task_id, remote.title, "remove")
 
 
-def clean(alm: ALM, cfg: Config, dry_run: bool = False) -> list[CleanItem]:
-    return [_clean_one(alm, cfg, tid, dry_run) for tid in sorted(local_task_ids(cfg))]
+def clean(alm: ALM, cfg: Config, dry_run: bool = False, only: list[str] | None = None) -> list[CleanItem]:
+    local_ids = set(local_task_ids(cfg))
+    if only is None:
+        return [_clean_one(alm, cfg, tid, dry_run) for tid in sorted(local_ids)]
+    wanted = list(dict.fromkeys(t.lstrip("#") for t in only))
+    return [_clean_one(alm, cfg, tid, dry_run) if tid in local_ids else CleanItem(tid, "", "skip", "not_local")
+            for tid in wanted]

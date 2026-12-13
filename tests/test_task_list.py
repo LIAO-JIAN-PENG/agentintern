@@ -184,3 +184,33 @@ def test_clean_cli_reports_each_outcome(cfg, alm, monkeypatch, capsys):
     assert main(["task", "clean"]) == 0
     assert main(["task", "clean"]) == 0
     assert capsys.readouterr().out.strip().endswith(i18n.t("en", "task.clean.empty"))
+
+
+def test_clean_only_given_tasks(cfg, alm):
+    a, ra = _pulled(alm, cfg, "First")
+    b, rb = _pulled(alm, cfg, "Second")
+
+    items = task.clean(alm, cfg, only=[f"#{a.id}"])
+
+    assert [(i.id, i.action) for i in items] == [(a.id, "remove")]
+    assert not ra.dir.exists() and rb.dir.exists()
+
+
+def test_clean_only_keeps_open_and_skips_not_local(cfg, alm):
+    t, r = _pulled(alm, cfg, "Still open", close=False)
+
+    items = {i.id: i for i in task.clean(alm, cfg, only=[t.id, "777"])}
+
+    assert items[t.id].reason == "open" and r.dir.exists()
+    assert items["777"].reason == "not_local"
+
+
+def test_clean_only_dry_run_and_cli(cfg, alm, monkeypatch, capsys):
+    t, r = _pulled(alm, cfg, "Finished")
+    monkeypatch.chdir(cfg.root)
+
+    assert main(["task", "clean", f"#{t.id}", "888", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert f"#{t.id}" in out and "#888" in out and r.dir.exists()
+    assert main(["task", "clean", t.id]) == 0
+    assert not r.dir.exists()
