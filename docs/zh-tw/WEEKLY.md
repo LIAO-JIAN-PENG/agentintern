@@ -13,13 +13,11 @@ This period   dispatched 4 | accepted 3 | rework 1 | blocked 0 | in progress 0
 First pass    67%
 Blocked rate  0%
 Lead time     median 13.0 h
-Touches       avg — / task
-Review wait   median — h
-Takeover time avg — min / task
+Intervention  avg — min / task
 ```
 
 解讀時注意：「dispatched 4」包含被 classify 退回的 #16（漏洞 4），實際只有 3。Lead time 從 issue 建立算到關閉，
-包含一個晚上等 review 的時間。介入次數、等待 review 與接手時間當時尚未計算（roadmap v0.2）。
+包含一個晚上等 review 的時間。介入時間還沒有計算（roadmap v0.2）。
 
 ### 本週設定
 
@@ -54,4 +52,4 @@ Takeover time avg — min / task
 - 改寫 #16 的驗收標準，重新 classify。
 - 觀察 Pro 訂閱能不能撐一天跑超過一次 agent。
 
-<!-- translated-from: WEEKLY.md sha256:e2a79e8cb4581fa9 -->
+<!-- translated-from: WEEKLY.md sha256:7ed2150de7ec8824 -->
