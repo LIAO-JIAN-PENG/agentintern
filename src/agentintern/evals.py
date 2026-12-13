@@ -115,6 +115,9 @@ class Result:
     passed: bool
     reason: str = ""
     log: str = ""
+    duration_s: float | None = None
+    turns: int | None = None
+    cost_usd: float | None = None
 
 
 def _section(text: str, heading: str) -> str:
@@ -212,6 +215,24 @@ def default_runner(command: list[str], cwd: Path, timeout: float) -> AgentRun:
     return AgentRun(done.stdout + done.stderr)
 
 
+def _number(data: dict, key: str, kind: type):
+    value = data.get(key)
+    return value if isinstance(value, kind) and not isinstance(value, bool) else None
+
+
+def parse_stats(output: str) -> dict:
+    try:
+        data = json.loads(output)
+    except ValueError:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    ms = _number(data, "duration_ms", (int, float))
+    return {"duration_s": round(ms / 1000, 1) if ms is not None else None,
+            "turns": _number(data, "num_turns", int),
+            "cost_usd": _number(data, "total_cost_usd", (int, float))}
+
+
 def _write_log(log_path: Path, run: AgentRun) -> None:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text(run.output, encoding="utf-8")
@@ -237,6 +258,8 @@ def run_case(root: Path, case: EvalCase, command: list[str], language: str, runn
             return Result(case.task, case.outcome, False, say("eval.fail.timeout", minutes=timeout_minutes), log)
         result = judge(case, workdir, language)
         result.log = log
+        for key, value in parse_stats(agent_run.output).items():
+            setattr(result, key, value)
         return result
     finally:
         subprocess.run(["git", "-C", str(root), "worktree", "remove", "--force", str(workdir)],

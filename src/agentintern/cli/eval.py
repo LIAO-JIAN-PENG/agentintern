@@ -11,6 +11,10 @@ def cmd_capture(a, cfg):
     return 0
 
 
+def _fmt(value) -> str:
+    return "-" if value is None else f"{value:g}"
+
+
 def cmd_run(a, cfg):
     if not (a.case or a.limit is not None or a.all):
         raise RuntimeError(i18n.t(cfg.language, "eval.run.need_selection"))
@@ -18,7 +22,9 @@ def cmd_run(a, cfg):
     results = evals.run(cfg, files)
     for r in results:
         verdict = i18n.t(cfg.language, "eval.run.pass" if r.passed else "eval.run.fail")
-        out(i18n.t(cfg.language, "eval.run.line", task=r.task, outcome=r.outcome, verdict=verdict, reason=r.reason).rstrip())
+        stats = i18n.t(cfg.language, "eval.run.stats", duration=_fmt(r.duration_s), cost=_fmt(r.cost_usd))
+        out(i18n.t(cfg.language, "eval.run.line", task=r.task, outcome=r.outcome, verdict=verdict, stats=stats,
+                   reason=r.reason).rstrip())
     return 0 if all(r.passed for r in results) else 1
 
 

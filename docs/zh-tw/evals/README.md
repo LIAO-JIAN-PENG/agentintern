@@ -52,7 +52,7 @@ agentintern eval run --all                 # 全部案例
 
 ```toml
 [eval]
-agent_command = "claude -p --permission-mode acceptEdits"   # prompt 會附加成最後一個參數
+agent_command = 'claude --disallowedTools "Bash(gh:*),Bash(git push:*),Bash(agentintern report post:*)" -p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json'   # prompt 會附加成最後一個參數
 timeout_minutes = 30                                        # agent 執行超過此分鐘數會被終止（預設 30）
 ```
 
@@ -60,9 +60,16 @@ agent 超過 `timeout_minutes` 會被終止，該案例判為失敗，原因寫�
 `.agentintern/out/eval-run/<issue>.log`，`eval-run.json` 每筆結果的 `log` 欄位指向該檔。
 `.agentintern/out/eval-run/` 底下的檔案不會被當成 report。
 
+預設指令把 model 固定為 `claude-sonnet-5-5`（與 `.github/workflows/agent.yml` 相同）、使用 `--output-format json`，並禁止
+`gh`、`git push` 與 `agentintern report post` 這三類 Bash 指令。prompt 也會告訴 agent 這是 eval 重跑：只寫 report 檔，
+不要 commit、push、開 PR 或 post report。
+
+log 是 JSON 時，`eval-run.json` 每筆結果多 `duration_s`、`turns`、`cost_usd` 三個欄位；不是 JSON 時三者為 `null`，案例照常判定。
+每個案例的輸出行會附上耗時與花費（未知時顯示 `-`）。
+
 通過條件：`accepted` / `rework` — 有合 schema 的 verify report，且 `## Expected` 的每條條件都有一條 `status` 為
 `pass` 的對應 criterion；`blocked` — 有合 schema 的 blocked report，且 `category` 等於 `expected_category`。
 沒有 report 或不合 schema 都算失敗。每個案例輸出一行（案例、outcome、通過／失敗、原因），結果寫入
 `.agentintern/out/eval-run.json`，任一案例失敗時 exit code 為 1。
 
-<!-- translated-from: README.md sha256:4d95c17e50908517 -->
+<!-- translated-from: README.md sha256:4ce0443e7b97e278 -->

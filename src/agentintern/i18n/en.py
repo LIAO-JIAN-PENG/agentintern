@@ -183,10 +183,12 @@ MESSAGES = {
     "eval.expected.criterion": "the verify report has a criterion matching: {text}",
     "eval.expected.category": "the blocked report's category is \"{category}\"",
     "eval.run.need_selection": "choose what to run: --case <issue> (repeatable), --limit <n> or --all; no agent was started",
-    "eval.run.line": "#{task}  {outcome}  {verdict}  {reason}",
+    "eval.run.line": "#{task}  {outcome}  {verdict}  {stats}  {reason}",
+    "eval.run.stats": "{duration}s · ${cost}",
     "eval.run.pass": "pass",
     "eval.run.fail": "fail",
     "eval.prompt": (
+        "This is an eval re-run: only write the report file; do not commit, push, open a PR or post the report. "
         "Implement the following task. When done, write .agentintern/out/verify.json; "
         "if you cannot finish, write .agentintern/out/blocked.json.\n\n{spec}"
     ),
