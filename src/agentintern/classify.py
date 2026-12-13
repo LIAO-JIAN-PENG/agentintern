@@ -93,6 +93,10 @@ def _section(body: str, heading: re.Pattern) -> list[str]:
     return [i for i in items if i.lower() not in ("_no response_", "n/a", "無")]
 
 
+def acceptance_criteria(body: str) -> list[str]:
+    return _section(body, AC_HEADING)
+
+
 def judge_criterion(text: str, language: str = i18n.DEFAULT) -> Criterion:
     say = partial(i18n.t, language)
     low = text.lower()

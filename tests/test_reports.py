@@ -63,3 +63,47 @@ def test_cli_extract_from_pr_body(tmp_path, monkeypatch, capsys):
     assert "ready" in capsys.readouterr().out
     monkeypatch.setattr("sys.stdin", io.StringIO("no report"))
     assert main(["-C", str(tmp_path), "report", "extract", str(tmp_path / "r.json")]) == 1
+
+
+ISSUE_BODY = "### Goal\nx\n\n### Acceptance criteria\n- prints `json` output\n- returns exit code 0\n\n### Scope\n- src/a.py\n"
+NUMSTAT = "10\t2\tsrc/a.py\n3\t0\tsrc/auth/login.py\n-\t-\timg.png\n"
+
+
+def test_draft_matches_numstat_and_flags_sensitive_paths():
+    d = reports.draft("12", ISSUE_BODY, NUMSTAT, ["**/auth/**"])
+    assert d["change"] == {"files": 3, "additions": 13, "deletions": 2, "sensitive_paths": ["src/auth/login.py"]}
+    assert d["risk"] == "high"
+    assert [c["status"] for c in d["criteria"]] == ["skip", "skip"]
+    assert d["criteria"][0]["note"] == "to be verified"
+
+
+def test_draft_low_and_medium_risk():
+    assert reports.draft("1", ISSUE_BODY, "1\t1\ta.py\n", [])["risk"] == "low"
+    many = "".join(f"1\t0\tf{i}.py\n" for i in range(6))
+    assert reports.draft("1", ISSUE_BODY, many, [])["risk"] == "medium"
+
+
+def test_draft_regression_from_junit():
+    xml = '<testsuites><testsuite tests="10" failures="1" errors="1" skipped="1"/></testsuites>'
+    d = reports.draft("1", ISSUE_BODY, "1\t1\ta.py\n", [], xml)
+    assert d["regression"] == {"passed": 7, "total": 10}
+    single = '<testsuite tests="4" failures="0" errors="0" skipped="0"/>'
+    assert reports.draft("1", ISSUE_BODY, "", [], single)["regression"] == {"passed": 4, "total": 4}
+
+
+def test_draft_cli_prints_valid_report(repo, cfg, alm, monkeypatch, capsys):
+    import subprocess
+
+    from agentintern import cli
+    from agentintern.cli import report as report_cmd
+
+    t = alm.create("t", ISSUE_BODY)
+    git = ["git", "-C", str(repo)]
+    subprocess.run([*git, "checkout", "-q", "-b", "feat"], check=True)
+    (repo / "a.py").write_text("x\ny\n")
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "c"], check=True)
+    monkeypatch.setattr(report_cmd, "get_alm", lambda _cfg: alm)
+    assert cli.main(["-C", str(repo), "report", "draft", "--task", t.id, "--base", "main"]) == 0
+    data = reports.validate(json.loads(capsys.readouterr().out))
+    assert data["change"]["files"] >= 1 and data["change"]["additions"] >= 2
