@@ -166,4 +166,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:6e8ea033c27d15bd -->
+<!-- translated-from: README.md sha256:c5ddf6562bdfbf1c -->
