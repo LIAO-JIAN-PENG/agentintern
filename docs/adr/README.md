@@ -1,8 +1,8 @@
 # Architecture decision records
 
 ADRs record *why* a hard-to-reverse decision was made. The rules as they stand today live in
-[CLAUDE.md](../../CLAUDE.md) and [ARCHITECTURE](../ARCHITECTURE.md); ADRs are English only
-([ADR-0008](0008-lightweight-adrs.md)).
+[CLAUDE.md](../../CLAUDE.md) and [ARCHITECTURE](../ARCHITECTURE.zh-TW.md); new ADRs are written in zh-TW
+([ADR-0009](0009-zh-tw-repo-language.md)).
 
 ## Index
 
@@ -12,10 +12,11 @@ ADRs record *why* a hard-to-reverse decision was made. The rules as they stand t
 | [0002](0002-alm-via-cli-adapter.md) | ALM through a CLI adapter, GitHub first | accepted |
 | [0003](0003-reports-as-json-contract.md) | Reports are a JSON contract | accepted |
 | [0004](0004-static-audit-first.md) | Static audit first, agent judgment on top | accepted |
-| [0005](0005-english-default-code-is-docs.md) | English by default, zh-TW docs, code is docs | accepted; ADR translations superseded by 0008 |
+| [0005](0005-english-default-code-is-docs.md) | English by default, zh-TW docs, code is docs | superseded by 0009 |
 | [0006](0006-module-layout-and-extension-points.md) | Module layout and extension points | accepted |
 | [0007](0007-output-language.md) | Configurable output language, English machine contract | accepted |
-| [0008](0008-lightweight-adrs.md) | Lightweight ADRs, English only | accepted |
+| [0008](0008-lightweight-adrs.md) | Lightweight ADRs, English only | accepted; English only superseded by 0009 |
+| [0009](0009-zh-tw-repo-language.md) | 本 repo 改用 zh-TW，code 維持英文 | accepted |
 
 ## When to write one
 

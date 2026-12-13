@@ -58,11 +58,13 @@ agentintern audit --min-stage S2   # dogfood gate: this repo must not regress
 
 ## Conventions
 
-- **Language**: this is a global project — write everything in English by default (code, identifiers,
-  user-facing messages, commit messages, issues, PRs, comments).
-- **Docs and usage guides are bilingual**: English is the source of truth; every doc a human reads
-  (README, docs/ except docs/adr/, usage guides) also ships a Traditional Chinese (zh-TW) version as `<name>.zh-TW.md`
-  next to it. Update both in the same change; each file links to the other at the top.
+- **Language**: one maintainer works here, in Traditional Chinese (ADR-0009).
+  - zh-TW: issues, PRs, comments, commit messages and docs (`docs/`, including new ADRs). Keep technical terms in English.
+  - English: code (identifiers, file and branch names, comments, the `en` catalog) and the product itself
+    (`plugin/`, scaffold templates, issue and PR templates, this file).
+- **English showcase**: `README.md` is the official product description for outside readers. Keep it presentable and
+  correct at a high level; it does not have to match `README.zh-TW.md` section by section. No other doc needs an English
+  version; the English copies that already exist in `docs/` are not updated.
 - **Code is docs**: no comments unless truly necessary. Express intent through names, types, small
   functions and tests. A comment is allowed only for a *why* the code cannot say (a non-obvious
   constraint, a workaround with a link). Never comment *what* the code does; never leave commented-out code.
@@ -70,7 +72,7 @@ agentintern audit --min-stage S2   # dogfood gate: this repo must not regress
 - Every new behavior needs a test; test ALM interaction with `LocalALM` or an injected fake runner, never real APIs.
 - Branch: `agent/<issue>-<slug>` (e.g. `agent/12-audit-evidence`), always based on `main`, one PR per issue, no
   stacked PRs; commit messages reference the issue (`#12`). Planning rules: `docs/DOGFOODING.md`.
-- ADRs (`docs/adr/`, English only) only for decisions that pass the bar in `docs/adr/README.md`; otherwise use the
+- ADRs (`docs/adr/`) only for decisions that pass the bar in `docs/adr/README.md`; otherwise use the
   PR's `## Decision` section.
 
 ## Before stopping (remote agents must read)

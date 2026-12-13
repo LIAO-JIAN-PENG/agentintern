@@ -1,6 +1,6 @@
 # ADR-0005: English by default, zh-TW docs, code is docs
 
-- Status: accepted (v0.1); zh-TW copies of ADRs superseded by [ADR-0008](0008-lightweight-adrs.md)
+- Status: superseded by [ADR-0009](0009-zh-tw-repo-language.md)
 - Context: agentintern targets users worldwide; the maintainer is Taiwanese and many early users read Traditional Chinese.
 - Decision:
   - Everything is written in English by default: code, identifiers, CLI messages, report fields, commits, issues, PRs.
