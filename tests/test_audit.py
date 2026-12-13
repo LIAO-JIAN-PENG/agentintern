@@ -61,3 +61,21 @@ def test_dogfood_this_repo_meets_min_stage():
     r = audit.run(cfg)
     from agentintern.premises import stage_index
     assert stage_index(r.stage) >= stage_index(cfg["project"]["min_stage"]), r.to_markdown()
+
+
+def test_every_check_has_a_hint(cfg):
+    from agentintern import i18n
+    for lang in i18n.CATALOGS:
+        for cid, *_ in audit.CHECKS:
+            assert i18n.t(lang, f"check.{cid}.hint").strip()
+
+
+def test_gap_list_uses_per_check_hint(cfg):
+    md = audit.run(cfg).to_markdown()
+    row = next(line for line in md.splitlines() if "regression eval set" in line and "→" in line)
+    assert "evals/" in row
+
+
+def test_json_checks_have_hint(cfg, capsys):
+    data = audit.run(cfg).to_dict()
+    assert all(c["hint"] for c in data["checks"])

@@ -12,7 +12,9 @@ def run(cfg: Config, warn_blocks_stage: bool = False) -> AuditResult:
     checks: list[Check] = []
     for cid, prem, stage, fn in CHECKS:
         status, ev = fn(root, cfg)
-        checks.append(Check(cid, prem, stage, i18n.t(cfg.language, f"check.{cid}.title"), status, ev))
+        title = i18n.t(cfg.language, f"check.{cid}.title")
+        hint = i18n.t(cfg.language, f"check.{cid}.hint")
+        checks.append(Check(cid, prem, stage, title, status, ev, hint))
 
     def ok(c: Check) -> bool:
         return c.status == PASS or (c.status == WARN and not warn_blocks_stage)
