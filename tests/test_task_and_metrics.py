@@ -212,3 +212,16 @@ def test_parse_subtasks_stop_at_the_next_section():
     assert [title for title, _ in got] == ["First", "Second"]
     assert all("Later" not in body and "after the merge" not in body for _, body in got)
     assert "## Scope" in got[0][1] and "####" not in got[0][1]
+
+
+def test_blocked_by_category_counts_tasks_not_reports(cfg):
+    env = "<!-- agentintern:blocked category=environment -->"
+    perm = "<!-- agentintern:blocked category=permission -->"
+    ts = [_t(1, ["agent:blocked"], [env, env]), _t(2, ["agent:blocked"], [env, perm])]
+    m = metrics.compute(ts, cfg, days=7)
+    assert m.blocked == 2
+    assert m.blocked_by_category == {"environment": 2, "permission": 1}
+    assert all(n <= m.blocked for n in m.blocked_by_category.values())
+
+    single = metrics.compute([ts[0]], cfg, days=7)
+    assert single.blocked == 1 and single.blocked_by_category == {"environment": 1}
