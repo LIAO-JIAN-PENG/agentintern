@@ -1,0 +1,103 @@
+import json
+
+import pytest
+
+from agentintern import autodispatch, config, markers
+from agentintern.alm import GitHubALM
+from agentintern.cli import main
+
+GOOD = "## Acceptance criteria\n- 指令輸出 `ok`\n"
+HIGH = GOOD + "\n## Scope\n- .github/workflows/x.yml\n"
+
+
+def _enable(cfg, risks=("low",), limit=2):
+    cfg.data["dispatch"] = {"auto_risk": list(risks), "wip_limit": limit}
+
+
+def _issue(alm, body=GOOD, labels=(), milestone=""):
+    t = alm.create("t", body, list(labels))
+    if milestone:
+        data = alm._load()
+        data[t.id].milestone = milestone
+        alm._save(data)
+    return t.id
+
+
+def test_config_defaults_and_validation(repo):
+    assert config.load(repo)["dispatch"] == {"auto_risk": [], "wip_limit": 2}
+    (repo / ".agentintern").mkdir()
+    for text, needle in (("auto_risk = ['urgent']", "auto_risk"), ("wip_limit = 0", "wip_limit"),
+                         ("wip_limit = 'x'", "wip_limit")):
+        (repo / ".agentintern/config.toml").write_text(f"[dispatch]\n{text}\n")
+        with pytest.raises(ValueError, match=needle):
+            config.load(repo)
+
+
+def test_off_dispatches_nothing(alm, cfg, capsys):
+    _issue(alm)
+    assert main(["-C", str(cfg.root), "auto-dispatch"]) == 0
+    assert "off" in capsys.readouterr().out
+    assert alm.triggered == [] and alm.get("1").labels == []
+
+
+def test_dispatches_routine_and_marks_wip(alm, cfg):
+    _enable(cfg)
+    tid = _issue(alm)
+    autodispatch.dispatch(alm, cfg, "S2")
+    t = alm.get(tid)
+    assert cfg.labels["in_progress"] in t.labels
+    assert "auto-dispatch risk=low" in t.comments[-1].body and markers.has_any(t.comments[-1].body)
+    assert alm.triggered == [tid]
+
+
+def test_risk_filter_and_non_routine(alm, cfg):
+    _enable(cfg)
+    high = _issue(alm, HIGH)
+    vague = _issue(alm, "no criteria")
+    result = autodispatch.plan(alm, cfg, "S3")
+    assert result.picks == []
+    reasons = {s.task_id: s.reason_key for s in result.skipped}
+    assert reasons == {high: "auto_dispatch.skip.risk", vague: "auto_dispatch.skip.not_routine"}
+
+
+def test_skips_issues_already_in_workflow(alm, cfg):
+    _enable(cfg)
+    _issue(alm, labels=[cfg.labels["review"]])
+    assert autodispatch.plan(alm, cfg, "S2").skipped == []
+
+
+def test_wip_limit_counts_existing(alm, cfg):
+    _enable(cfg, limit=2)
+    _issue(alm, labels=[cfg.labels["human"]])
+    a, b = _issue(alm), _issue(alm)
+    result = autodispatch.plan(alm, cfg, "S2")
+    assert [p[0] for p in result.picks] == [a]
+    assert result.skipped[0].task_id == b and result.skipped[0].reason_key == "auto_dispatch.skip.wip_full"
+
+
+def test_order_by_milestone_then_number(alm, cfg):
+    _enable(cfg, limit=10)
+    none = _issue(alm)
+    v2 = _issue(alm, milestone="v0.2")
+    v1b = _issue(alm, milestone="v0.1")
+    v1a = _issue(alm, milestone="v0.1")
+    assert [p[0] for p in autodispatch.plan(alm, cfg, "S2").picks] == [v1b, v1a, v2, none]
+
+
+def test_dry_run_changes_nothing(alm, cfg, capsys):
+    _enable(cfg)
+    _issue(alm)
+    result = autodispatch.dispatch(alm, cfg, "S2", dry_run=True)
+    assert len(result.picks) == 1
+    assert alm.get("1").labels == [] and alm.get("1").comments == [] and alm.triggered == []
+
+
+def test_github_trigger_agent_args_and_milestone():
+    calls = []
+    alm = GitHubALM(repo="o/r", runner=lambda args, stdin: calls.append(args) or "")
+    alm.trigger_agent("#7")
+    assert calls == [["workflow", "run", "agent.yml", "-R", "o/r", "-f", "issue=7"]]
+    out = json.dumps({"number": 7, "milestone": {"title": "v0.2"}, "labels": []})
+    assert GitHubALM(runner=lambda a, s: out).get("7").milestone == "v0.2"
+    out = json.dumps({"number": 7, "milestone": None, "labels": []})
+    assert GitHubALM(runner=lambda a, s: out).get("7").milestone == ""
