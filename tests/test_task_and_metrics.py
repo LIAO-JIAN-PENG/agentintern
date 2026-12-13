@@ -50,7 +50,7 @@ def test_task_done_from_inside_the_worktree_uses_the_main_repo(cfg, alm):
     t = alm.create("Inside worktree", "")
     r = task.pull(alm, cfg, t.id, me="me")
     inner = config.load(r.worktree)
-    assert inner.root == cfg.root
+    assert inner.root == r.worktree
 
     f = task.done(alm, inner, t.id, check_push=False)
     assert f == cfg.root / f".agentintern/tasks/{t.id}/handoff.md" and f.exists()

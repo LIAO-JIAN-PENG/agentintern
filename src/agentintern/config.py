@@ -85,24 +85,9 @@ def _validate_dispatch(dispatch: dict) -> None:
         raise ValueError(f"invalid [dispatch] wip_limit = {limit!r}: expected a positive integer")
 
 
-def _main_root_of_worktree(dot_git: Path) -> Path | None:
-    text = dot_git.read_text(encoding="utf-8", errors="replace").strip()
-    if not text.startswith("gitdir:"):
-        return None
-    gitdir = Path(text.removeprefix("gitdir:").strip())
-    if not gitdir.is_absolute():
-        gitdir = dot_git.parent / gitdir
-    gitdir = gitdir.resolve()
-    if gitdir.parent.name != "worktrees":
-        return None
-    return gitdir.parent.parent.parent
-
-
 def find_root(start: Path | None = None) -> Path:
     cur = (start or Path.cwd()).resolve()
     for p in [cur, *cur.parents]:
-        if (p / ".git").is_file() and (main := _main_root_of_worktree(p / ".git")):
-            return main
         if (p / ".agentintern").is_dir() or (p / ".git").exists():
             return p
     return cur
