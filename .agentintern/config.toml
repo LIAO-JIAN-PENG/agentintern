@@ -2,7 +2,7 @@
 name = "agentintern"
 target_stage = "S4"
 min_stage = "S2"
-language = "en"
+language = "zh-TW"
 
 [alm]
 provider = "github"          # github | local
