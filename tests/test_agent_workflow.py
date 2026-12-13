@@ -49,3 +49,9 @@ def test_ops_runs_auto_dispatch_serially_and_may_start_workflows():
     assert "actions: write" in OPS_YML
     assert "group: ops" in OPS_YML and "cancel-in-progress: false" in OPS_YML
     assert re.search(r"issues:\n\s+types: \[closed\]", OPS_YML)
+
+
+def test_claude_code_step_allows_only_the_actions_bot_that_auto_dispatch_runs_as():
+    agent_step = _job("run").split("- name: Claude Code", 1)[1].split("\n      - ", 1)[0]
+    assert 'allowed_bots: "github-actions"' in agent_step
+    assert "*" not in agent_step.split("allowed_bots:", 1)[1].splitlines()[0]
