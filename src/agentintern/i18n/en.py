@@ -154,6 +154,11 @@ MESSAGES = {
     "weekly.footer": "> Usage is input, not output. This report counts only delivery and blockers;\n"
                      "> every blocker category maps to an infrastructure ticket.",
 
+    "comment.usage": "📊 Agent usage: model {model}, "
+    "tokens {input_tokens} in / {output_tokens} out, cost ${cost_usd}, duration {duration_s} s",
+    "comment.usage.empty": "n/a",
+    "usage.read_failed": "cannot read usage file {path}: {error}",
+    "usage.invalid_json": "{path} is not valid JSON",
     "comment.accept": "✅ Accepted ({who})",
     "comment.rework": "↩️ Sent back for rework ({who}): {reason}",
     "comment.take_over": "🙋 {who} took this over manually (`agentintern task pull`), branch `{branch}`.",
