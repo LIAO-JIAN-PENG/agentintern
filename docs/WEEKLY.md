@@ -14,11 +14,13 @@ This period   dispatched 4 | accepted 3 | rework 1 | blocked 0 | in progress 0
 First pass    67%
 Blocked rate  0%
 Lead time     median 13.0 h
-Intervention  avg — min / task
+Touches       avg — / task
+Review wait   median — h
+Takeover time avg — min / task
 ```
 
 Read with care: "dispatched 4" includes #16, which classify rejected (hole 4), so the real count is 3. Lead time runs
-from issue creation to close and includes an overnight wait for review. Intervention time is not computed yet (roadmap
+from issue creation to close and includes an overnight wait for review. Touches, review wait and takeover time were not computed yet (roadmap
 v0.2).
 
 ### Setup this week

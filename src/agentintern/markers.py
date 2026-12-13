@@ -5,6 +5,8 @@ import re
 PREFIX = "<!-- agentintern:"
 BLOCKED = re.compile(r"<!-- agentintern:blocked category=(\S+?) -->")
 REWORK = re.compile(r"<!-- agentintern:rework")
+ACCEPT = re.compile(r"<!-- agentintern:accept\b")
+VERIFY = re.compile(r"<!-- agentintern:verify\b")
 PULL = re.compile(r"<!-- agentintern:pull\b")
 HANDOFF = re.compile(r"<!-- agentintern:handoff\b")
 COMPLEX_CLASSIFY = re.compile(r"<!-- agentintern:classify verdict=complex[^>]*-->")

@@ -170,3 +170,34 @@ def test_intervention_minutes_add_manual_comments():
         _at(20, "/intervention 5m"),
     )
     assert metrics.intervention_minutes(t) == 15
+
+
+def test_touch_count_counts_accept_rework_and_pull():
+    t = _intervention_task(
+        _at(0, "<!-- agentintern:pull -->"),
+        _at(5, "<!-- agentintern:handoff -->"),
+        _at(10, "<!-- agentintern:rework -->"),
+        _at(20, "<!-- agentintern:accept -->"),
+    )
+    assert metrics.touch_count(t) == 3
+
+
+def test_review_wait_sums_each_report_to_decision():
+    t = _intervention_task(
+        _at(0, "<!-- agentintern:verify verdict=pass risk=low -->"),
+        _at(120, "<!-- agentintern:rework -->"),
+        _at(180, "<!-- agentintern:verify verdict=pass risk=low -->"),
+        _at(240, "<!-- agentintern:accept -->"),
+        _at(300, "<!-- agentintern:accept -->"),
+    )
+    assert metrics.review_wait_hours(t) == 3.0
+
+
+def test_weekly_reports_touches_and_review_wait(cfg):
+    t = _intervention_task(
+        _at(0, "<!-- agentintern:verify verdict=pass risk=low -->"),
+        _at(60, "<!-- agentintern:accept -->"),
+    )
+    m = metrics.compute([t], cfg, days=7, now=datetime.fromisoformat(t.comments[0].created_at) + timedelta(hours=2))
+    assert m.touches_avg == 1.0 and m.review_wait_h_median == 1.0
+    assert "Touches       avg 1.0 / task" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")

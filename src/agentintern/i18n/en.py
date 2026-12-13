@@ -145,7 +145,9 @@ MESSAGES = {
     "weekly.first_pass": "First pass    {value}",
     "weekly.blocked_rate": "Blocked rate  {value}",
     "weekly.lead_time": "Lead time     median {value} h",
-    "weekly.intervention": "Intervention  avg {value} min / task",
+    "weekly.touches": "Touches       avg {value} / task",
+    "weekly.review_wait": "Review wait   median {value} h",
+    "weekly.intervention": "Takeover time avg {value} min / task",
     "weekly.blocked_by": "Blocked by    {value}",
     "weekly.stuck": "Stuck         {value}",
     "weekly.footer": "> Usage is input, not output. This report counts only delivery and blockers;\n"

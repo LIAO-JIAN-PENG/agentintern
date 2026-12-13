@@ -25,7 +25,7 @@ by the weekly-report metrics.
 - [ ] `agentintern eval capture <issue>` / `eval run`: build a regression eval set from past tasks; required before
   changing skills or models
 - [x] Per-check remediation hints (replacing per-premise hints)
-- [ ] `review` computes intervention time automatically (pull → done)
+- [x] `review` computes intervention time automatically (pull → done); weekly adds touches and review wait
 
 ## v0.3 — enterprise platforms
 - ADO adapter (REST + service principal; work item = PBI; state fields mapped to the label state machine)
