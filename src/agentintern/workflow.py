@@ -10,12 +10,26 @@ LABEL_COLORS = {
     "human": "5319E7", "hold": "BFD4F2", "rejected": "B60205", "accepted": "0E8A16",
 }
 BLOCKED_CATEGORY_COLOR = "F9D0C4"
+STATE_PRECEDENCE = ("accepted", "hold", "blocked", "human", "in_progress", "review", "rework", "ready")
+STATE_LABEL_KEY = {"rework": "rejected"}
+FLOW_STATES = ("review", "blocked", "human", "in_progress", "rework", "ready", "hold", "untriaged",
+               "accepted", "closed", "missing")
 
 
 def label_colors(labels: dict) -> dict[str, str]:
     colors = {labels[key]: color for key, color in LABEL_COLORS.items()}
     colors.update({f"{labels['blocked_prefix']}{p.value}": BLOCKED_CATEGORY_COLOR for p in Premise})
     return colors
+
+
+def flow_state(labels: dict, task_labels: list[str], task_state: str) -> str:
+    present = set(task_labels)
+    if task_state == "closed":
+        return "accepted" if labels["accepted"] in present else "closed"
+    for state in STATE_PRECEDENCE:
+        if labels[STATE_LABEL_KEY.get(state, state)] in present:
+            return state
+    return "untriaged"
 
 
 def post_report(alm: ALM, labels: dict, task_id: str, data: dict, language: str = i18n.DEFAULT) -> str:
