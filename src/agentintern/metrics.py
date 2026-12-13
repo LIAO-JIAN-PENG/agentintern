@@ -120,7 +120,7 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
         blocks = [_category(b.group(1)) for b in blocks if b]
         if blocks:
             m.blocked += 1
-            cats.update(blocks)
+            cats.update(set(blocks))
         if L["accepted"] in t.labels:
             m.accepted += 1
             if reworks == 0 and not blocks:
