@@ -1,7 +1,9 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from agentintern import metrics, reports, task
+import pytest
+
+from agentintern import config, metrics, reports, task
 from agentintern.alm import Comment, GitHubALM, Task
 
 PLAN = """\
@@ -42,6 +44,33 @@ def test_pull_dispatch_done_roundtrip(cfg, alm):
     f = task.done(alm, cfg, t.id, check_push=False)
     assert f.exists() and not r.worktree.exists()
     assert "agent:review" in alm.get(t.id).labels
+
+
+def test_task_done_from_inside_the_worktree_uses_the_main_repo(cfg, alm):
+    t = alm.create("Inside worktree", "")
+    r = task.pull(alm, cfg, t.id, me="me")
+    inner = config.load(r.worktree)
+    assert inner.root == r.worktree
+
+    f = task.done(alm, inner, t.id, check_push=False)
+    assert f == cfg.root / f".agentintern/tasks/{t.id}/handoff.md" and f.exists()
+    assert not r.worktree.exists()
+
+
+def test_task_done_from_inside_the_worktree_rejects_unpushed_work(cfg, alm):
+    t = alm.create("Inside worktree", "")
+    r = task.pull(alm, cfg, t.id, me="me")
+    inner = config.load(r.worktree)
+
+    (r.worktree / "new.txt").write_text("x")
+    with pytest.raises(RuntimeError, match="uncommitted"):
+        task.done(alm, inner, t.id)
+
+    task.git(r.worktree, "add", "new.txt")
+    task.git(r.worktree, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "x")
+    with pytest.raises(RuntimeError, match="not pushed"):
+        task.done(alm, inner, t.id)
+    assert r.worktree.exists()
 
 
 def test_branch_name_carries_a_slug_of_the_title():
