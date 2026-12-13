@@ -100,6 +100,7 @@ claude --plugin-dir /path/to/agentintern/plugin
 | `agentintern task list [--remote\|--local] [--state open\|closed\|all] [--label <name>] [--json]` | tasks on the ALM and pulled locally, grouped by flow state, with worktree, branch and uncommitted changes |
 | `agentintern task show <issue>` | one task: flow state, labels, assignees, comment count, local folder, spec |
 | `agentintern task pull\|dispatch\|done <issue>` | human ⇄ agent handoff |
+| `agentintern task clean [--dry-run]` | delete local task folders (and worktrees) of closed tasks; skips open, missing or dirty ones |
 | `agentintern metrics` / `weekly` | metrics and weekly report |
 | `agentintern stuck [--comment]` | stuck-task detection |
 | `agentintern hook pre-tool-use\|stop` | Claude Code hooks (audit log, policy, required report) |

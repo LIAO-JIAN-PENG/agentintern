@@ -132,3 +132,55 @@ def test_cli_show_prints_one_task_with_its_local_state(cfg, alm, capsys):
 def test_cli_actions_other_than_list_need_a_task(cfg, capsys):
     assert main(["-C", str(cfg.root), "task", "show"]) == 1
     assert "needs a task" in capsys.readouterr().err
+
+
+def _pulled(alm, cfg, title, close=True):
+    t = alm.create(title, "")
+    r = task.pull(alm, cfg, t.id, me="jpeng")
+    if close:
+        alm.close(t.id)
+    return t, r
+
+
+def test_clean_removes_closed_task_folder_and_worktree(cfg, alm):
+    t, r = _pulled(alm, cfg, "Finished")
+
+    items = task.clean(alm, cfg)
+
+    assert [(i.id, i.action) for i in items] == [(t.id, "remove")]
+    assert not r.dir.exists()
+    assert str(r.worktree) not in task.git(cfg.root, "worktree", "list")
+
+
+def test_clean_keeps_open_missing_and_dirty_tasks(cfg, alm):
+    open_t, open_r = _pulled(alm, cfg, "Still open", close=False)
+    dirty_t, dirty_r = _pulled(alm, cfg, "Dirty")
+    dirty_id = dirty_t.id
+    (dirty_r.worktree / "wip.txt").write_text("x")
+    ghost = task.task_dir(cfg, "999")
+    ghost.mkdir(parents=True)
+
+    items = {i.id: i for i in task.clean(alm, cfg)}
+
+    assert items[open_t.id].reason == "open" and open_r.dir.exists()
+    assert items["999"].reason == "missing" and ghost.exists()
+    assert items[dirty_id].reason == "dirty" and dirty_r.dir.exists()
+
+
+def test_clean_dry_run_deletes_nothing(cfg, alm):
+    t, r = _pulled(alm, cfg, "Finished")
+
+    items = task.clean(alm, cfg, dry_run=True)
+
+    assert items[0].action == "remove" and r.dir.exists() and r.worktree.exists()
+
+
+def test_clean_cli_reports_each_outcome(cfg, alm, monkeypatch, capsys):
+    t, _ = _pulled(alm, cfg, "Finished")
+    monkeypatch.chdir(cfg.root)
+
+    assert main(["task", "clean", "--dry-run"]) == 0
+    assert f"#{t.id}" in capsys.readouterr().out
+    assert main(["task", "clean"]) == 0
+    assert main(["task", "clean"]) == 0
+    assert capsys.readouterr().out.strip().endswith(i18n.t("en", "task.clean.empty"))

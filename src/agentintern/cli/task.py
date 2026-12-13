@@ -89,12 +89,27 @@ def _show(a, cfg, alm) -> None:
     out("\n".join(lines))
 
 
+def _clean(a, cfg, alm) -> None:
+    say = partial(i18n.t, cfg.language)
+    items = task.clean(alm, cfg, dry_run=a.dry_run)
+    if not items:
+        out(say("task.clean.empty"))
+        return
+    for i in items:
+        if i.action == "skip":
+            out(say("task.clean.skipped", task=i.id, reason=say(f"task.clean.reason.{i.reason}")))
+        else:
+            out(say("task.clean.would_remove" if a.dry_run else "task.clean.removed", task=i.id, title=i.title))
+    if all(i.action == "skip" for i in items):
+        out(say("task.clean.nothing"))
+
+
 ACTIONS = {"list": _list, "show": _show, "pull": _pull, "dispatch": _dispatch, "done": _done,
-           "run-failed": _run_failed}
+           "run-failed": _run_failed, "clean": _clean}
 
 
 def cmd_task(a, cfg):
-    if a.action != "list" and not a.task:
+    if a.action not in ("list", "clean") and not a.task:
         raise ValueError(i18n.t(cfg.language, "task.needs_task", action=a.action))
     ACTIONS[a.action](a, cfg, get_alm(cfg))
     return 0
@@ -103,7 +118,7 @@ def cmd_task(a, cfg):
 def register(sub) -> None:
     s = sub.add_parser("task", help="human ⇄ agent handoff")
     s.add_argument("action", choices=list(ACTIONS))
-    s.add_argument("task", nargs="?", help="issue number (every action except list)")
+    s.add_argument("task", nargs="?", help="issue number (every action except list and clean)")
     s.add_argument("--base", default="main")
     s.add_argument("--stage", choices=STAGES)
     s.add_argument("--dry-run", action="store_true")

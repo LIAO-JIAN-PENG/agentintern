@@ -256,3 +256,31 @@ def board(alm: ALM, cfg: Config, state: str = "open", label: str | None = None,
                 continue
             rows[tid] = _row(cfg, tid, found, local_task(cfg, tid))
     return sorted(rows.values(), key=_numeric)
+
+
+@dataclass
+class CleanItem:
+    id: str
+    title: str
+    action: str
+    reason: str = ""
+
+
+def _clean_one(alm: ALM, cfg: Config, task_id: str, dry_run: bool) -> CleanItem:
+    remote = _fetch(alm, task_id)
+    if remote is None:
+        return CleanItem(task_id, "", "skip", "missing")
+    if remote.state != "closed":
+        return CleanItem(task_id, remote.title, "skip", "open")
+    local = local_task(cfg, task_id)
+    if local.dirty:
+        return CleanItem(task_id, remote.title, "skip", "dirty")
+    if not dry_run:
+        if local.worktree:
+            git(cfg.root, "worktree", "remove", str(local.worktree))
+        shutil.rmtree(local.dir)
+    return CleanItem(task_id, remote.title, "remove")
+
+
+def clean(alm: ALM, cfg: Config, dry_run: bool = False) -> list[CleanItem]:
+    return [_clean_one(alm, cfg, tid, dry_run) for tid in sorted(local_task_ids(cfg))]
