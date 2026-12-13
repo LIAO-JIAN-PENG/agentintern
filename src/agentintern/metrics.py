@@ -10,7 +10,7 @@ from functools import partial
 from . import i18n
 from .alm import Task
 from .config import Config
-from .markers import BLOCKED, REWORK, has_dispatch_signal
+from .markers import BLOCKED, HANDOFF, PULL, REWORK, has_dispatch_signal
 from .premises import Premise
 
 INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
@@ -54,8 +54,21 @@ def _is_agent_task(t: Task, L: dict) -> bool:
     return bool(agent_labels & set(t.labels)) or any(has_dispatch_signal(c.body) for c in t.comments)
 
 
+def _handoff_minutes(t: Task) -> int:
+    total = 0.0
+    pulled: datetime | None = None
+    for c in t.comments:
+        at = _dt(c.created_at)
+        if PULL.search(c.body):
+            pulled = at
+        elif HANDOFF.search(c.body) and pulled and at:
+            total += max((at - pulled).total_seconds(), 0) / 60
+            pulled = None
+    return round(total)
+
+
 def intervention_minutes(t: Task) -> int:
-    total = 0
+    total = _handoff_minutes(t)
     for c in t.comments:
         for m in INTERVENE_RE.finditer(c.body):
             n = int(m.group(1))

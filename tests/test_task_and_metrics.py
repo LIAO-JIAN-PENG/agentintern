@@ -134,3 +134,39 @@ def test_metrics_do_not_count_tasks_classify_rejected_as_dispatched(cfg):
 def test_metrics_count_one_rework_per_marker_whatever_the_labels(cfg):
     ts = [_t(1, ["agent:review", "agent:rework"], ["<!-- agentintern:rework -->"])]
     assert metrics.compute(ts, cfg, days=7).rework == 1
+
+
+def _at(minutes: int, body: str) -> Comment:
+    base = datetime(2026, 1, 1, tzinfo=UTC)
+    return Comment("u", body, (base + timedelta(minutes=minutes)).isoformat())
+
+
+def _intervention_task(*comments: Comment) -> Task:
+    t = _t(1, ["agent:review"])
+    t.comments = list(comments)
+    return t
+
+
+def test_intervention_minutes_from_pull_to_handoff():
+    t = _intervention_task(_at(0, "<!-- agentintern:pull -->"), _at(25, "<!-- agentintern:handoff -->"))
+    assert metrics.intervention_minutes(t) == 25
+
+
+def test_intervention_minutes_sum_pairs_and_skip_unfinished_pull():
+    t = _intervention_task(
+        _at(0, "<!-- agentintern:pull -->"),
+        _at(10, "<!-- agentintern:handoff -->"),
+        _at(60, "<!-- agentintern:pull -->"),
+        _at(80, "<!-- agentintern:handoff -->"),
+        _at(120, "<!-- agentintern:pull -->"),
+    )
+    assert metrics.intervention_minutes(t) == 30
+
+
+def test_intervention_minutes_add_manual_comments():
+    t = _intervention_task(
+        _at(0, "<!-- agentintern:pull -->"),
+        _at(10, "<!-- agentintern:handoff -->"),
+        _at(20, "/intervention 5m"),
+    )
+    assert metrics.intervention_minutes(t) == 15
