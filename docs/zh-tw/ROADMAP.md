@@ -24,6 +24,8 @@
 - [ ] `agentintern eval capture <issue>` / `eval run`：從過去任務建回歸評估集，skill 或模型變更前必跑
 - [x] per-check 的修補建議（取代 per-premise 提示）
 - [x] `review` 自動計算介入時間（pull → done）；週報新增介入次數與等待 review 時間
+- [ ] 每個任務的 model 使用量：驗證 / 阻塞報告記錄 `model`、`tokens`、`cost_usd`、`duration_s`（取自 agent 的
+  JSON 輸出或 OpenTelemetry）；週報新增「每個 accepted 任務的成本」與各 model 的一次通過率
 
 ## v0.3 — 企業平台
 - ADO adapter（REST + service principal；work item = PBI；狀態欄位對應 label 狀態機）
@@ -45,4 +47,4 @@
 - 多 repo workspace（repos.yaml、跨 repo spec）
 - 政策即程式碼（policy 檔案 review 後才能生效，含回歸測試）
 
-<!-- translated-from: ROADMAP.md sha256:a1a8bae89ffadc59 -->
+<!-- translated-from: ROADMAP.md sha256:62025e9dc1331b99 -->
