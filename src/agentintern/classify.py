@@ -97,6 +97,10 @@ def acceptance_criteria(body: str) -> list[str]:
     return _section(body, AC_HEADING)
 
 
+def scope_entries(body: str) -> list[str]:
+    return _section(body, SCOPE_HEADING)
+
+
 def judge_criterion(text: str, language: str = i18n.DEFAULT) -> Criterion:
     say = partial(i18n.t, language)
     low = text.lower()

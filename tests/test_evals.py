@@ -334,6 +334,14 @@ def test_no_scope_section_skips_check(cfg, repo, history):
     assert evals.run(cfg, files, _edit_agent({"anything.txt": "x"}))[0].passed
 
 
-def test_scope_paths_parsing():
-    assert evals.scope_paths("no scope") is None
-    assert evals.scope_paths("### Scope\n- `a.py` (new)\n- b/\n\n### Other\n- c") == ["a.py", "b/"]
+def test_scope_heading_level_two_is_checked(cfg, repo, history):
+    files = _case_with_spec(repo, history, "Do the thing\n\n## Scope\n- src/a.py\n")
+    bad = evals.run(cfg, files, _edit_agent({"src/b.py": "x"}))[0]
+    assert not bad.passed and "src/b.py" in bad.reason
+
+
+def test_scope_line_with_ideographic_comma_separated_paths(cfg, repo, history):
+    files = _case_with_spec(repo, history, "Do the thing\n\n### Scope\ndocs/a.md、tests/\n")
+    assert evals.run(cfg, files, _edit_agent({"tests/x.py": "x", "docs/a.md": "x"}))[0].passed
+    bad = evals.run(cfg, files, _edit_agent({"src/b.py": "x"}))[0]
+    assert not bad.passed and "src/b.py" in bad.reason

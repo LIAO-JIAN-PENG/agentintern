@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import i18n, reports
 from .alm import ALM, Task
-from .classify import acceptance_criteria
+from .classify import acceptance_criteria, path_tokens, scope_entries
 from .config import Config
 from .markers import ACCEPT, BLOCKED, PULL, REWORK, ROUTINE_CLASSIFY, VERIFY
 
@@ -122,8 +122,9 @@ class Result:
     diff: str = ""
 
 
-def _section(text: str, heading: str) -> str:
-    m = re.search(rf"(?ms)^## {heading}\n(.*?)(?=^## |\Z)", text)
+def _section(text: str, heading: str, until: str = "") -> str:
+    end = rf"^## {until}\n" if until else r"^## "
+    m = re.search(rf"(?ms)^## {heading}\n(.*?)(?={end}|\Z)", text)
     return m.group(1).strip() if m else ""
 
 
@@ -146,7 +147,7 @@ def parse_case(path: Path) -> EvalCase:
             if item.startswith(prefix):
                 expected.append(item.removeprefix(prefix).strip())
     task = meta.get("source", path.stem).lstrip("#")
-    return EvalCase(task, meta.get("outcome", ""), meta.get("base", ""), _section(m.group(2), "Spec"),
+    return EvalCase(task, meta.get("outcome", ""), meta.get("base", ""), _section(m.group(2), "Spec", until="Expected"),
                     expected, meta.get("expected_category", ""))
 
 
@@ -164,18 +165,6 @@ def select_cases(eval_dir: Path, tasks: list[str], limit: int | None) -> list[Pa
 
 def agent_prompt(case: EvalCase, language: str) -> str:
     return i18n.t(language, "eval.prompt", spec=case.spec)
-
-
-def scope_paths(spec: str) -> list[str] | None:
-    m = re.search(r"(?ms)^### Scope[ \t]*\n(.*?)(?=^#{1,3} |\Z)", spec)
-    if not m:
-        return None
-    paths = []
-    for line in m.group(1).splitlines():
-        item = line.strip().removeprefix("- ").strip().strip("`")
-        if line.strip().startswith("- ") and item:
-            paths.append(item.split()[0].strip("`"))
-    return paths
 
 
 def _in_scope(path: str, scope: list[str]) -> bool:
@@ -303,8 +292,8 @@ def run_case(root: Path, case: EvalCase, command: list[str], language: str, runn
         result = judge(case, workdir, language)
         result.log = log
         result.diff = shown(diff_path)
-        scope = scope_paths(case.spec)
-        extra = out_of_scope(changed, scope) if scope is not None else []
+        scope = path_tokens(scope_entries(case.spec))
+        extra = out_of_scope(changed, scope) if scope else []
         if extra:
             reason = say("eval.fail.scope", files=", ".join(extra))
             result.reason = f"{result.reason}; {reason}" if result.reason else reason
