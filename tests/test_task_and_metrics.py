@@ -201,3 +201,14 @@ def test_weekly_reports_touches_and_review_wait(cfg):
     m = metrics.compute([t], cfg, days=7, now=datetime.fromisoformat(t.comments[0].created_at) + timedelta(hours=2))
     assert m.touches_avg == 1.0 and m.review_wait_h_median == 1.0
     assert "Touches       avg 1.0 / task" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
+
+
+def test_parse_subtasks_stop_at_the_next_section():
+    plan = (
+        "# Plan\n\n## Subtasks\n\n### First\n#### Scope\n- a\n\n### Second\n#### Scope\n- b\n\n"
+        "## Later\nafter the merge, dispatch more\n"
+    )
+    got = task.parse_subtasks(plan)
+    assert [title for title, _ in got] == ["First", "Second"]
+    assert all("Later" not in body and "after the merge" not in body for _, body in got)
+    assert "## Scope" in got[0][1] and "####" not in got[0][1]

@@ -109,6 +109,7 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
 
 
 SUB_RE = re.compile(r"(?m)^###\s+(?!#)(.+)$")
+SECTION_END_RE = re.compile(r"(?m)^##{0,1}\s+(?!#)")
 
 
 def _promote_subtask_headings(body: str) -> str:
@@ -119,7 +120,9 @@ def parse_subtasks(plan: str) -> list[tuple[str, str]]:
     heads = list(SUB_RE.finditer(plan))
     out = []
     for i, m in enumerate(heads):
-        end = heads[i + 1].start() if i + 1 < len(heads) else len(plan)
+        next_sub = heads[i + 1].start() if i + 1 < len(heads) else len(plan)
+        section_end = SECTION_END_RE.search(plan, m.end(), next_sub)
+        end = section_end.start() if section_end else next_sub
         body = plan[m.end():end].strip()
         body = _promote_subtask_headings(body)
         out.append((m.group(1).strip(), body))
