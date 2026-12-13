@@ -249,12 +249,20 @@ def _number(data: dict, key: str, kind: type):
     return value if isinstance(value, kind) and not isinstance(value, bool) else None
 
 
-def parse_stats(output: str) -> dict:
+def _result_object(output: str) -> dict:
     try:
         data = json.loads(output)
     except ValueError:
         return {}
-    if not isinstance(data, dict):
+    if isinstance(data, list):
+        data = next((item for item in reversed(data)
+                     if isinstance(item, dict) and item.get("type") == "result"), {})
+    return data if isinstance(data, dict) else {}
+
+
+def parse_stats(output: str) -> dict:
+    data = _result_object(output)
+    if not data:
         return {}
     ms = _number(data, "duration_ms", (int, float))
     return {"duration_s": round(ms / 1000, 1) if ms is not None else None,
@@ -262,15 +270,33 @@ def parse_stats(output: str) -> dict:
             "cost_usd": _number(data, "total_cost_usd", (int, float))}
 
 
+def _costliest_model(model_usage: object) -> str | None:
+    if not isinstance(model_usage, dict) or not model_usage:
+        return None
+
+    def cost(name: str) -> float:
+        entry = model_usage[name]
+        value = entry.get("costUSD") if isinstance(entry, dict) else None
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0.0
+    return max(model_usage, key=cost)
+
+
+def _input_tokens(usage: dict) -> int | None:
+    parts = [_number(usage, key, int) for key in
+             ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")]
+    present = [part for part in parts if part is not None]
+    return sum(present) if present else None
+
+
 def parse_usage(output: str) -> dict:
     stats = parse_stats(output)
-    data = json.loads(output) if stats else {}
+    data = _result_object(output) if stats else {}
     usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
     model = data.get("model")
-    if not isinstance(model, str) and isinstance(data.get("modelUsage"), dict):
-        model = next(iter(data["modelUsage"]), None)
+    if not isinstance(model, str):
+        model = _costliest_model(data.get("modelUsage"))
     return {"model": model if isinstance(model, str) else None,
-            "input_tokens": _number(usage, "input_tokens", int),
+            "input_tokens": _input_tokens(usage),
             "output_tokens": _number(usage, "output_tokens", int),
             "cost_usd": stats.get("cost_usd"),
             "duration_s": stats.get("duration_s")}
