@@ -101,3 +101,21 @@ def test_evidence_survives_gh_failure(cfg):
 def test_without_evidence_output_is_unchanged(cfg):
     _ci_workflow(cfg)
     assert "latest ci run" not in _check(audit.run(cfg), "verify.ci").evidence
+
+
+def test_every_check_has_a_hint(cfg):
+    from agentintern import i18n
+    for lang in i18n.CATALOGS:
+        for cid, *_ in audit.CHECKS:
+            assert i18n.t(lang, f"check.{cid}.hint").strip()
+
+
+def test_gap_list_uses_per_check_hint(cfg):
+    md = audit.run(cfg).to_markdown()
+    row = next(line for line in md.splitlines() if "regression eval set" in line and "→" in line)
+    assert "evals/" in row
+
+
+def test_json_checks_have_hint(cfg, capsys):
+    data = audit.run(cfg).to_dict()
+    assert all(c["hint"] for c in data["checks"])

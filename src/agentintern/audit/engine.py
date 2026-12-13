@@ -17,7 +17,9 @@ def run(
     checks: list[Check] = []
     for cid, prem, stage, fn in CHECKS:
         status, ev = fn(root, cfg)
-        checks.append(Check(cid, prem, stage, i18n.t(cfg.language, f"check.{cid}.title"), status, ev))
+        title = i18n.t(cfg.language, f"check.{cid}.title")
+        hint = i18n.t(cfg.language, f"check.{cid}.hint")
+        checks.append(Check(cid, prem, stage, title, status, ev, hint))
 
     if evidence is not None:
         evidence_source.apply(checks, cfg, evidence)
