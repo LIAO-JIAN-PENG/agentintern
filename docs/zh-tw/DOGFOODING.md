@@ -10,7 +10,7 @@
 1. 所有新功能都從 issue 開始（`.github/ISSUE_TEMPLATE/agent-task.yml`，驗收條件必填）。
 2. 先 `agentintern classify`：例行 → 標 `agent-ready` 交給遠端 agent；複雜 → 本地 `task pull` 拆解。設定了
    `[dispatch] auto_risk`（例如 `["low"]`）時，由 `ops.yml` 代為派工：每兩小時以及每次有 issue 關閉時執行
-   `agentintern auto-dispatch`，重新分類還沒進流程的 open issue，把風險在允許範圍內的例行 issue 派給 agent，直到 WIP
+   `agentintern auto-dispatch`，重新分類還沒進流程的 open issue，把 owner、member 或 collaborator 開的、風險在允許範圍內的例行 issue 派給 agent，直到 WIP
    達到 `wip_limit`。review 與 merge 仍由人決定。
 3. agent 不准只說做不到：沒有報告，Stop hook 擋、CI report gate 擋。
 4. 每個阻塞報告的分類，都要在一週內變成一張基建 issue（或說明為什麼不修）。
@@ -53,4 +53,4 @@
 - **本地接手比例**：多少任務最後要人 pull？拆解後子任務的例行比例是多少？
 - **agent 改到「不要碰」清單的次數**：應該是 0；不是 0 代表 policy 或 CLAUDE.md 有洞。
 
-<!-- translated-from: DOGFOODING.md sha256:b60758cd50f21ffa -->
+<!-- translated-from: DOGFOODING.md sha256:d3b0bd9bf96d0979 -->

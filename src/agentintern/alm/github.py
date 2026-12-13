@@ -9,6 +9,8 @@ from .base import Comment, Task, norm_id
 
 Runner = Callable[[list[str], str | None], str]
 
+MEMBER_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
+
 FIELDS = "number,title,body,labels,state,assignees,createdAt,updatedAt,closedAt,url,milestone"
 
 
@@ -58,6 +60,11 @@ class GitHubALM:
     def get(self, task_id: str) -> Task:
         out = self.run(["issue", "view", norm_id(task_id), *self._r(), "--json", FIELDS + ",comments"], None)
         return _task(json.loads(out))
+
+    def opened_by_member(self, task_id: str) -> bool:
+        repo = self.repo or "{owner}/{repo}"
+        out = self.run(["api", f"repos/{repo}/issues/{norm_id(task_id)}", "-q", ".author_association"], None)
+        return out.strip() in MEMBER_ASSOCIATIONS
 
     def list(self, label: str | None = None, state: str = "all", limit: int = 300) -> list[Task]:
         args = ["issue", "list", *self._r(), "--state", state, "--limit", str(limit), "--json", FIELDS + ",comments"]
