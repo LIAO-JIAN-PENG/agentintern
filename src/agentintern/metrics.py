@@ -10,7 +10,7 @@ from functools import partial
 from . import i18n
 from .alm import Task
 from .config import Config
-from .markers import BLOCKED, HANDOFF, PULL, REWORK, has_dispatch_signal
+from .markers import ACCEPT, BLOCKED, HANDOFF, PULL, REWORK, VERIFY, has_dispatch_signal
 from .premises import Premise
 
 INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
@@ -43,6 +43,8 @@ class Metrics:
     blocked_rate: float | None = None
     lead_time_h_median: float | None = None
     intervention_min_avg: float | None = None
+    touches_avg: float | None = None
+    review_wait_h_median: float | None = None
     blocked_by_category: dict[str, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
@@ -67,6 +69,23 @@ def _handoff_minutes(t: Task) -> int:
     return round(total)
 
 
+def touch_count(t: Task) -> int:
+    return sum(bool(ACCEPT.search(c.body) or REWORK.search(c.body) or PULL.search(c.body)) for c in t.comments)
+
+
+def review_wait_hours(t: Task) -> float:
+    total = 0.0
+    reported: datetime | None = None
+    for c in t.comments:
+        at = _dt(c.created_at)
+        if VERIFY.search(c.body):
+            reported = at
+        elif (ACCEPT.search(c.body) or REWORK.search(c.body)) and reported and at:
+            total += max((at - reported).total_seconds(), 0) / 3600
+            reported = None
+    return total
+
+
 def intervention_minutes(t: Task) -> int:
     total = _handoff_minutes(t)
     for c in t.comments:
@@ -85,6 +104,8 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
     first_pass = 0
     leads: list[float] = []
     interventions: list[int] = []
+    touches: list[int] = []
+    waits: list[float] = []
 
     for t in tasks:
         if not _is_agent_task(t, L):
@@ -114,6 +135,10 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
         iv = intervention_minutes(t)
         if iv:
             interventions.append(iv)
+        touches.append(touch_count(t))
+        wait = review_wait_hours(t)
+        if wait:
+            waits.append(wait)
 
     m.blocked_by_category = {p.value: cats.get(p.value, 0) for p in Premise if cats.get(p.value)}
     if m.accepted:
@@ -124,6 +149,10 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
         m.lead_time_h_median = round(statistics.median(leads), 1)
     if interventions:
         m.intervention_min_avg = round(sum(interventions) / len(interventions), 1)
+    if touches:
+        m.touches_avg = round(sum(touches) / len(touches), 1)
+    if waits:
+        m.review_wait_h_median = round(statistics.median(waits), 1)
     return m
 
 
@@ -138,6 +167,8 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
     cats = " | ".join(f"{k} {v}" for k, v in m.blocked_by_category.items()) or "—"
     lead = m.lead_time_h_median if m.lead_time_h_median is not None else "—"
     intervention = m.intervention_min_avg if m.intervention_min_avg is not None else "—"
+    touches = m.touches_avg if m.touches_avg is not None else "—"
+    review_wait = m.review_wait_h_median if m.review_wait_h_median is not None else "—"
     body = [
         say("weekly.stage", stage=stage, target=target, missing=", ".join(weakest) or "—"),
         "",
@@ -146,6 +177,8 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
         say("weekly.first_pass", value=_pct(m.first_pass_rate)),
         say("weekly.blocked_rate", value=_pct(m.blocked_rate)),
         say("weekly.lead_time", value=lead),
+        say("weekly.touches", value=touches),
+        say("weekly.review_wait", value=review_wait),
         say("weekly.intervention", value=intervention),
         say("weekly.blocked_by", value=cats),
         say("weekly.stuck", value=", ".join("#" + s for s in m.stuck) or "—"),
