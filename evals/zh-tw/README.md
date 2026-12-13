@@ -1,6 +1,6 @@
 # 回歸評估集
 
-[English](README.md) | **繁體中文**
+[English](../README.md) | **繁體中文**
 
 每一張「被接受」或「被退回」的 agent 任務，都可以變成一個評估案例：
 同一份 spec 交給新版本的 skill / prompt / 模型，看結果有沒有退步。
@@ -24,4 +24,4 @@ expected_category: verification   # blocked 案例才需要
 累積到 10 個以上，`agentintern audit` 的 S5 條件 `scale.evals` 才會通過。
 執行器（`agentintern eval run`）在 roadmap v0.2。
 
-<!-- translated-from: README.md sha256:eaedf14137a114a9 -->
+<!-- translated-from: README.md sha256:995fd23ff26a322c -->

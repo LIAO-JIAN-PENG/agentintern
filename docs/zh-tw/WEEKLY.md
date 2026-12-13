@@ -1,8 +1,8 @@
 # 週報筆記
 
-[English](WEEKLY.md) | **繁體中文**
+[English](../WEEKLY.md) | **繁體中文**
 
-每份 `agentintern weekly` 週報的重點，手動整理，作為 intern model 是否有效的證據（[DOGFOODING.zh-TW.md](DOGFOODING.zh-TW.md)
+每份 `agentintern weekly` 週報的重點，手動整理，作為 intern model 是否有效的證據（[DOGFOODING.md](DOGFOODING.md)
 規則 5）。最新的一週放最上面。每個漏洞在一週內變成基建 issue，或寫明為什麼不修（規則 4）。
 
 ## 2026-W50：第一次端到端的遠端執行
@@ -52,4 +52,4 @@ Intervention  avg — min / task
 - 改寫 #16 的驗收標準，重新 classify。
 - 觀察 Pro 訂閱能不能撐一天跑超過一次 agent。
 
-<!-- translated-from: WEEKLY.md sha256:0671233e9f3c437b -->
+<!-- translated-from: WEEKLY.md sha256:7ed2150de7ec8824 -->

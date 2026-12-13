@@ -1,6 +1,6 @@
 # Roadmap
 
-[English](ROADMAP.md) | **繁體中文**
+[English](../ROADMAP.md) | **繁體中文**
 
 目標：成為「把 agent 導入商業開發」的參考工具 —— 不是另一個 agent，而是讓任何 agent 值得信任的環境層。
 每個版本都用前一版本開發（dogfooding），並以週報指標判斷是否達成。
@@ -44,4 +44,4 @@
 - 多 repo workspace（repos.yaml、跨 repo spec）
 - 政策即程式碼（policy 檔案 review 後才能生效，含回歸測試）
 
-<!-- translated-from: ROADMAP.md sha256:5079aab81c953cd2 -->
+<!-- translated-from: ROADMAP.md sha256:d30822786561c513 -->

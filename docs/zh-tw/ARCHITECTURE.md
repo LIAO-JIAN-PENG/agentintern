@@ -1,6 +1,6 @@
 # 架構
 
-[English](ARCHITECTURE.md) | **繁體中文**
+[English](../ARCHITECTURE.md) | **繁體中文**
 
 ## 設計原則
 
@@ -75,7 +75,7 @@ src/agentintern/
 | label 轉移或 marker | `workflow.py` / `markers.py` | `tests/test_workflow.py`、`tests/test_layering.py` |
 
 `tests/test_layering.py` 強制：只有 `cli/` 會 import `cli`；ALM 實作只能透過 `alm` package 取得；
-只有 `markers.py` 含有 marker 字面值。詳見 [ADR-0006](adr/0006-module-layout-and-extension-points.md)。輸出語言見 [ADR-0007](adr/0007-output-language.md)。
+只有 `markers.py` 含有 marker 字面值。詳見 [ADR-0006](../adr/0006-module-layout-and-extension-points.md)。輸出語言見 [ADR-0007](../adr/0007-output-language.md)。
 
 GitHub adapter 不保存 token：本機用 `gh auth login`，Actions 用 `GITHUB_TOKEN` 或 GitHub App token。
 agent 請用專用身分（GitHub App 或 machine user），不要用個人帳號。
@@ -89,4 +89,4 @@ agent 請用專用身分（GitHub App 或 machine user），不要用個人帳�
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:8e43212c959c5c1e -->
+<!-- translated-from: ARCHITECTURE.md sha256:62524268e87a648f -->

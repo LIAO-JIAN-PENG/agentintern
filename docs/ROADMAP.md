@@ -1,6 +1,6 @@
 # Roadmap
 
-**English** | [繁體中文](ROADMAP.zh-TW.md)
+**English** | [繁體中文](zh-tw/ROADMAP.md)
 
 Goal: become the reference toolkit for bringing agents into commercial development — not another agent, but the
 environment layer that makes any agent trustworthy. Each version is built with the previous one (dogfooding) and judged

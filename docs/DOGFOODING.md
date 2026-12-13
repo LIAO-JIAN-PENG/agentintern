@@ -1,6 +1,6 @@
 # Dogfooding: building agentintern with agentintern
 
-**English** | [繁體中文](DOGFOODING.zh-TW.md)
+**English** | [繁體中文](zh-tw/DOGFOODING.md)
 
 The goal is not a demo but **proof that the intern model works**: every new feature in this repo goes through the process it
 defines, and reports results with its own metrics. If agentintern cannot make its own development faster and more

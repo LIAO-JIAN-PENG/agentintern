@@ -1,6 +1,6 @@
 # Dogfooding：用 agentintern 開發 agentintern
 
-[English](DOGFOODING.md) | **繁體中文**
+[English](../DOGFOODING.md) | **繁體中文**
 
 目標不是「示範」，而是**證明實習生模型可行**：這個 repo 的每一個新功能，都要走自己定義的流程，
 並且用自己的指標回報結果。如果 agentintern 不能讓自己的開發變快、變可信，它就不該被推給別人。
@@ -28,7 +28,7 @@
    `agentintern task pull` + `dispatch` 拆成子任務。
 5. **Branch 命名：** `agent/<issue>-<slug>`，例如 `agent/12-audit-evidence`；slug 取 issue 標題的 2–5 個小寫英文字。
    `agentintern task pull` 會建立它，若該 issue 已有 branch 則沿用。
-6. **決策。** 設計決策寫在 PR 的 `## Decision` 段落；只有符合 [docs/adr/README.md](adr/README.md) 的門檻才寫 ADR。
+6. **決策。** 設計決策寫在 PR 的 `## Decision` 段落；只有符合 [docs/adr/README.md](../adr/README.md) 的門檻才寫 ADR。
 7. **紅燈不是常態。** `main` 上失敗的 workflow 一天內修好或停用，不放著繼續跑。
 
 ## 起步清單（把這個 repo 從 S3 推到 S4）
@@ -48,4 +48,4 @@
 - **本地接手比例**：多少任務最後要人 pull？拆解後子任務的例行比例是多少？
 - **agent 改到「不要碰」清單的次數**：應該是 0；不是 0 代表 policy 或 CLAUDE.md 有洞。
 
-<!-- translated-from: DOGFOODING.md sha256:aaf3a421a2f7e751 -->
+<!-- translated-from: DOGFOODING.md sha256:fc41fbcaf11bf50f -->

@@ -1,6 +1,6 @@
 # Weekly notes
 
-**English** | [繁體中文](WEEKLY.zh-TW.md)
+**English** | [繁體中文](zh-tw/WEEKLY.md)
 
 Key points of each `agentintern weekly` report, kept by hand as evidence of whether the intern model works
 ([DOGFOODING.md](DOGFOODING.md), rule 5). Newest week first. Every hole becomes an infrastructure issue within a week,
