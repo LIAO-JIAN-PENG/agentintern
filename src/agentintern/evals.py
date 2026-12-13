@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import json
+import re
+import shlex
+import shutil
 import subprocess
+import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import i18n
+from . import i18n, reports
 from .alm import ALM, Task
 from .classify import acceptance_criteria
 from .config import Config
@@ -77,3 +83,143 @@ def capture(alm: ALM, cfg: Config, task_id: str, force: bool = False) -> tuple[P
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render(case, cfg.language), encoding="utf-8")
     return path, case
+
+
+AgentRunner = Callable[[list[str], Path], None]
+FRONT_MATTER = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.DOTALL)
+PLACEHOLDER = "\0"
+
+
+@dataclass
+class EvalCase:
+    task: str
+    outcome: str
+    base: str
+    spec: str
+    expected: list[str]
+    expected_category: str = ""
+
+
+@dataclass
+class Result:
+    task: str
+    outcome: str
+    passed: bool
+    reason: str = ""
+
+
+def _section(text: str, heading: str) -> str:
+    m = re.search(rf"(?ms)^## {heading}\n(.*?)(?=^## |\Z)", text)
+    return m.group(1).strip() if m else ""
+
+
+def _criterion_prefixes() -> list[str]:
+    return [i18n.t(code, "eval.expected.criterion", text=PLACEHOLDER).split(PLACEHOLDER)[0] for code in i18n.LANGUAGES]
+
+
+def parse_case(path: Path) -> EvalCase:
+    m = FRONT_MATTER.match(path.read_text(encoding="utf-8"))
+    if not m:
+        raise ValueError(f"{path}: missing front matter")
+    meta = {}
+    for line in m.group(1).splitlines():
+        key, _, value = line.partition(":")
+        meta[key.strip()] = re.split(r"\s#", value)[0].strip().strip('"')
+    expected = []
+    for line in _section(m.group(2), "Expected").splitlines():
+        item = line.removeprefix("- ").strip()
+        for prefix in _criterion_prefixes():
+            if item.startswith(prefix):
+                expected.append(item.removeprefix(prefix).strip())
+    task = meta.get("source", path.stem).lstrip("#")
+    return EvalCase(task, meta.get("outcome", ""), meta.get("base", ""), _section(m.group(2), "Spec"),
+                    expected, meta.get("expected_category", ""))
+
+
+def select_cases(eval_dir: Path, tasks: list[str], limit: int | None) -> list[Path]:
+    files = sorted(eval_dir.glob("*.md"), key=lambda p: (len(p.stem), p.stem))
+    files = [f for f in files if f.stem != "README"]
+    if tasks:
+        by_stem = {f.stem: f for f in files}
+        missing = [t for t in tasks if t not in by_stem]
+        if missing:
+            raise FileNotFoundError(f"no eval case for: {', '.join(missing)}")
+        return [by_stem[t] for t in tasks]
+    return files[:limit] if limit is not None else files
+
+
+def agent_prompt(case: EvalCase, language: str) -> str:
+    return i18n.t(language, "eval.prompt", spec=case.spec)
+
+
+def _normalize(text: str) -> str:
+    return " ".join(text.split()).lower()
+
+
+def _covers(expected: str, criteria: list[dict]) -> bool:
+    want = _normalize(expected)
+    return any(c["status"] == "pass" and want in _normalize(c["text"]) for c in criteria)
+
+
+def _load_report(root: Path, name: str, kind: str, say) -> dict:
+    path = root / ".agentintern" / "out" / name
+    if not path.exists():
+        raise ValueError(say("eval.fail.no_report", name=name))
+    try:
+        data = reports.load(path)
+    except reports.ReportError as e:
+        raise ValueError(say("eval.fail.bad_report", name=name, problems=e)) from e
+    if data["kind"] != kind:
+        raise ValueError(say("eval.fail.bad_report", name=name, problems=f"kind is {data['kind']}"))
+    return data
+
+
+def judge(case: EvalCase, workdir: Path, language: str) -> Result:
+    say = lambda key, **p: i18n.t(language, key, **p)  # noqa: E731
+    try:
+        if case.outcome == "blocked":
+            data = _load_report(workdir, "blocked.json", "blocked", say)
+            if data["category"] != case.expected_category:
+                raise ValueError(say("eval.fail.category", actual=data["category"], expected=case.expected_category))
+        else:
+            data = _load_report(workdir, "verify.json", "verify", say)
+            missing = [e for e in case.expected if not _covers(e, data["criteria"])]
+            if missing:
+                raise ValueError(say("eval.fail.criteria", missing="; ".join(missing)))
+    except ValueError as e:
+        return Result(case.task, case.outcome, False, str(e))
+    return Result(case.task, case.outcome, True)
+
+
+def default_runner(command: list[str], cwd: Path) -> None:
+    subprocess.run(command, cwd=cwd, check=False, capture_output=True, text=True)
+
+
+def run_case(root: Path, case: EvalCase, command: list[str], language: str, runner: AgentRunner) -> Result:
+    say = lambda key, **p: i18n.t(language, key, **p)  # noqa: E731
+    parent = Path(tempfile.mkdtemp(prefix="agentintern-eval-"))
+    workdir = parent / "wt"
+    added = subprocess.run(["git", "-C", str(root), "worktree", "add", "--detach", str(workdir), case.base],
+                           check=False, capture_output=True, text=True)
+    try:
+        if added.returncode != 0:
+            return Result(case.task, case.outcome, False, say("eval.fail.worktree", base=case.base, error=added.stderr.strip()))
+        try:
+            runner([*command, agent_prompt(case, language)], workdir)
+        except OSError as e:
+            return Result(case.task, case.outcome, False, say("eval.fail.agent", error=e))
+        return judge(case, workdir, language)
+    finally:
+        subprocess.run(["git", "-C", str(root), "worktree", "remove", "--force", str(workdir)],
+                       check=False, capture_output=True, text=True)
+        shutil.rmtree(parent, ignore_errors=True)
+
+
+def run(cfg: Config, files: list[Path], runner: AgentRunner | None = None) -> list[Result]:
+    runner = runner or default_runner
+    command = shlex.split(cfg["eval"]["agent_command"])
+    results = [run_case(cfg.root, parse_case(f), command, cfg.language, runner) for f in files]
+    out = cfg.path("reports_dir") / reports.EVAL_RUN_FILE
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps([vars(r) for r in results], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return results

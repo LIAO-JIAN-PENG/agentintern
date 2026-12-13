@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 
@@ -87,3 +88,96 @@ def test_zh_tw_expected_text(cfg, alm, repo, history):
     t = _task(alm, ROUTINE, markers.marker("accept"))
     main(["-C", str(repo), "--language", "zh-TW", "eval", "capture", t.id])
     assert "驗證報告有一條對應的 criterion" in _case(repo, t)
+
+
+def _write_case(repo, task, outcome, base, expected=(), category=""):
+    front = f'source: "#{task}"\noutcome: {outcome}\nbase: {base}\n' + (f"expected_category: {category}\n" if category else "")
+    lines = [f"- the verify report has a criterion matching: {e}" for e in expected]
+    (repo / "evals").mkdir(exist_ok=True)
+    (repo / "evals" / f"{task}.md").write_text(f"---\n{front}---\n## Spec\nDo the thing\n\n## Expected\n" + "\n".join(lines) + "\n")
+
+
+def _verify(*crits):
+    return {"kind": "verify", "task": "1", "risk": "low", "change": {"files": 1},
+            "criteria": [{"text": t, "status": s, "evidence": "e", "note": "n"} for t, s in crits]}
+
+
+def _fake_agent(report_name, data, calls):
+    def runner(command, cwd):
+        calls.append((command, cwd))
+        out = cwd / ".agentintern" / "out"
+        out.mkdir(parents=True)
+        if data is not None:
+            (out / report_name).write_text(json.dumps(data))
+    return runner
+
+
+def test_run_requires_selection(cfg, repo, capsys):
+    assert main(["-C", str(repo), "eval", "run"]) == 1
+    assert "--case" in capsys.readouterr().err
+
+
+def test_run_passing_case_and_cleans_worktree(cfg, repo, history):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    calls = []
+    results = evals.run(cfg, evals.select_cases(repo / "evals", ["7"], None),
+                        _fake_agent("verify.json", _verify(("Prints a stage field", "pass")), calls))
+    assert [(r.task, r.passed) for r in results] == [("7", True)]
+    command, cwd = calls[0]
+    assert command[:2] == ["claude", "-p"] and "Do the thing" in command[-1]
+    assert "verify.json" in command[-1] and "blocked.json" in command[-1]
+    assert not cwd.exists()
+    listing = subprocess.run(["git", "-C", str(repo), "worktree", "list"], check=False, capture_output=True, text=True).stdout
+    assert len(listing.strip().splitlines()) == 1
+    saved = json.loads((repo / ".agentintern/out/eval-run.json").read_text())
+    assert saved[0]["task"] == "7" and saved[0]["passed"] is True
+
+
+def test_run_fails_on_unmet_criterion_and_missing_report(cfg, repo, history):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    _write_case(repo, "8", "accepted", history, ["exits 0"])
+    files = evals.select_cases(repo / "evals", ["7", "8"], None)
+    bad = evals.run(cfg, files[:1], _fake_agent("verify.json", _verify(("prints a stage field", "fail")), []))
+    assert not bad[0].passed and "prints a stage field" in bad[0].reason
+    none = evals.run(cfg, files[1:], _fake_agent("verify.json", None, []))
+    assert not none[0].passed and "verify.json" in none[0].reason
+
+
+def test_short_or_empty_criterion_text_does_not_cover(cfg, repo, history):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    files = evals.select_cases(repo / "evals", ["7"], None)
+    for text in ("", "stage", "prints"):
+        result = evals.run(cfg, files, _fake_agent("verify.json", _verify((text, "pass")), []))
+        assert not result[0].passed
+
+
+def test_default_agent_command_accepts_edits(cfg):
+    assert cfg["eval"]["agent_command"] == "claude -p --permission-mode acceptEdits"
+
+
+def test_run_blocked_category(cfg, repo, history):
+    _write_case(repo, "9", "blocked", history, category="verification")
+    blocked = {"kind": "blocked", "task": "9", "category": "verification", "stuck_at": "x",
+               "tried": [{"step": "a", "result": "b"}], "needs": "n", "next_step": "s"}
+    files = evals.select_cases(repo / "evals", ["9"], None)
+    assert evals.run(cfg, files, _fake_agent("blocked.json", blocked, []))[0].passed
+    blocked["category"] = "knowledge"
+    assert not evals.run(cfg, files, _fake_agent("blocked.json", blocked, []))[0].passed
+
+
+def test_run_cli_exit_code_and_output(cfg, repo, history, capsys, monkeypatch):
+    _write_case(repo, "7", "accepted", history, ["x"])
+    calls = []
+    monkeypatch.setattr(evals, "default_runner", _fake_agent("verify.json", None, calls))
+    assert main(["-C", str(repo), "eval", "run", "--all"]) == 1
+    assert len(calls) == 1
+    line = capsys.readouterr().out.strip()
+    assert line.startswith("#7") and "accepted" in line and "fail" in line
+
+
+def test_run_limit_and_missing_case(cfg, repo, history):
+    for n in ("1", "2", "3"):
+        _write_case(repo, n, "accepted", history, ["x"])
+    assert len(evals.select_cases(repo / "evals", [], 2)) == 2
+    with pytest.raises(FileNotFoundError):
+        evals.select_cases(repo / "evals", ["99"], None)
