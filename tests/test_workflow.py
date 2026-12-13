@@ -98,3 +98,10 @@ def test_fail_environment_keeps_labels_after_a_report(alm, cfg):
     before = (set(alm.get(tid).labels), len(alm.get(tid).comments))
     assert not workflow.fail_environment(alm, L, tid, "https://example.test/run/1")
     assert (set(alm.get(tid).labels), len(alm.get(tid).comments)) == before
+
+
+def test_accept_clears_blocked_labels(alm, cfg):
+    L = cfg.labels
+    tid = _task(alm, [L["blocked"], f"{L['blocked_prefix']}environment"])
+    workflow.accept(alm, L, tid, "me")
+    assert set(alm.get(tid).labels) == {L["accepted"]}
