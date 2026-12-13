@@ -9,7 +9,7 @@ from functools import partial
 from pathlib import Path
 
 from . import i18n, workflow
-from .alm import ALM, norm_id
+from .alm import ALM, Task, norm_id
 from .classify import classify
 from .config import Config
 from .markers import AGENT_REPORT, marker
@@ -189,3 +189,70 @@ def done(alm: ALM, cfg: Config, task_id: str, check_push: bool = True, keep_work
     if wt.exists() and not keep_worktree:
         git(cfg.root, "worktree", "remove", str(wt))
     return d / "handoff.md"
+
+
+@dataclass
+class LocalTask:
+    dir: Path
+    worktree: Path | None = None
+    branch: str = ""
+    dirty: bool = False
+    handed_off: bool = False
+
+
+@dataclass
+class BoardRow:
+    id: str
+    title: str
+    state: str
+    remote: Task | None = None
+    local: LocalTask | None = None
+
+
+def local_task(cfg: Config, task_id: str) -> LocalTask | None:
+    d = task_dir(cfg, task_id)
+    if not d.is_dir():
+        return None
+    wt = d / "worktree"
+    if not wt.exists():
+        return LocalTask(dir=d, handed_off=(d / "handoff.md").exists())
+    return LocalTask(dir=d, worktree=wt, branch=git(wt, "branch", "--show-current", check=False),
+                     dirty=bool(git(wt, "status", "--porcelain", check=False)),
+                     handed_off=(d / "handoff.md").exists())
+
+
+def local_task_ids(cfg: Config) -> list[str]:
+    root = cfg.path("tasks_dir")
+    return [p.name for p in root.iterdir() if p.is_dir()] if root.is_dir() else []
+
+
+def _fetch(alm: ALM, task_id: str) -> Task | None:
+    try:
+        return alm.get(task_id)
+    except (KeyError, RuntimeError):
+        return None
+
+
+def _row(cfg: Config, task_id: str, remote: Task | None, local: LocalTask | None) -> BoardRow:
+    if remote is None:
+        return BoardRow(task_id, "", "missing", None, local)
+    return BoardRow(remote.id, remote.title, workflow.flow_state(cfg.labels, remote.labels, remote.state), remote, local)
+
+
+def _numeric(row: BoardRow) -> tuple[int, str]:
+    return (int(row.id), "") if row.id.isdigit() else (0, row.id)
+
+
+def board(alm: ALM, cfg: Config, state: str = "open", label: str | None = None,
+          remote: bool = True, local: bool = True) -> list[BoardRow]:
+    remotes = {t.id: t for t in alm.list(label=label, state=state)} if remote else {}
+    rows = {tid: _row(cfg, tid, t, local_task(cfg, tid) if local else None) for tid, t in remotes.items()}
+    if local:
+        for tid in local_task_ids(cfg):
+            if tid in rows:
+                continue
+            found = _fetch(alm, tid)
+            if label and (found is None or label not in found.labels):
+                continue
+            rows[tid] = _row(cfg, tid, found, local_task(cfg, tid))
+    return sorted(rows.values(), key=_numeric)
