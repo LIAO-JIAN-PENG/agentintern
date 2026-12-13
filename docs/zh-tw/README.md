@@ -158,10 +158,11 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 - [架構](ARCHITECTURE.md)
 - [Roadmap](ROADMAP.md)
+- [詞彙表](GLOSSARY.md)
 - [ADR](../adr/)（僅英文）
 
 每份文件都有英文版（主版本）與繁體中文版（放在 `docs/zh-tw/`），ADR 例外，只有英文版。翻譯落後於英文版時 CI 會失敗。
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:93aa51dfd638ef64 -->
+<!-- translated-from: README.md sha256:6e8ea033c27d15bd -->
