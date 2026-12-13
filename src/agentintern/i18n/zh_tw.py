@@ -170,4 +170,12 @@ MESSAGES = {
     "task.dispatched": "🟢 已派給 agent",
     "task.left_for_human": "🟠 留給人處理",
     "task.handoff": "## 🤝 交接摘要 | #{task}\n\n**Branch** `{branch}`\n\n**Commits**\n```\n{log}\n```\n\n**計畫**\n\n{plan}",
+
+    "eval.not_finished": "任務 #{task} 尚未結束（沒有 accept marker，也沒有 blocked report），不寫入案例",
+    "eval.no_dispatch": "任務 #{task} 沒有派工訊號（routine 分類或 pull），無法決定 base",
+    "eval.no_base": "origin/main 上在 {time} 之前沒有 commit，無法決定 base",
+    "eval.exists": "{path} 已存在（要覆寫請加 --force）",
+    "eval.captured": "已收錄 #{task} → {path}（outcome: {outcome}，base: {base}）",
+    "eval.expected.criterion": "驗證報告有一條對應的 criterion：{text}",
+    "eval.expected.category": "阻塞報告的分類是「{category}」",
 }

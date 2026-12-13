@@ -5,9 +5,10 @@ from pathlib import Path
 
 from .. import __version__, config
 from . import admin, audit, classify, init, metrics, report, review, task
+from . import eval as eval_cmd
 from .output import err
 
-COMMANDS = (init, audit, classify, report, review, task, metrics, admin)
+COMMANDS = (init, audit, classify, report, review, task, metrics, admin, eval_cmd)
 
 
 def build_parser() -> argparse.ArgumentParser:
