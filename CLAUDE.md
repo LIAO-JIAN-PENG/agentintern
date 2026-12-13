@@ -62,9 +62,9 @@ agentintern audit --min-stage S2   # dogfood gate: this repo must not regress
   messages in zh-TW, keeping technical terms in English. Code (identifiers, file and branch names, comments, the `en`
   catalog) and the product (`plugin/`, scaffold templates, issue and PR templates, this file) are English.
 - **Docs and usage guides are bilingual**: English is the source of truth; `README.md`, `docs/*.md` and
-  `evals/README.md` each ship a Traditional Chinese translation at `zh-tw/<name>.md` beside it, linked both ways at the
-  top; links inside a translation point to translations. Change both in the same commit, then run
-  `scripts/docs_sync.py <dir>/<name>.md` to stamp the translation; `tests/test_docs_sync.py` fails on a missing or
+  `evals/README.md` each ship a Traditional Chinese translation under `docs/zh-tw/` (`docs/X.md` → `docs/zh-tw/X.md`,
+  `evals/README.md` → `docs/zh-tw/evals/README.md`), linked both ways at the top; links inside a translation point to translations. Change both in the same commit, then run
+  `scripts/docs_sync.py <english file>` to stamp the translation; `tests/test_docs_sync.py` fails on a missing or
   outdated one. Never stamp without updating the translation.
 - **Code is docs**: no comments unless truly necessary. Express intent through names, types, small
   functions and tests. A comment is allowed only for a *why* the code cannot say (a non-obvious

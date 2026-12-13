@@ -1,6 +1,6 @@
 # agentintern
 
-[English](../README.md) | **繁體中文**
+[English](../../README.md) | **繁體中文**
 
 > 像帶實習生一樣導入 coding agent：**可預期的任務、經過審查的成果、靠表現贏得的自主權。**
 > 不是讓 agent 寫更多 code，而是把團隊的判斷力放進環境，讓你**有理由**相信 agent 會做對的事，
@@ -122,16 +122,16 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 ## Dogfooding
 
 這個 repo 用 agentintern 管理自己：`agentintern audit` 目前判定 **S3**，最弱前提是「權限」
-（還沒有 agent 專用身分）。CI 會擋下任何讓階段掉到 S2 以下的 PR。詳見 [docs/zh-tw/DOGFOODING.md](../docs/zh-tw/DOGFOODING.md)。
+（還沒有 agent 專用身分）。CI 會擋下任何讓階段掉到 S2 以下的 PR。詳見 [DOGFOODING.md](DOGFOODING.md)。
 
 ## 文件
 
-- [架構](../docs/zh-tw/ARCHITECTURE.md)
-- [Roadmap](../docs/zh-tw/ROADMAP.md)
-- [ADR](../docs/adr/)（僅英文）
+- [架構](ARCHITECTURE.md)
+- [Roadmap](ROADMAP.md)
+- [ADR](../adr/)（僅英文）
 
-每份文件都有英文版（主版本）與繁體中文版（放在同層的 `zh-tw/` 資料夾），ADR 例外，只有英文版。翻譯落後於英文版時 CI 會失敗。
+每份文件都有英文版（主版本）與繁體中文版（放在 `docs/zh-tw/`），ADR 例外，只有英文版。翻譯落後於英文版時 CI 會失敗。
 
 License：Apache-2.0（建立 GitHub repo 時用 license picker 加入 LICENSE 檔）。
 
-<!-- translated-from: README.md sha256:6a662c6ba3636d18 -->
+<!-- translated-from: README.md sha256:4e157e443e121923 -->

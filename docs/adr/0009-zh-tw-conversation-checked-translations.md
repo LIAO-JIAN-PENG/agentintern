@@ -7,7 +7,8 @@
 - Decision:
   - Issues, PRs, comments and commit messages are written in zh-TW. Code and the product itself stay English.
   - Docs stay as ADR-0005 and ADR-0008 set them: English source, zh-TW translation, ADRs English only.
-  - The translation of `dir/X.md` moves from `dir/X.zh-TW.md` to `dir/zh-tw/X.md`. English paths stay, so existing links
+  - The translation of `dir/X.md` moves from `dir/X.zh-TW.md` into one tree, `docs/zh-tw/`, which mirrors the repo path (a leading `docs/` is
+    dropped): `docs/X.md` → `docs/zh-tw/X.md`, `evals/README.md` → `docs/zh-tw/evals/README.md`. English paths stay, so existing links
     keep working. Links inside a translation point to translations.
   - Each translation ends with a hash of the English text it was translated from. `tests/test_docs_sync.py` fails when
     the hash, the heading outline or the number of code blocks no longer matches.
