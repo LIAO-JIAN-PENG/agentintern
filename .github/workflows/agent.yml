@@ -5,9 +5,15 @@ on:
     types: [labeled]
   issue_comment:
     types: [created]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: issue number to run the agent on (sent by agentintern auto-dispatch)
+        required: true
+        type: string
 
 concurrency:
-  group: agent-${{ github.event.issue.number }}
+  group: agent-${{ github.event.issue.number || inputs.issue }}
   cancel-in-progress: false
 
 permissions:
@@ -20,6 +26,7 @@ jobs:
   run:
     if: >
       (github.event_name == 'issues' && github.event.label.name == 'agent-ready') ||
+      github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@agentintern') &&
        contains(github.event.issue.labels.*.name, 'agent:in-progress'))
     runs-on: ubuntu-latest
@@ -29,7 +36,7 @@ jobs:
     env:
       AGENTINTERN_REQUIRE_REPORT: "1"
       AGENTINTERN_ACTOR: agent
-      AGENTINTERN_TASK: ${{ github.event.issue.number }}
+      AGENTINTERN_TASK: ${{ github.event.issue.number || inputs.issue }}
       GH_TOKEN: ${{ secrets.AGENTINTERN_BOT_TOKEN || github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +51,7 @@ jobs:
           set +e
           agentintern classify "$AGENTINTERN_TASK" --comment
           code=$?
-          if [ $code -ne 0 ]; then gh issue edit "$AGENTINTERN_TASK" --remove-label agent-ready; exit 0; fi
+          if [ $code -ne 0 ]; then gh issue edit "$AGENTINTERN_TASK" --remove-label agent-ready --remove-label agent:in-progress; exit 0; fi
           echo "routine=true" >> "$GITHUB_OUTPUT"
           gh issue edit "$AGENTINTERN_TASK" --remove-label agent-ready --add-label agent:in-progress
 
@@ -54,9 +61,9 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            You are the remote development agent for the agentintern repo. Task: issue #${{ github.event.issue.number }}.
-            1. Read CLAUDE.md and the issue (gh issue view ${{ github.event.issue.number }} --comments).
-            2. Implement on branch agent/${{ github.event.issue.number }}-<slug> (slug: 2-5 lowercase words from the title, e.g. agent/12-audit-evidence); run `pytest -q` and `ruff check src tests`.
+            You are the remote development agent for the agentintern repo. Task: issue #${{ env.AGENTINTERN_TASK }}.
+            1. Read CLAUDE.md and the issue (gh issue view ${{ env.AGENTINTERN_TASK }} --comments).
+            2. Implement on branch agent/${{ env.AGENTINTERN_TASK }}-<slug> (slug: 2-5 lowercase words from the title, e.g. agent/12-audit-evidence); run `pytest -q` and `ruff check src tests`.
             3. Before stopping you must do one of:
                - Done: write .agentintern/out/verify.json following the verify-report skill,
                  open a PR (with a ```json verify-report block in the description), then `agentintern report post .agentintern/out/verify.json`
@@ -68,7 +75,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: audit-${{ github.event.issue.number }}-${{ github.run_id }}
+          name: audit-${{ env.AGENTINTERN_TASK }}-${{ github.run_id }}
           path: .agentintern/audit/
           if-no-files-found: ignore
           retention-days: 90
@@ -81,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      AGENTINTERN_TASK: ${{ github.event.issue.number }}
+      AGENTINTERN_TASK: ${{ github.event.issue.number || inputs.issue }}
       GH_TOKEN: ${{ secrets.AGENTINTERN_BOT_TOKEN || github.token }}
     steps:
       - uses: actions/checkout@v4

@@ -4,9 +4,17 @@ on:
     - cron: "17 */2 * * *"
     - cron: "41 0 * * 1"     # why: Monday 08:41 Asia/Taipei, the weekly report run below matches this string
   workflow_dispatch:
+  issues:
+    types: [closed]
+
+# why: two closes at once must not both see a free WIP slot and dispatch past the limit
+concurrency:
+  group: ops
+  cancel-in-progress: false
 
 permissions:
   issues: write
+  actions: write
 
 jobs:
   ops:
@@ -15,11 +23,15 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -e .
       - name: stuck detection
+        if: github.event_name != 'issues'
         run: agentintern stuck --comment
+      - name: auto-dispatch (no-op unless [dispatch] auto_risk is set)
+        run: agentintern auto-dispatch
       - name: weekly metrics
         if: github.event.schedule == '41 0 * * 1' || github.event_name == 'workflow_dispatch'
         run: agentintern weekly --days 7 | tee -a "$GITHUB_STEP_SUMMARY"

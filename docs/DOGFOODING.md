@@ -10,7 +10,9 @@ trustworthy, it should not be pushed onto anyone else.
 
 1. Every new feature starts as an issue (`.github/ISSUE_TEMPLATE/agent-task.yml`, acceptance criteria required).
 2. Run `agentintern classify` first: routine → label `agent-ready` for the remote agent; complex → `task pull` and split
-   it locally.
+   it locally. With `[dispatch] auto_risk` set (e.g. `["low"]`), `ops.yml` does the labeling itself: every two hours
+   and whenever an issue closes it runs `agentintern auto-dispatch`, which re-classifies untouched open issues and sends
+   routine ones within the allowed risk to the agent until WIP reaches `wip_limit`. Review and merge stay human.
 3. Agents may not just say "I can't": without a report, the Stop hook blocks and the CI report gate blocks.
 4. Each blocked-report category becomes an infrastructure issue within a week (or a note on why it won't be fixed).
 5. Every Monday `ops.yml` produces the weekly report; key points are kept by hand in `docs/WEEKLY.md` as evidence of
