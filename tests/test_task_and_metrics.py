@@ -122,6 +122,15 @@ def test_github_adapter_uses_gh_cli():
     assert calls[-1] == (["issue", "comment", "7", "-R", "o/r", "--body-file", "-"], "hello")
 
 
+def test_metrics_do_not_count_tasks_classify_rejected_as_dispatched(cfg):
+    complex_marker = "<!-- agentintern:classify verdict=complex risk=high -->"
+    routine_marker = "<!-- agentintern:classify verdict=routine risk=low -->"
+    rejected = _t(1, [], [complex_marker])
+    running = _t(2, ["agent:in-progress"], [routine_marker])
+    m = metrics.compute([rejected, running], cfg, days=7)
+    assert m.dispatched == 1 and m.in_progress == 1
+
+
 def test_metrics_count_one_rework_per_marker_whatever_the_labels(cfg):
     ts = [_t(1, ["agent:review", "agent:rework"], ["<!-- agentintern:rework -->"])]
     assert metrics.compute(ts, cfg, days=7).rework == 1

@@ -10,7 +10,7 @@ from functools import partial
 from . import i18n
 from .alm import Task
 from .config import Config
-from .markers import BLOCKED, REWORK, has_any
+from .markers import BLOCKED, REWORK, has_dispatch_signal
 from .premises import Premise
 
 INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
@@ -51,7 +51,7 @@ class Metrics:
 
 def _is_agent_task(t: Task, L: dict) -> bool:
     agent_labels = {L["ready"], L["in_progress"], L["review"], L["blocked"], L["accepted"], L["rejected"], L["human"]}
-    return bool(agent_labels & set(t.labels)) or any(has_any(c.body) for c in t.comments)
+    return bool(agent_labels & set(t.labels)) or any(has_dispatch_signal(c.body) for c in t.comments)
 
 
 def intervention_minutes(t: Task) -> int:
