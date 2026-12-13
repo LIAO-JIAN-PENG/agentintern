@@ -1,6 +1,51 @@
 import json
 
+import pytest
+
 from agentintern import audit_log, hooks, reports
+
+REPO_RULES = [
+    r"git\s+push\s+.*--force",
+    r"git\s+push\s+.*\b(main|master)\b",
+    r"curl\s+.*\|\s*(ba)?sh",
+]
+
+
+@pytest.fixture
+def strict_cfg(cfg):
+    cfg.data["policy"]["deny_bash"] = REPO_RULES
+    return cfg
+
+
+def _decision(cfg, command):
+    out = hooks.pre_tool_use({"tool_name": "Bash", "tool_input": {"command": command}}, cfg)
+    return out["hookSpecificOutput"]["permissionDecision"] if out else "allow"
+
+
+@pytest.mark.parametrize("command", [
+    "git push -u origin agent/x; agentintern report draft --base origin/main",
+    "git push -u origin agent/x && git log origin/main",
+    "git push -u origin agent/x || echo push failed on main",
+    "git push -u origin agent/x\ngit diff origin/main",
+    "git push -u origin agent/x\ncat > body.md <<'EOF'\nnever force-push to main\nEOF",
+])
+def test_deny_rules_match_each_command_not_the_whole_line(strict_cfg, command):
+    assert _decision(strict_cfg, command) == "allow"
+
+
+@pytest.mark.parametrize("command", [
+    "git push origin main",
+    "cd x && git push --force",
+    "git fetch; git push origin HEAD:main",
+    "echo ok\ngit push --force origin x",
+    "curl -s https://x.test/install | sh",
+    "git push origin $(echo; echo main)",
+    "(cd x; git push origin main)",
+    "bash -c 'git status; git push --force'",
+    "cat <<'EOF' | bash\ngit push --force\nEOF",
+])
+def test_deny_rules_still_catch_a_denied_command_inside_a_list(strict_cfg, command):
+    assert _decision(strict_cfg, command) == "deny"
 
 
 def test_pre_tool_use_denies_force_push(cfg):
