@@ -101,6 +101,7 @@ claude --plugin-dir /path/to/agentintern/plugin
 | `agentintern task show <issue>` | one task: flow state, labels, assignees, comment count, local folder, spec |
 | `agentintern task pull\|dispatch\|done <issue>` | human ⇄ agent handoff |
 | `agentintern task clean [<issue> ...] [--dry-run]` | delete local task folders (and worktrees) of closed tasks (all of them, or only the given issues); skips open, missing or dirty ones |
+| `agentintern claim pr\|issue <n> --session <id> [--purpose] [--ttl]` / `release [<kind> <n>]` / `claims` | lock a PR or issue for one local session so parallel sessions skip it; expires after 30 min unless renewed; stored in the git common dir, shared by all worktrees |
 | `agentintern metrics` / `weekly` | metrics and weekly report |
 | `agentintern stuck [--comment]` | stuck-task detection |
 | `agentintern hook pre-tool-use\|stop` | Claude Code hooks (audit log, policy, required report) |

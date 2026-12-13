@@ -16,6 +16,7 @@ src/agentintern/
   classify.py    pre-dispatch classification (routine / complex, risk, required stage)
   reports.py     verify report / blocked report: schema validation, render, extract from a PR body
   task.py        human ⇄ agent handoff (pull / dispatch / done, branch = agent/<issue>-<slug>)
+  claims.py      per-item locks so parallel local operator sessions skip what another one is handling
   metrics.py     KPIs and weekly report (reads only ALM labels and markers)
   scaffold.py    `agentintern init` templates
   hooks.py       Claude Code hook entry points (audit log, policy, Stop requires a report)

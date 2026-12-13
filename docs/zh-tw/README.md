@@ -98,6 +98,7 @@ claude --plugin-dir /path/to/agentintern/plugin
 | `agentintern task show <issue>` | 單一任務：流程狀態、labels、負責人、留言數、本機資料夾、spec |
 | `agentintern task pull\|dispatch\|done <issue>` | 人 ⇄ agent 交接 |
 | `agentintern task clean [<issue> ...] [--dry-run]` | 刪除已 closed 任務的本機資料夾（含 worktree；可指定任務編號，不指定則全部）；open、ALM 上找不到、有未 commit 改動的會略過 |
+| `agentintern claim pr\|issue <n> --session <id> [--purpose] [--ttl]` / `release [<kind> <n>]` / `claims` | 讓一個本機 session 鎖住某個 PR 或 issue，同時開的其他 session 會跳過它；30 分鐘沒續約就過期；存在 git common dir，所有 worktree 共用 |
 | `agentintern metrics` / `weekly` | 指標與週報 |
 | `agentintern stuck [--comment]` | 卡住偵測 |
 | `agentintern hook pre-tool-use\|stop` | Claude Code hooks（稽核、policy、必交報告） |
@@ -163,4 +164,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:8d8e702b81267241 -->
+<!-- translated-from: README.md sha256:93aa51dfd638ef64 -->
