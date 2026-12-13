@@ -289,3 +289,59 @@ def test_find_reports_ignores_eval_run_dir(tmp_path):
     (tmp_path / "eval-run.json").write_text("[]")
     (tmp_path / "verify.json").write_text("{}")
     assert [p.name for p in reports.find_reports(tmp_path)] == ["verify.json"]
+
+
+def _edit_agent(files, report=None):
+    def runner(command, cwd, timeout):
+        out = cwd / ".agentintern" / "out"
+        out.mkdir(parents=True)
+        (out / "verify.json").write_text(json.dumps(report or _verify(("prints a stage field", "pass"))))
+        for name, text in files.items():
+            (cwd / name).parent.mkdir(parents=True, exist_ok=True)
+            (cwd / name).write_text(text)
+        return evals.AgentRun("")
+    return runner
+
+
+def _case_with_spec(repo, history, spec):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    path = repo / "evals" / "7.md"
+    path.write_text(path.read_text().replace("Do the thing", spec))
+    return evals.select_cases(repo / "evals", ["7"], None)
+
+
+def test_diff_saved_with_uncommitted_and_new_files_without_reports(cfg, repo, history):
+    files = _case_with_spec(repo, history, "Do the thing")
+    result = evals.run(cfg, files, _edit_agent({"new.txt": "hello\n"}))[0]
+    assert result.passed and result.diff == ".agentintern/out/eval-run/7.diff"
+    text = (repo / result.diff).read_text()
+    assert "new.txt" in text and "hello" in text and "verify.json" not in text
+    assert json.loads((repo / ".agentintern/out/eval-run.json").read_text())[0]["diff"] == result.diff
+
+
+def test_scope_violation_fails_and_lists_files(cfg, repo, history):
+    spec = "Do the thing\n\n### Scope\n- src/a.py\n- tests/\n- docs/*.md\n"
+    files = _case_with_spec(repo, history, spec)
+    ok = evals.run(cfg, files, _edit_agent({"src/a.py": "x", "tests/t/x.py": "x", "docs/a.md": "x"}))[0]
+    assert ok.passed
+    bad = evals.run(cfg, files, _edit_agent({"src/a.py": "x", "weekly/W50.md": "x", "src/b.py": "x"}))[0]
+    assert not bad.passed and "weekly/W50.md" in bad.reason and "src/b.py" in bad.reason
+    assert "src/a.py" not in bad.reason
+
+
+def test_no_scope_section_skips_check(cfg, repo, history):
+    files = _case_with_spec(repo, history, "Do the thing")
+    assert evals.run(cfg, files, _edit_agent({"anything.txt": "x"}))[0].passed
+
+
+def test_scope_heading_level_two_is_checked(cfg, repo, history):
+    files = _case_with_spec(repo, history, "Do the thing\n\n## Scope\n- src/a.py\n")
+    bad = evals.run(cfg, files, _edit_agent({"src/b.py": "x"}))[0]
+    assert not bad.passed and "src/b.py" in bad.reason
+
+
+def test_scope_line_with_ideographic_comma_separated_paths(cfg, repo, history):
+    files = _case_with_spec(repo, history, "Do the thing\n\n### Scope\ndocs/a.md、tests/\n")
+    assert evals.run(cfg, files, _edit_agent({"tests/x.py": "x", "docs/a.md": "x"}))[0].passed
+    bad = evals.run(cfg, files, _edit_agent({"src/b.py": "x"}))[0]
+    assert not bad.passed and "src/b.py" in bad.reason

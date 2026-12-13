@@ -67,6 +67,13 @@ tells the agent this is an eval re-run: write only the report file, and do not c
 When the log is JSON, each `eval-run.json` entry also has `duration_s`, `turns` and `cost_usd`; otherwise those three
 are `null` and the case is judged as usual. The per-case output line shows the duration and cost (`-` when unknown).
 
+Before the worktree is removed, the agent's changes against `base` (uncommitted edits and new files included, report
+files under `.agentintern/out/` excluded) are saved to `.agentintern/out/eval-run/<issue>.diff`, and each entry in
+`eval-run.json` has a `diff` field pointing to it.
+
+If the case's `## Spec` has a `### Scope` section (a bullet list of files, directories or globs), any changed file
+outside it fails the case, and the reason lists those files. A spec without a `### Scope` section skips this check.
+
 A case passes when: `accepted` / `rework` — a valid verify report in which every `## Expected` criterion has a
 matching criterion with status `pass`; `blocked` — a valid blocked report whose `category` equals `expected_category`.
 A missing or schema-invalid report fails. One line per case is printed (case, outcome, pass / fail, reason), the
