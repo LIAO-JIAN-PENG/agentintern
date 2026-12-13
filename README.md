@@ -2,9 +2,30 @@
 
 **English** | [繁體中文](docs/zh-tw/README.md)
 
-> Onboard your coding agent like an intern: **predictable tasks, reviewed work, earned autonomy.** Not making agents
-> write more code, but putting the team's judgment into the environment, so you have **a reason** to trust that the
-> agent will do the right thing — and a clear place to step in when it needs you.
+[![ci](https://github.com/LIAO-JIAN-PENG/agentintern/actions/workflows/ci.yml/badge.svg)](https://github.com/LIAO-JIAN-PENG/agentintern/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/LIAO-JIAN-PENG/agentintern)](https://github.com/LIAO-JIAN-PENG/agentintern/releases)
+[![license](https://img.shields.io/github/license/LIAO-JIAN-PENG/agentintern)](LICENSE)
+![python](https://img.shields.io/badge/python-3.11%2B-blue)
+![zero dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen)
+![self-audit](https://img.shields.io/badge/self--audit-S3-blue)
+
+**Onboard your coding agent like an intern: predictable tasks, reviewed work, earned autonomy.**
+
+agentintern is not another agent. It is the environment layer around the agent you already use: it decides which tasks
+are safe to hand over, makes the agent report in a fixed format, and measures whether the work was actually accepted.
+
+```mermaid
+flowchart LR
+    A[Issue with acceptance criteria] --> B{classify}
+    B -- complex --> H[Human takes over]
+    B -- routine --> C[Agent implements]
+    C --> D[Verify report + PR]
+    C --> E[Blocked report]
+    D --> F[CI + report gate]
+    F --> G[Human: accept / rework]
+    E --> I[Infrastructure backlog]
+    G --> J[Weekly report]
+```
 
 > "It's all about trust. Not blind trust, but investing in the agent's environment so you have a reason to believe
 > it will do the right thing."
