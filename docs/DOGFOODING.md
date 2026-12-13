@@ -35,6 +35,10 @@ The roadmap decides what gets built; a PR is the smallest unit that closes one i
 6. **Decisions.** Record a design decision in the PR's `## Decision` section; write an ADR only when it passes the
    bar in [docs/adr/README.md](adr/README.md).
 7. **Red is never normal.** A failing workflow on `main` is fixed or disabled within a day, not left running.
+8. **Release.** When every roadmap item of a milestone is done: set `__version__` in `src/agentintern/__init__.py`
+   (the only place the version lives), tag the merge commit on `main` as `vX.Y.0`, publish a GitHub Release whose
+   notes list the milestone's closed issues, then close the milestone. No release branches: cut `release/X.Y` from
+   the tag only when an old version needs a fix.
 
 ## Next step: from S3 to S4
 
