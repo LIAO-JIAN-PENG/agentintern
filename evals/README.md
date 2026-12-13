@@ -52,7 +52,7 @@ worktree is removed afterwards, whether the run passed or not. The command comes
 
 ```toml
 [eval]
-agent_command = "claude -p"   # the prompt is appended as the last argument
+agent_command = "claude -p --permission-mode acceptEdits"   # the prompt is appended as the last argument
 ```
 
 A case passes when: `accepted` / `rework` — a valid verify report in which every `## Expected` criterion has a

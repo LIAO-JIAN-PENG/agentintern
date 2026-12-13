@@ -158,7 +158,7 @@ def _normalize(text: str) -> str:
 
 def _covers(expected: str, criteria: list[dict]) -> bool:
     want = _normalize(expected)
-    return any(c["status"] == "pass" and (want in _normalize(c["text"]) or _normalize(c["text"]) in want) for c in criteria)
+    return any(c["status"] == "pass" and want in _normalize(c["text"]) for c in criteria)
 
 
 def _load_report(root: Path, name: str, kind: str, say) -> dict:
@@ -215,7 +215,8 @@ def run_case(root: Path, case: EvalCase, command: list[str], language: str, runn
         shutil.rmtree(parent, ignore_errors=True)
 
 
-def run(cfg: Config, files: list[Path], runner: AgentRunner = default_runner) -> list[Result]:
+def run(cfg: Config, files: list[Path], runner: AgentRunner | None = None) -> list[Result]:
+    runner = runner or default_runner
     command = shlex.split(cfg["eval"]["agent_command"])
     results = [run_case(cfg.root, parse_case(f), command, cfg.language, runner) for f in files]
     out = cfg.path("reports_dir") / reports.EVAL_RUN_FILE

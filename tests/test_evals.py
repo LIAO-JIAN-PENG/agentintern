@@ -143,6 +143,18 @@ def test_run_fails_on_unmet_criterion_and_missing_report(cfg, repo, history):
     assert not none[0].passed and "verify.json" in none[0].reason
 
 
+def test_short_or_empty_criterion_text_does_not_cover(cfg, repo, history):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    files = evals.select_cases(repo / "evals", ["7"], None)
+    for text in ("", "stage", "prints"):
+        result = evals.run(cfg, files, _fake_agent("verify.json", _verify((text, "pass")), []))
+        assert not result[0].passed
+
+
+def test_default_agent_command_accepts_edits(cfg):
+    assert cfg["eval"]["agent_command"] == "claude -p --permission-mode acceptEdits"
+
+
 def test_run_blocked_category(cfg, repo, history):
     _write_case(repo, "9", "blocked", history, category="verification")
     blocked = {"kind": "blocked", "task": "9", "category": "verification", "stuck_at": "x",
@@ -155,8 +167,10 @@ def test_run_blocked_category(cfg, repo, history):
 
 def test_run_cli_exit_code_and_output(cfg, repo, history, capsys, monkeypatch):
     _write_case(repo, "7", "accepted", history, ["x"])
-    monkeypatch.setattr(evals, "default_runner", _fake_agent("verify.json", None, []))
+    calls = []
+    monkeypatch.setattr(evals, "default_runner", _fake_agent("verify.json", None, calls))
     assert main(["-C", str(repo), "eval", "run", "--all"]) == 1
+    assert len(calls) == 1
     line = capsys.readouterr().out.strip()
     assert line.startswith("#7") and "accepted" in line and "fail" in line
 

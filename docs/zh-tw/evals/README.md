@@ -52,7 +52,7 @@ agentintern eval run --all                 # 全部案例
 
 ```toml
 [eval]
-agent_command = "claude -p"   # prompt 會附加成最後一個參數
+agent_command = "claude -p --permission-mode acceptEdits"   # prompt 會附加成最後一個參數
 ```
 
 通過條件：`accepted` / `rework` — 有合 schema 的 verify report，且 `## Expected` 的每條條件都有一條 `status` 為
@@ -60,4 +60,4 @@ agent_command = "claude -p"   # prompt 會附加成最後一個參數
 沒有 report 或不合 schema 都算失敗。每個案例輸出一行（案例、outcome、通過／失敗、原因），結果寫入
 `.agentintern/out/eval-run.json`，任一案例失敗時 exit code 為 1。
 
-<!-- translated-from: README.md sha256:976801fc3c03c64f -->
+<!-- translated-from: README.md sha256:6080b26cea0ff725 -->
