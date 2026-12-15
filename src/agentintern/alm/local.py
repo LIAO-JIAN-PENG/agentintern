@@ -19,6 +19,7 @@ class LocalALM:
         self.path = path
         self.me = me
         self.triggered: list[str] = []
+        self.work: dict[str, str] = {}
 
     def _load(self) -> dict[str, Task]:
         if not self.path.exists():
@@ -47,6 +48,9 @@ class LocalALM:
 
     def opened_by_member(self, task_id: str) -> bool:
         return not self.get(task_id).external_author
+
+    def open_work(self, task_id: str) -> str:
+        return self.work.get(norm_id(task_id), "")
 
     def mark_external(self, task_id: str) -> None:
         self._mut(task_id, lambda t: setattr(t, "external_author", True))
