@@ -166,6 +166,8 @@ MESSAGES = {
     "hole.title": "blocked:{category} (#{source})",
     "hole.intro": "環境缺口：agent 在 `{category}` 類別被擋住。請補上這個缺口，讓下一次執行不再卡住。",
     "hole.details": "**來源 issue**：#{source}\n**卡在**：{stuck_at}\n**已嘗試**\n{tried}\n**執行**：{run}",
+    "comment.ci_retry": "🔁 CI 失敗（{url}）；已在同一個 branch 重新啟動 agent（第 {n}/{max} 次重試）。",
+    "comment.ci_retry_exhausted": "🛑 自動重試 {max} 次後 CI 仍然失敗（{url}），請人接手。",
     "comment.stuck": "⏳ 超過 {hours} 小時沒有進度。Agent：請交出驗證報告或阻塞報告；"
                      "或由人用 `agentintern task pull` 接手。",
 

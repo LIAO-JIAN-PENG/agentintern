@@ -162,3 +162,36 @@ def test_report_usage_cli_rejects_bad_input(tmp_path, monkeypatch, capsys):
     assert main(["-C", str(tmp_path), "report", "usage", "1", "--from", str(bad)]) == 1
     assert main(["-C", str(tmp_path), "report", "usage", "1", "--from", str(tmp_path / "none.json")]) == 1
     assert "✖" in capsys.readouterr().err
+
+
+def _review_task(alm, cfg):
+    t = alm.create("t", "")
+    alm.add_labels(t.id, [cfg.labels["review"]])
+    return t.id
+
+
+def test_ci_failure_puts_task_back_in_progress_and_restarts_agent(cfg, alm):
+    tid = _review_task(alm, cfg)
+    assert workflow.retry_after_ci_failure(alm, cfg.labels, tid, "https://ci/9", "9", 2)
+    labels = alm.get(tid).labels
+    assert cfg.labels["in_progress"] in labels and cfg.labels["review"] not in labels
+    assert alm.triggered_ci_runs == {tid: "9"}
+    assert "agentintern:ci-retry" in alm.get(tid).comments[-1].body
+
+
+def test_ci_retries_stop_at_the_limit_and_block_the_task(cfg, alm):
+    tid = _review_task(alm, cfg)
+    for run in ("1", "2"):
+        assert workflow.retry_after_ci_failure(alm, cfg.labels, tid, "u", run, 2)
+        alm.remove_labels(tid, [cfg.labels["in_progress"]])
+        alm.add_labels(tid, [cfg.labels["review"]])
+    assert not workflow.retry_after_ci_failure(alm, cfg.labels, tid, "u", "3", 2)
+    labels = alm.get(tid).labels
+    assert cfg.labels["blocked"] in labels and f"{cfg.labels['blocked_prefix']}verification" in labels
+    assert alm.triggered == [tid, tid]
+
+
+def test_ci_failure_ignores_tasks_not_in_review(cfg, alm):
+    tid = alm.create("t", "").id
+    assert not workflow.retry_after_ci_failure(alm, cfg.labels, tid, "u", "1", 2)
+    assert alm.triggered == []

@@ -119,8 +119,11 @@ class GitHubALM:
     def assign(self, task_id: str, login: str) -> None:
         self.run(["issue", "edit", norm_id(task_id), *self._r(), "--add-assignee", login], None)
 
-    def trigger_agent(self, task_id: str) -> None:
-        self.run(["workflow", "run", "agent.yml", *self._r(), "-f", f"issue={norm_id(task_id)}"], None)
+    def trigger_agent(self, task_id: str, ci_run: str = "") -> None:
+        args = ["workflow", "run", "agent.yml", *self._r(), "-f", f"issue={norm_id(task_id)}"]
+        if ci_run:
+            args += ["-f", f"ci_run={ci_run}"]
+        self.run(args, None)
 
     def ensure_labels(self, labels: dict[str, str]) -> None:
         for name, color in labels.items():

@@ -168,6 +168,8 @@ MESSAGES = {
     "hole.title": "blocked:{category} (#{source})",
     "hole.intro": "A hole in the environment: an agent got blocked in category `{category}`. Fix it so the next run does not hit it.",
     "hole.details": "**Source issue**: #{source}\n**Stuck at**: {stuck_at}\n**Tried**\n{tried}\n**Run**: {run}",
+    "comment.ci_retry": "🔁 CI failed ({url}); the agent was restarted on the same branch (retry {n}/{max}).",
+    "comment.ci_retry_exhausted": "🛑 CI is still failing after {max} automatic retries ({url}). A human takes over.",
     "comment.stuck": "⏳ No progress for over {hours} h. Agent: deliver a verify or blocked report; "
                      "or a human takes over with `agentintern task pull`.",
 
