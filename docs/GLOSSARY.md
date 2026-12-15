@@ -36,3 +36,6 @@ Terms used across agentintern, in the order a task meets them. Label meanings ma
 | `agent:hold` | excluded from auto-dispatch only; manual `agent-ready` still works |
 | `agent:rework` | sent back |
 | `agent:accepted` | accepted |
+| `risk:low` | classify estimated low risk (one risk label at a time) |
+| `risk:medium` | classify estimated medium risk |
+| `risk:high` | classify estimated high risk, needs human code review |

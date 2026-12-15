@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .. import markers
+from .. import markers, workflow
 from ..alm import get_alm
 from ..classify import classify
 from ..premises import STAGES
@@ -26,6 +26,7 @@ def cmd_classify(a, cfg):
         alm = get_alm(cfg)
         if a.comment:
             _upsert_classify_comment(alm, a.task, r.to_markdown())
+            workflow.set_risk(alm, cfg.labels, a.task, r.risk)
         if a.label:
             (alm.add_labels if r.verdict == "routine" else alm.remove_labels)(a.task, [cfg.labels["ready"]])
     return 0 if r.verdict == "routine" else 3

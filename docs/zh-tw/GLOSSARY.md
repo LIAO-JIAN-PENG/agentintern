@@ -36,5 +36,8 @@ agentintern 各處用到的詞，依任務遇到的順序排列。label 的意�
 | `agent:hold` | 只排除在 auto-dispatch 之外，手動標 `agent-ready` 仍可派 |
 | `agent:rework` | 退回 |
 | `agent:accepted` | 已驗收 |
+| `risk:low` | classify 估計為低風險（同時只會有一個 risk label） |
+| `risk:medium` | classify 估計為中風險 |
+| `risk:high` | classify 估計為高風險，需人工 code review |
 
-<!-- translated-from: GLOSSARY.md sha256:324fd4dc35116141 -->
+<!-- translated-from: GLOSSARY.md sha256:58e8f884da165ad7 -->
