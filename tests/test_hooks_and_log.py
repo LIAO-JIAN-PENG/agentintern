@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from agentintern import audit_log, hooks, reports
+from agentintern import audit_log, claims, hooks, reports
 
 REPO_RULES = [
     r"git\s+push\s+.*--force",
@@ -105,3 +105,58 @@ def test_stop_reports_problems_then_passes(cfg, monkeypatch):
     assert "category" in out["reason"]
     (d / "blocked.json").write_text(json.dumps(reports.BLOCKED_EXAMPLE, ensure_ascii=False))
     assert hooks.stop({}, cfg) is None
+
+
+@pytest.fixture
+def operator(monkeypatch):
+    monkeypatch.setenv("AGENTINTERN_SESSION", "ops-a")
+
+
+GUARDED = [
+    "gh pr merge 54 --squash",
+    "gh pr merge --squash 54",
+    "agentintern review accept 54",
+    ".venv/bin/agentintern review rework #54 --reason x",
+    "$AI task pull 54",
+    "git fetch -q origin && $AI task dispatch 54",
+]
+
+
+@pytest.mark.parametrize("command", GUARDED)
+def test_guarded_command_needs_this_sessions_claim(cfg, operator, command):
+    kind = "pr" if command.startswith("gh pr") else "issue"
+    assert _decision(cfg, command) == "deny"
+    claims.claim(cfg.root, kind, "54", "ops-b")
+    assert _decision(cfg, command) == "deny"
+    claims.release(cfg.root, "ops-b")
+    claims.claim(cfg.root, kind, "54", "ops-a")
+    assert _decision(cfg, command) == "allow"
+
+
+def test_denial_names_the_holder_and_the_fix(cfg, operator):
+    claims.claim(cfg.root, "pr", "54", "ops-b", "review")
+    reason = hooks.pre_tool_use(
+        {"tool_name": "Bash", "tool_input": {"command": "gh pr merge 54"}}, cfg
+    )["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "ops-b" in reason
+    reason = hooks.pre_tool_use(
+        {"tool_name": "Bash", "tool_input": {"command": "gh pr merge 55"}}, cfg
+    )["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "agentintern claim pr 55" in reason
+
+
+def test_claim_guard_is_off_without_a_session(cfg, monkeypatch):
+    monkeypatch.delenv("AGENTINTERN_SESSION", raising=False)
+    assert _decision(cfg, "gh pr merge 54") == "allow"
+
+
+def test_other_commands_and_other_items_are_not_guarded(cfg, operator):
+    claims.claim(cfg.root, "pr", "54", "ops-a")
+    for command in ("gh pr view 55", "gh pr merge 54", "agentintern classify 55", "agentintern task list"):
+        assert _decision(cfg, command) == "allow"
+
+
+def test_claim_denial_is_audited(cfg, operator):
+    _decision(cfg, "gh pr merge 54")
+    entry = [json.loads(line) for line in cfg.path("audit_log").read_text().splitlines()][-1]
+    assert (entry["decision"], entry["rule"]) == ("deny", "claim")

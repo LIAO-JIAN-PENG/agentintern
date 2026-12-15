@@ -5,7 +5,7 @@ import os
 import re
 import sys
 
-from . import audit_log, reports
+from . import audit_log, claims, reports
 from .config import Config
 
 
@@ -54,12 +54,50 @@ def _denied_by(cmd: str, rules: list[str]) -> str | None:
     return next((rule for rule in rules for part in _pipelines(cmd) if re.search(rule, part)), None)
 
 
+_CLI = r"(?:\bagentintern|\$AI)"
+_CLAIM_GUARDED = (
+    (re.compile(r"\bgh\s+pr\s+merge\s+(?:-\S+\s+)*#?(\d+)"), "pr"),
+    (re.compile(_CLI + r"\s+review\s+(?:accept|rework)\s+#?(\d+)"), "issue"),
+    (re.compile(_CLI + r"\s+task\s+(?:pull|dispatch)\s+#?(\d+)"), "issue"),
+)
+
+
+# why: only sessions that declare AGENTINTERN_SESSION (local operator sessions) are guarded; remote agents and CI never
+# why: hold claims. An unreadable claims store fails open so a broken checkout cannot wedge every command.
+def _unclaimed(cmd: str, cfg: Config) -> str | None:
+    session = os.environ.get("AGENTINTERN_SESSION")
+    if not session:
+        return None
+    try:
+        held = {(c.kind, c.number): c for c in claims.active(cfg.root)}
+    except RuntimeError:
+        return None
+    for part in _pipelines(cmd):
+        for pattern, kind in _CLAIM_GUARDED:
+            m = pattern.search(part)
+            if not m:
+                continue
+            c = held.get((kind, m.group(1)))
+            if c is None:
+                return f"{kind} #{m.group(1)} is not claimed; run `agentintern claim {kind} {m.group(1)}` first"
+            if c.session != session:
+                return f"{c.describe()}; pick another item"
+    return None
+
+
+def _deny(reason: str) -> dict:
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                   "permissionDecisionReason": reason}}
+
+
 def pre_tool_use(event: dict, cfg: Config) -> dict | None:
     tool = event.get("tool_name", "")
     tin = event.get("tool_input") or {}
-    denied = None
+    denied = unclaimed = None
     if tool == "Bash":
-        denied = _denied_by(str(tin.get("command", "")), cfg["policy"]["deny_bash"])
+        command = str(tin.get("command", ""))
+        denied = _denied_by(command, cfg["policy"]["deny_bash"])
+        unclaimed = None if denied else _unclaimed(command, cfg)
     audit_log.append(cfg.path("audit_log"), {
         "event": "pre_tool_use",
         "session": event.get("session_id", ""),
@@ -67,18 +105,14 @@ def pre_tool_use(event: dict, cfg: Config) -> dict | None:
         "task": os.environ.get("AGENTINTERN_TASK", ""),
         "tool": tool,
         "input": _summ(tin),
-        "decision": "deny" if denied else "allow",
-        **({"rule": denied} if denied else {}),
+        "decision": "deny" if denied or unclaimed else "allow",
+        **({"rule": denied} if denied else {"rule": "claim"} if unclaimed else {}),
     })
     if denied:
-        return {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": f"agentintern policy denied this command (rule: {denied}). "
-                                            "If it is truly needed, raise it in a blocked report under the \"permission\" category.",
-            }
-        }
+        return _deny(f"agentintern policy denied this command (rule: {denied}). "
+                     "If it is truly needed, raise it in a blocked report under the \"permission\" category.")
+    if unclaimed:
+        return _deny(f"claim required: {unclaimed}")
     return None
 
 
