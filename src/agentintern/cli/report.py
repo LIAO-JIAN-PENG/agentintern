@@ -11,7 +11,12 @@ from .output import err, out
 
 
 def _extract(a, cfg) -> int:
-    found = reports.extract_from_pr(sys.stdin.read())
+    body = sys.stdin.read()
+    issue = reports.issue_of_branch(a.branch or "")
+    if issue and not reports.closes_issue(body, issue):
+        err(f"✖ the PR description lacks `Closes #{issue}` (Fixes/Resolves also work); without it the issue stays open after merge")
+        return 1
+    found = reports.extract_from_pr(body)
     dst = Path(a.files[0]) if a.files else cfg.path("reports_dir") / "pr-report.json"
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(found or "{}", encoding="utf-8")
@@ -107,5 +112,6 @@ def register(sub) -> None:
     s.add_argument("--base", default="origin/main")
     s.add_argument("--junit")
     s.add_argument("--run-url")
+    s.add_argument("--branch", help="PR head branch (extract): agent/<N>-* requires `Closes #N` in the description")
     s.add_argument("--from", dest="source")
     s.set_defaults(fn=cmd_report)

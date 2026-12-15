@@ -38,6 +38,7 @@ jobs:
     timeout-minutes: 60
     outputs:
       routine: ${{ steps.classify.outputs.routine }}
+      usage: ${{ steps.usage.outputs.recorded }}
     env:
       AGENTINTERN_REQUIRE_REPORT: "1"
       AGENTINTERN_ACTOR: agent
@@ -61,6 +62,7 @@ jobs:
           gh issue edit "$AGENTINTERN_TASK" --remove-label agent-ready --add-label agent:in-progress
 
       - name: Claude Code
+        id: agent
         if: steps.classify.outputs.routine == 'true'
         uses: anthropics/claude-code-action@v1
         with:
@@ -78,6 +80,25 @@ jobs:
                  push whatever is done anyway, then `agentintern report post .agentintern/out/blocked.json`
           # why: allowed_bots turns off the action's default auto permission mode (src/modes/permission-mode.ts), so opt back in
           claude_args: "--model claude-sonnet-5-5 --max-turns 60 --permission-mode auto"
+
+      # why: the execution file holds the whole transcript and artifacts of a public repo are readable by anyone logged in; keep only the totals
+      - name: Keep only the usage totals of the execution file
+        id: usage
+        if: always() && steps.agent.outputs.execution_file != ''
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          jq -c 'if type == "array" then (map(select(.type == "result")) | last) else . end | select(. != null) | del(.result)' \
+            "$EXECUTION_FILE" > "$RUNNER_TEMP/usage.json" || true
+          if [ -s "$RUNNER_TEMP/usage.json" ]; then echo "recorded=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload usage totals
+        if: always() && steps.usage.outputs.recorded == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: usage-${{ env.AGENTINTERN_TASK }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/usage.json
+          retention-days: 7
 
       - name: Upload audit log (out of the agent's reach afterwards)
         if: always()
@@ -104,3 +125,24 @@ jobs:
       - run: pip install .
       - name: Block the task when the run ended without a report
         run: agentintern task run-failed "$AGENTINTERN_TASK" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  record-usage:
+    needs: run
+    # why: report usage must run on a fresh runner from its own checkout, never in the job that ran the agent
+    if: always() && needs.run.outputs.usage == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AGENTINTERN_TASK: ${{ github.event.issue.number || inputs.issue }}
+      GH_TOKEN: ${{ secrets.AGENTINTERN_BOT_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install .
+      - uses: actions/download-artifact@v4
+        with:
+          name: usage-${{ env.AGENTINTERN_TASK }}-${{ github.run_id }}
+          path: usage
+      - name: Record the usage of this run on the issue
+        run: agentintern report usage "$AGENTINTERN_TASK" --from usage/usage.json

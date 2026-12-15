@@ -89,19 +89,20 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
     t = alm.get(tid)
     d = task_dir(cfg, tid)
     wt = d / "worktree"
-    br = existing_branch(cfg.root, tid) or branch_for(tid, t.title)
+    existing = existing_branch(cfg.root, tid)
+    br = existing or branch_for(tid, t.title)
     d.mkdir(parents=True, exist_ok=True)
 
     if not wt.exists():
-        git(cfg.root, "fetch", "origin", br, check=False)
-        has_remote = bool(git(cfg.root, "ls-remote", "--heads", "origin", br, check=False))
-        has_local = bool(git(cfg.root, "branch", "--list", br, check=False))
-        if has_local:
+        if not existing:
+            git(cfg.root, "fetch", "origin", base, check=False)
+            fresh = git(cfg.root, "rev-parse", "--verify", "--quiet", f"origin/{base}", check=False)
+            git(cfg.root, "worktree", "add", "-b", br, str(wt), f"origin/{base}" if fresh else base)
+        elif git(cfg.root, "branch", "--list", br, check=False):
             git(cfg.root, "worktree", "add", str(wt), br)
-        elif has_remote:
-            git(cfg.root, "worktree", "add", "-b", br, str(wt), f"origin/{br}")
         else:
-            git(cfg.root, "worktree", "add", "-b", br, str(wt), base)
+            git(cfg.root, "fetch", "origin", br)
+            git(cfg.root, "worktree", "add", "-b", br, str(wt), f"origin/{br}")
     copied = copy_worktreeinclude(cfg.root, wt)
 
     prior = [c for c in t.comments if AGENT_REPORT.search(c.body)]
@@ -154,6 +155,7 @@ def dispatch(alm: ALM, cfg: Config, task_id: str, repo_stage: str, dry_run: bool
     if not plan_f.exists():
         raise FileNotFoundError(f"{plan_f} does not exist; run `agentintern task pull {tid}` first")
     say = partial(i18n.t, cfg.language)
+    milestone = alm.get(tid).milestone
     items = []
     for title, body in parse_subtasks(plan_f.read_text(encoding="utf-8")):
         r = classify(body, repo_stage, cfg["risk"]["high_paths"], language=cfg.language)
@@ -161,7 +163,7 @@ def dispatch(alm: ALM, cfg: Config, task_id: str, repo_stage: str, dry_run: bool
         if not dry_run:
             labels = [cfg.labels["ready"]] if r.verdict == "routine" else []
             full = say("task.child_body", body=body, task=tid, classification=r.to_markdown())
-            t = alm.create(title, full, labels)
+            t = alm.create(title, full, labels, milestone=milestone)
             new_id = t.id
             if r.verdict == "routine" and cfg["alm"].get("agent_login"):
                 try:

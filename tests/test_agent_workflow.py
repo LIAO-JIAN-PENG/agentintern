@@ -77,3 +77,30 @@ def test_feedback_restarts_the_agent_instead_of_commenting():
 def test_agent_workflow_takes_ci_run_and_tells_the_agent_to_reuse_the_branch():
     assert re.search(r"ci_run:\n(?:\s+.*\n)*?\s+required: false", AGENT_YML)
     assert "inputs.ci_run" in AGENT_YML and "Do not open a new PR" in AGENT_YML
+
+
+def test_usage_is_recorded_after_every_run_that_left_an_execution_file():
+    run = _job("run")
+    claude_step = run.split("- name: Claude Code", 1)[1].split("\n      - ", 1)[0]
+    assert "id: agent" in claude_step
+    totals = run.split("id: usage", 1)[1].split("\n      - ", 1)[0]
+    assert "always()" in totals and "steps.agent.outputs.execution_file != ''" in totals
+    assert "del(.result)" in totals
+    record = _job("record-usage")
+    condition = record.split("if:", 1)[1].split("runs-on:", 1)[0]
+    assert "needs: run" in record and "always()" in condition
+    assert "needs.run.outputs.usage == 'true'" in condition
+    assert "agentintern report usage" in record and "--from usage/usage.json" in record
+
+
+def test_record_usage_job_installs_from_its_own_checkout_not_editable():
+    job = _job("record-usage")
+    assert "actions/checkout" in job and "pip install ." in job and "-e" not in job
+    assert "actions/download-artifact" in job
+
+
+def test_a_run_without_an_execution_file_skips_recording_without_failing():
+    run = _job("run")
+    totals = run.split("id: usage", 1)[1].split("\n      - ", 1)[0]
+    assert "|| true" in totals
+    assert "usage: ${{ steps.usage.outputs.recorded }}" in run

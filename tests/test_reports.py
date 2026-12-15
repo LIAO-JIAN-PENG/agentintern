@@ -65,6 +65,40 @@ def test_cli_extract_from_pr_body(tmp_path, monkeypatch, capsys):
     assert main(["-C", str(tmp_path), "report", "extract", str(tmp_path / "r.json")]) == 1
 
 
+@pytest.mark.parametrize("body,issue,ok", [
+    ("Closes #53", "53", True),
+    ("fixes #53\n", "53", True),
+    ("RESOLVED: #53", "53", True),
+    ("Closes #5", "53", False),
+    ("Closes #530", "53", False),
+    ("see #53", "53", False),
+    ("", "53", False),
+])
+def test_closes_issue(body, issue, ok):
+    assert reports.closes_issue(body, issue) is ok
+
+
+def test_issue_of_branch():
+    assert reports.issue_of_branch("agent/53-report-gate") == "53"
+    assert reports.issue_of_branch("fix/53-x") is None
+    assert reports.issue_of_branch("agent/x-1") is None
+
+
+def test_cli_extract_requires_closes_on_agent_branch(tmp_path, monkeypatch, capsys):
+    import io
+
+    from agentintern.cli import main
+    block = "```json verify-report\n" + json.dumps(reports.VERIFY_EXAMPLE, ensure_ascii=False) + "\n```\n"
+    args = ["-C", str(tmp_path), "report", "extract", str(tmp_path / "r.json"), "--branch", "agent/53-x"]
+    monkeypatch.setattr("sys.stdin", io.StringIO(block))
+    assert main(args) == 1
+    assert "Closes #53" in capsys.readouterr().err
+    monkeypatch.setattr("sys.stdin", io.StringIO("Closes #53\n\n" + block))
+    assert main(args) == 0
+    monkeypatch.setattr("sys.stdin", io.StringIO(block))
+    assert main(args[:-2] + ["--branch", "fix/x"]) == 0
+
+
 ISSUE_BODY = "### Goal\nx\n\n### Acceptance criteria\n- prints `json` output\n- returns exit code 0\n\n### Scope\n- src/a.py\n"
 NUMSTAT = "10\t2\tsrc/a.py\n3\t0\tsrc/auth/login.py\n-\t-\timg.png\n"
 

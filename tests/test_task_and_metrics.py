@@ -254,3 +254,65 @@ def test_blocked_by_category_counts_tasks_not_reports(cfg):
 
     single = metrics.compute([ts[0]], cfg, days=7)
     assert single.blocked == 1 and single.blocked_by_category == {"environment": 1}
+
+
+def _model_task(i, model, reworked):
+    comments = [f"<!-- agentintern:usage model={model} -->"]
+    if reworked:
+        comments.append("<!-- agentintern:rework -->")
+    return _t(i, ["agent:accepted"], comments)
+
+
+def test_first_pass_rate_is_grouped_by_the_model_of_the_last_usage(cfg):
+    old = _t(1, ["agent:accepted"], ["<!-- agentintern:usage model=opus -->",
+                                      "<!-- agentintern:usage model=sonnet -->"])
+    ts = [old, _model_task(2, "sonnet", True), _model_task(3, "opus", False), _model_task(4, "opus", True)]
+    m = metrics.compute(ts, cfg, days=7)
+    assert m.first_pass_rate_by_model == {"opus": 0.5, "sonnet": 0.5}
+    assert m.to_dict()["first_pass_rate_by_model"] == m.first_pass_rate_by_model
+    assert "By model      opus 50% | sonnet 50%" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
+
+
+def test_weekly_shows_a_dash_without_usage(cfg):
+    m = metrics.compute([_t(1, ["agent:accepted"])], cfg, days=7)
+    assert m.first_pass_rate_by_model == {}
+    assert "By model      —" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
+
+
+@pytest.mark.parametrize("milestone", ["v0.2", ""])
+def test_dispatch_children_inherit_parent_milestone(cfg, alm, milestone):
+    parent = alm.create("Parent", "## Acceptance criteria\n- many", milestone=milestone)
+    pulled = task.pull(alm, cfg, parent.id, me="jpeng")
+    (pulled.dir / "plan.md").write_text(PLAN)
+    items = task.dispatch(alm, cfg, parent.id, repo_stage="S2")
+    assert len(items) == 2
+    assert [alm.get(i.task_id).milestone for i in items] == [milestone, milestone]
+
+
+def _usage_comment(minutes: int, model: str, cost: str) -> Comment:
+    body = f"<!-- agentintern:usage model={model} input_tokens=10 output_tokens=5 cost_usd={cost} duration_s=2 -->"
+    return _at(minutes, body)
+
+
+def test_cost_per_accepted_sums_usage_and_takes_latest_model(cfg, alm):
+    t = alm.create("t", "", labels=["agent:accepted"])
+    alm.comment(t.id, "<!-- agentintern:usage model=old cost_usd=0.5 -->")
+    alm.comment(t.id, "<!-- agentintern:usage model=new cost_usd=0.25 -->")
+    m = metrics.compute([alm.get(t.id)], cfg, days=7)
+    assert m.task_usage[0].cost_usd == 0.75 and m.task_usage[0].model == "new"
+    assert m.cost_per_accepted_usd == 0.75
+
+
+def test_cost_per_accepted_orders_by_comment_time_and_exposes_json_fields(cfg):
+    t = _t(1, ["agent:accepted"])
+    t.comments = [_usage_comment(5, "late", "0.25"), _usage_comment(1, "early", "0.5")]
+    m = metrics.compute([t], cfg, days=7)
+    assert m.to_dict()["task_usage"] == [
+        {"id": "1", "model": "late", "tokens": 30, "cost_usd": 0.75, "duration_s": 4.0}]
+    assert m.to_dict()["cost_per_accepted_usd"] == 0.75
+
+
+def test_cost_per_accepted_is_a_dash_without_usage(cfg):
+    m = metrics.compute([_t(1, ["agent:accepted"])], cfg, days=7)
+    assert m.cost_per_accepted_usd is None
+    assert "Cost/accepted —" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")

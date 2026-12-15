@@ -40,6 +40,7 @@ Write `.agentintern/out/verify.json`:
   { ... }
   ```
   ````
+- The PR description must also contain `Closes #<issue>` (`Fixes` / `Resolves` work too); the report gate fails without it, and the issue would not close on merge.
 - When done: `agentintern report validate` → open the PR → `agentintern report post .agentintern/out/verify.json`.
 
 ## Language

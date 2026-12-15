@@ -36,4 +36,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-        run: gh pr view "$PR" --json body -q .body | agentintern report extract
+          HEAD_REF: ${{ github.head_ref }}
+        run: gh pr view "$PR" --json body -q .body | agentintern report extract --branch "$HEAD_REF"

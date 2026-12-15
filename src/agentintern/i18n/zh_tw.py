@@ -142,11 +142,13 @@ MESSAGES = {
     "weekly.stage": "階段          {stage} → 目標 {target}（缺：{missing}）",
     "weekly.period": "本期          派出 {dispatched} | 接受 {accepted} | 重做 {rework} | 阻塞 {blocked} | 進行中 {in_progress}",
     "weekly.first_pass": "一次通過率    {value}",
+    "weekly.first_pass_by_model": "各 model 通過率 {value}",
     "weekly.blocked_rate": "阻塞率        {value}",
     "weekly.lead_time": "交付時間      中位數 {value} 小時",
     "weekly.touches": "介入次數      平均每個任務 {value} 次",
     "weekly.review_wait": "等待 review   中位數 {value} 小時",
     "weekly.intervention": "接手時間      平均每個任務 {value} 分鐘",
+    "weekly.cost_per_accepted": "每件驗收成本  {value}",
     "weekly.blocked_by": "阻塞分類      {value}",
     "weekly.stuck": "卡住          {value}",
     "weekly.footer": "> 使用量是投入，不是產出。這份週報只算交付與阻塞；\n"
