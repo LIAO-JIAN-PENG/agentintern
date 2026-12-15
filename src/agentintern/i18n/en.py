@@ -144,6 +144,7 @@ MESSAGES = {
     "weekly.period": "This period   dispatched {dispatched} | accepted {accepted} | rework {rework} | "
                      "blocked {blocked} | in progress {in_progress}",
     "weekly.first_pass": "First pass    {value}",
+    "weekly.first_pass_by_model": "By model      {value}",
     "weekly.blocked_rate": "Blocked rate  {value}",
     "weekly.lead_time": "Lead time     median {value} h",
     "weekly.touches": "Touches       avg {value} / task",

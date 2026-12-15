@@ -10,7 +10,7 @@ from functools import partial
 from . import i18n
 from .alm import Task
 from .config import Config
-from .markers import ACCEPT, BLOCKED, HANDOFF, PULL, REWORK, VERIFY, has_dispatch_signal
+from .markers import ACCEPT, BLOCKED, HANDOFF, PULL, REWORK, VERIFY, has_dispatch_signal, parse_usage
 from .premises import Premise
 
 INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
@@ -46,9 +46,19 @@ class Metrics:
     touches_avg: float | None = None
     review_wait_h_median: float | None = None
     blocked_by_category: dict[str, int] = field(default_factory=dict)
+    first_pass_rate_by_model: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def task_model(t: Task) -> str | None:
+    model = None
+    for c in t.comments:
+        usage = parse_usage(c.body)
+        if usage and usage.get("model"):
+            model = usage["model"]
+    return model
 
 
 def _is_agent_task(t: Task, L: dict) -> bool:
@@ -102,6 +112,8 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
     m = Metrics(window_days=days)
     cats: Counter = Counter()
     first_pass = 0
+    accepted_by_model: Counter = Counter()
+    first_pass_by_model: Counter = Counter()
     leads: list[float] = []
     interventions: list[int] = []
     touches: list[int] = []
@@ -123,8 +135,13 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
             cats.update(set(blocks))
         if L["accepted"] in t.labels:
             m.accepted += 1
-            if reworks == 0 and not blocks:
+            model = task_model(t)
+            passed = reworks == 0 and not blocks
+            if passed:
                 first_pass += 1
+            if model:
+                accepted_by_model[model] += 1
+                first_pass_by_model[model] += passed
             c0, c1 = _dt(t.created_at), _dt(t.closed_at)
             if c0 and c1:
                 leads.append((c1 - c0).total_seconds() / 3600)
@@ -143,6 +160,9 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
     m.blocked_by_category = {p.value: cats.get(p.value, 0) for p in Premise if cats.get(p.value)}
     if m.accepted:
         m.first_pass_rate = round(first_pass / m.accepted, 3)
+    m.first_pass_rate_by_model = {
+        k: round(first_pass_by_model[k] / n, 3) for k, n in sorted(accepted_by_model.items())
+    }
     if m.dispatched:
         m.blocked_rate = round(m.blocked / m.dispatched, 3)
     if leads:
@@ -169,12 +189,14 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
     intervention = m.intervention_min_avg if m.intervention_min_avg is not None else "—"
     touches = m.touches_avg if m.touches_avg is not None else "—"
     review_wait = m.review_wait_h_median if m.review_wait_h_median is not None else "—"
+    by_model = " | ".join(f"{k} {_pct(v)}" for k, v in m.first_pass_rate_by_model.items()) or "—"
     body = [
         say("weekly.stage", stage=stage, target=target, missing=", ".join(weakest) or "—"),
         "",
         say("weekly.period", dispatched=m.dispatched, accepted=m.accepted, rework=m.rework, blocked=m.blocked,
             in_progress=m.in_progress),
         say("weekly.first_pass", value=_pct(m.first_pass_rate)),
+        say("weekly.first_pass_by_model", value=by_model),
         say("weekly.blocked_rate", value=_pct(m.blocked_rate)),
         say("weekly.lead_time", value=lead),
         say("weekly.touches", value=touches),
