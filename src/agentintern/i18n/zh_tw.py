@@ -148,6 +148,7 @@ MESSAGES = {
     "weekly.touches": "介入次數      平均每個任務 {value} 次",
     "weekly.review_wait": "等待 review   中位數 {value} 小時",
     "weekly.intervention": "接手時間      平均每個任務 {value} 分鐘",
+    "weekly.cost_per_accepted": "每件驗收成本  {value}",
     "weekly.blocked_by": "阻塞分類      {value}",
     "weekly.stuck": "卡住          {value}",
     "weekly.footer": "> 使用量是投入，不是產出。這份週報只算交付與阻塞；\n"

@@ -42,3 +42,59 @@ def test_pull_cli_warns_but_completes(cfg, alm, monkeypatch, capsys):
     captured = capsys.readouterr()
     assert i18n.t("en", "task.pull.not_assigned", task=t.id, who="jpeng") in captured.err
     assert "worktree:" in captured.out
+
+
+def _recording_git(monkeypatch, real=task.git):
+    calls = []
+
+    def fake(root, *args, check=True):
+        calls.append(args)
+        return real(root, *args, check=check)
+
+    monkeypatch.setattr(task, "git", fake)
+    return calls
+
+
+def test_pull_fetches_origin_main_and_starts_from_it(cfg, alm, monkeypatch):
+    t = alm.create("Fresh start", "")
+    calls = _recording_git(monkeypatch)
+
+    task.pull(alm, cfg, t.id, me="jpeng")
+
+    assert ("fetch", "origin", "main") in calls
+    assert calls.index(("fetch", "origin", "main")) < next(i for i, c in enumerate(calls) if c[:2] == ("worktree", "add"))
+
+
+def test_pull_starts_new_branch_from_origin_main_when_available(cfg, alm, monkeypatch):
+    t = alm.create("Fresh start", "")
+    real = task.git
+
+    def fake(root, *args, check=True):
+        if args[:2] == ("rev-parse", "--verify"):
+            return "abc123"
+        if args[:1] == ("fetch",):
+            return ""
+        return real(root, *args, check=check)
+
+    calls = []
+    monkeypatch.setattr(task, "git", lambda root, *a, check=True: calls.append(a) or (
+        "" if a[:2] == ("worktree", "add") else fake(root, *a, check=check)))
+
+    task.pull(alm, cfg, t.id, me="jpeng")
+
+    add = next(c for c in calls if c[:2] == ("worktree", "add"))
+    assert add[-1] == "origin/main"
+
+
+def test_pull_with_existing_branch_does_not_fetch_or_create(cfg, alm, monkeypatch):
+    t = alm.create("Existing work", "")
+    first = task.pull(alm, cfg, t.id, me="jpeng")
+    task.git(cfg.root, "worktree", "remove", str(first.worktree))
+    calls = _recording_git(monkeypatch)
+
+    again = task.pull(alm, cfg, t.id, me="jpeng")
+
+    assert again.branch == first.branch
+    assert not any(c[0] == "fetch" for c in calls)
+    assert not any("-b" in c for c in calls)
+    assert again.worktree.exists()
