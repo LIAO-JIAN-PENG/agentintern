@@ -98,3 +98,29 @@ def test_pull_with_existing_branch_does_not_fetch_or_create(cfg, alm, monkeypatc
     assert not any(c[0] == "fetch" for c in calls)
     assert not any("-b" in c for c in calls)
     assert again.worktree.exists()
+
+
+def test_pull_remote_only_branch_fetches_it_before_creating_the_worktree(cfg, alm, monkeypatch):
+    t = alm.create("Remote only", "")
+    br = task.branch_for(t.id, t.title)
+    real = task.git
+    calls = []
+
+    def fake(root, *args, check=True):
+        calls.append(args)
+        if args[:1] == ("branch",) and "--list" in args:
+            return ""
+        if args[:1] == ("ls-remote",):
+            return f"abc\trefs/heads/{br}"
+        if args[:1] == ("fetch",) or args[:2] == ("worktree", "add"):
+            return ""
+        return real(root, *args, check=check)
+
+    monkeypatch.setattr(task, "git", fake)
+
+    task.pull(alm, cfg, t.id, me="jpeng")
+
+    fetch = calls.index(("fetch", "origin", br))
+    add = next(i for i, c in enumerate(calls) if c[:2] == ("worktree", "add"))
+    assert fetch < add
+    assert calls[add][-1] == f"origin/{br}"

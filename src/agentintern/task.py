@@ -101,6 +101,7 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
         elif git(cfg.root, "branch", "--list", br, check=False):
             git(cfg.root, "worktree", "add", str(wt), br)
         else:
+            git(cfg.root, "fetch", "origin", br)
             git(cfg.root, "worktree", "add", "-b", br, str(wt), f"origin/{br}")
     copied = copy_worktreeinclude(cfg.root, wt)
 
