@@ -15,7 +15,8 @@ AC_HEADING = re.compile(r"(?im)^#{1,6}\s*(驗收條件|驗收|acceptance criteri
 SCOPE_HEADING = re.compile(r"(?im)^#{1,6}\s*(影響範圍|變更範圍|scope|files|affected paths?)\s*$")
 ANY_HEADING = re.compile(r"(?m)^#{1,6}\s+")
 PREREQ_LABEL = re.compile(
-    r"(?im)^(?:#{1,6}\s*|\*\*\s*)(?:前置條件|前提條件|prerequisites?)\s*(?:[:：]\s*)?(?:\*\*)?[:：]?\s*$"
+    r"(?im)^(?:#{1,6}[ \t]*|\*\*[ \t]*)(?:前置條件|前提條件|prerequisites?)"
+    r"(?:[ \t]*[:：])?(?:[ \t]*\*\*)?(?:[ \t]*[:：])?(?=[ \t]*$|(?<=[:：*])[ \t]*\S)[ \t]*(?P<inline>.*)$"
 )
 BOLD_LABEL = re.compile(r"^\*\*[^*]+\*\*\s*[:：]?\s*$")
 ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+?)\s*$")
@@ -104,7 +105,7 @@ def prerequisites(body: str) -> list[str]:
     m = PREREQ_LABEL.search(body)
     if not m:
         return []
-    items = []
+    items = [m.group("inline").strip()] if m.group("inline").strip() else []
     for line in body[m.end():].splitlines():
         if ANY_HEADING.match(line) or BOLD_LABEL.match(line.strip()):
             break

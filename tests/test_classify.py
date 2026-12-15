@@ -182,3 +182,29 @@ def test_prerequisites_chinese_heading():
 
 def test_no_prerequisites_output_unchanged():
     assert classify(GOOD, "S3", HIGH).to_markdown() == GOOD_MARKDOWN_EN
+
+
+ISSUE_44_BODY = GOOD + """
+**前置條件**：專用的 agent 身分（GitHub App、`AGENTINTERN_BOT_TOKEN`、`alm.agent_login`）需先由維護者建立。
+
+### Roadmap
+v0.2
+"""
+
+
+def test_inline_prerequisite_from_issue_44_body():
+    r = classify(ISSUE_44_BODY, "S3", HIGH)
+    assert r.verdict == "complex"
+    assert r.prerequisites == ["專用的 agent 身分（GitHub App、`AGENTINTERN_BOT_TOKEN`、`alm.agent_login`）需先由維護者建立。"]
+
+
+def test_inline_prerequisite_english_with_following_items():
+    body = GOOD + "\n**Prerequisites**: a bot identity must exist.\n- set the token\n\n### Roadmap\nv0.2\n"
+    r = classify(body, "S3", HIGH)
+    assert r.verdict == "complex"
+    assert r.prerequisites == ["a bot identity must exist.", "set the token"]
+
+
+def test_prerequisites_word_in_prose_is_not_a_label():
+    body = GOOD + "\nPrerequisites are fine here.\n"
+    assert classify(body, "S3", HIGH).prerequisites == []
