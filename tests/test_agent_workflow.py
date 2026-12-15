@@ -64,3 +64,16 @@ def test_allowed_bots_comes_with_an_explicit_permission_mode():
     agent_step = _job("run").split("- name: Claude Code", 1)[1].split("\n      - ", 1)[0]
     claude_args = next(line for line in agent_step.splitlines() if "claude_args:" in line)
     assert "allowed_bots:" not in agent_step or "--permission-mode auto" in claude_args
+
+
+FEEDBACK_YML = (Path(__file__).parents[1] / ".github/workflows/feedback.yml").read_text(encoding="utf-8")
+
+
+def test_feedback_restarts_the_agent_instead_of_commenting():
+    assert "agentintern task ci-retry" in FEEDBACK_YML and "actions: write" in FEEDBACK_YML
+    assert "gh issue comment" not in FEEDBACK_YML
+
+
+def test_agent_workflow_takes_ci_run_and_tells_the_agent_to_reuse_the_branch():
+    assert re.search(r"ci_run:\n(?:\s+.*\n)*?\s+required: false", AGENT_YML)
+    assert "inputs.ci_run" in AGENT_YML and "Do not open a new PR" in AGENT_YML

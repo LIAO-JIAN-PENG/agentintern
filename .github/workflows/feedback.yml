@@ -6,21 +6,26 @@ on:
 
 permissions:
   issues: write
-  pull-requests: read
-  actions: read
+  actions: write
+  contents: read
 
 jobs:
   ci-failed:
     if: github.event.workflow_run.conclusion == 'failure' && startsWith(github.event.workflow_run.head_branch, 'agent/')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
       BRANCH: ${{ github.event.workflow_run.head_branch }}
       RUN_ID: ${{ github.event.workflow_run.id }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
     steps:
-      - name: Send the failed log back to the agent (the @agentintern comment re-triggers agent.yml)
+      # why: a comment made with github.token never starts another workflow, but workflow_dispatch does
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install .
+      - name: Put the issue back in progress and restart the agent on the same branch
         run: |
           ISSUE="${BRANCH#agent/}"; ISSUE="${ISSUE%%-*}"
-          LOG=$(gh run view "$RUN_ID" -R "$GITHUB_REPOSITORY" --log-failed | tail -n 80)
-          printf '@agentintern CI failed. Please fix it and deliver a new verify report.\n\n<details><summary>failed log</summary>\n\n```\n%s\n```\n</details>\n<!-- agentintern:ci-fail -->\n' "$LOG" \
-            | gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file -
+          agentintern task ci-retry "$ISSUE" --run-url "$RUN_URL" --ci-run "$RUN_ID"

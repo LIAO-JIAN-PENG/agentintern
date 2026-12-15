@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from . import i18n, reports
 from .alm import ALM, norm_id
-from .markers import hole_marker, marker
+from .markers import CI_RETRY, hole_marker, marker
 from .premises import Premise
 
 LABEL_COLORS = {
@@ -81,6 +81,28 @@ def fail_environment(alm: ALM, labels: dict, task_id: str, run_url: str, languag
                      f"{marker('blocked', category=Premise.ENVIRONMENT.value)}")
     open_hole(alm, tid, Premise.ENVIRONMENT.value, i18n.t(language, "comment.run_failed", url=run_url), [], run_url,
               language)
+    return True
+
+
+def retry_after_ci_failure(alm: ALM, labels: dict, task_id: str, run_url: str, ci_run: str, max_retries: int,
+                           language: str = i18n.DEFAULT) -> bool:
+    tid = norm_id(task_id)
+    task = alm.get(tid)
+    if task.state != "open" or labels["review"] not in task.labels:
+        return False
+    used = sum(1 for c in task.comments if CI_RETRY.search(c.body))
+    if used >= max_retries:
+        exhausted = i18n.t(language, "comment.ci_retry_exhausted", max=max_retries, url=run_url)
+        alm.remove_labels(tid, [labels["review"]])
+        alm.add_labels(tid, [labels["blocked"], f"{labels['blocked_prefix']}{Premise.VERIFICATION.value}"])
+        alm.comment(tid, f"{exhausted}\n{marker('blocked', category=Premise.VERIFICATION.value)}")
+        open_hole(alm, tid, Premise.VERIFICATION.value, exhausted, [], run_url, language)
+        return False
+    alm.remove_labels(tid, [labels["review"]])
+    alm.add_labels(tid, [labels["in_progress"]])
+    note = i18n.t(language, "comment.ci_retry", url=run_url, n=used + 1, max=max_retries)
+    alm.comment(tid, f"{note}\n{marker('ci-retry', run=ci_run)}")
+    alm.trigger_agent(tid, ci_run)
     return True
 
 

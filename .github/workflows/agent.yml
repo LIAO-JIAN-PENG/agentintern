@@ -11,6 +11,11 @@ on:
         description: issue number to run the agent on (sent by agentintern auto-dispatch)
         required: true
         type: string
+      ci_run:
+        description: id of a failed CI run on this task's PR; the agent fixes that branch (sent by feedback)
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: agent-${{ github.event.issue.number || inputs.issue }}
@@ -63,6 +68,7 @@ jobs:
           allowed_bots: "github-actions"
           prompt: |
             You are the remote development agent for the agentintern repo. Task: issue #${{ env.AGENTINTERN_TASK }}.
+            ${{ inputs.ci_run != '' && format('CI run {0} failed on the open PR for this task. Do not open a new PR: check out the existing agent/{1}-* branch, read the log with `gh run view {0} --log-failed`, fix it, push to that branch, update the verify-report block in the PR description, then deliver a new verify report as in step 3.', inputs.ci_run, env.AGENTINTERN_TASK) || '' }}
             1. Read CLAUDE.md and the issue (gh issue view ${{ env.AGENTINTERN_TASK }} --comments).
             2. Implement on branch agent/${{ env.AGENTINTERN_TASK }}-<slug> (slug: 2-5 lowercase words from the title, e.g. agent/12-audit-evidence); run `pytest -q` and `ruff check src tests`.
             3. Before stopping you must do one of:

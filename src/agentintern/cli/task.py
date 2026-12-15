@@ -40,6 +40,14 @@ def _run_failed(a, cfg, alm) -> None:
     out("✔ marked blocked:environment" if changed else "report already delivered; labels unchanged")
 
 
+def _ci_retry(a, cfg, alm) -> None:
+    if not (a.run_url and a.ci_run):
+        raise ValueError("ci-retry needs --run-url and --ci-run")
+    retried = workflow.retry_after_ci_failure(alm, cfg.labels, a.task, a.run_url, a.ci_run,
+                                              cfg["feedback"]["ci_retries"], cfg.language)
+    out("✔ agent restarted on the same branch" if retried else "no retry: not in review, or retries used up")
+
+
 def _local_note(say, local: task.LocalTask) -> str:
     where = say("task.list.worktree", branch=local.branch) if local.worktree else say("task.list.folder_only")
     extras = [say(k) for k, on in (("task.list.dirty", local.dirty), ("task.list.handed_off", local.handed_off)) if on]
@@ -108,7 +116,7 @@ def _clean(a, cfg, alm) -> None:
 
 
 ACTIONS = {"list": _list, "show": _show, "pull": _pull, "dispatch": _dispatch, "done": _done,
-           "run-failed": _run_failed, "clean": _clean}
+           "run-failed": _run_failed, "ci-retry": _ci_retry, "clean": _clean}
 
 
 def cmd_task(a, cfg):
@@ -128,7 +136,8 @@ def register(sub) -> None:
     s.add_argument("--stage", choices=STAGES)
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--no-push-check", action="store_true")
-    s.add_argument("--run-url", help="failed workflow run URL (run-failed)")
+    s.add_argument("--run-url", help="failed workflow run URL (run-failed, ci-retry)")
+    s.add_argument("--ci-run", help="id of the failed CI run (ci-retry)")
     s.add_argument("--keep", action="store_true", help="keep the worktree after done")
     s.add_argument("--state", choices=["open", "closed", "all"], default="open", help="remote tasks to list (list)")
     s.add_argument("--label", help="only tasks carrying this label (list)")

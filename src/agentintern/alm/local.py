@@ -19,6 +19,7 @@ class LocalALM:
         self.path = path
         self.me = me
         self.triggered: list[str] = []
+        self.triggered_ci_runs: dict[str, str] = {}
 
     def _load(self) -> dict[str, Task]:
         if not self.path.exists():
@@ -98,8 +99,10 @@ class LocalALM:
             t.state, t.closed_at = "closed", _now()
         self._mut(task_id, f)
 
-    def trigger_agent(self, task_id: str) -> None:
+    def trigger_agent(self, task_id: str, ci_run: str = "") -> None:
         self.triggered.append(norm_id(task_id))
+        if ci_run:
+            self.triggered_ci_runs[norm_id(task_id)] = ci_run
 
     def ensure_labels(self, labels: dict[str, str]) -> None:
         return None
