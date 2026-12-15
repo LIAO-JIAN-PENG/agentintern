@@ -270,7 +270,7 @@ def test_first_pass_rate_is_grouped_by_the_model_of_the_last_usage(cfg):
     m = metrics.compute(ts, cfg, days=7)
     assert m.first_pass_rate_by_model == {"opus": 0.5, "sonnet": 0.5}
     assert m.to_dict()["first_pass_rate_by_model"] == m.first_pass_rate_by_model
-    assert "By model      opus 50% | sonnet 50%" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
+    assert "By model      opus 50% (1 / 2) | sonnet 50% (1 / 2)" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
 
 
 def test_weekly_shows_a_dash_without_usage(cfg):
@@ -316,3 +316,22 @@ def test_cost_per_accepted_is_a_dash_without_usage(cfg):
     m = metrics.compute([_t(1, ["agent:accepted"])], cfg, days=7)
     assert m.cost_per_accepted_usd is None
     assert "Cost/accepted —" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
+
+
+def test_weekly_shows_numerators_and_denominators_for_partial_usage(cfg):
+    with_usage = _t(1, ["agent:accepted"], ["<!-- agentintern:usage model=opus cost_usd=0.5 -->"])
+    without = _t(2, ["agent:accepted"])
+    m = metrics.compute([with_usage, without], cfg, days=7)
+    d = m.to_dict()
+    assert (d["first_pass"], d["accepted_with_cost"]) == (2, 1)
+    assert d["first_pass_by_model"] == {"opus": 1} and d["accepted_by_model"] == {"opus": 1}
+    md = metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
+    assert "Cost/accepted $0.5 (1 / 2 accepted tasks with usage)" in md
+    assert "By model      opus 100% (1 / 1)" in md
+    assert "First pass    100% (2 / 2)" in md
+
+
+def test_weekly_keeps_dashes_without_any_usage_counts(cfg):
+    m = metrics.compute([], cfg, days=7)
+    md = metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
+    assert "Cost/accepted —" in md and "By model      —" in md and "First pass    —" in md

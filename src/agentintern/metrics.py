@@ -58,6 +58,10 @@ class Metrics:
     cost_per_accepted_usd: float | None = None
     task_usage: list[TaskUsage] = field(default_factory=list)
     first_pass_rate_by_model: dict[str, float] = field(default_factory=dict)
+    first_pass: int = 0
+    accepted_with_cost: int = 0
+    first_pass_by_model: dict[str, int] = field(default_factory=dict)
+    accepted_by_model: dict[str, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -199,6 +203,10 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
     m.blocked_by_category = {p.value: cats.get(p.value, 0) for p in Premise if cats.get(p.value)}
     if m.accepted:
         m.first_pass_rate = round(first_pass / m.accepted, 3)
+    m.first_pass = first_pass
+    m.accepted_with_cost = len(accepted_costs)
+    m.first_pass_by_model = {k: first_pass_by_model[k] for k in sorted(accepted_by_model)}
+    m.accepted_by_model = dict(sorted(accepted_by_model.items()))
     m.first_pass_rate_by_model = {
         k: round(first_pass_by_model[k] / n, 3) for k, n in sorted(accepted_by_model.items())
     }
@@ -230,14 +238,19 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
     intervention = m.intervention_min_avg if m.intervention_min_avg is not None else "—"
     touches = m.touches_avg if m.touches_avg is not None else "—"
     review_wait = m.review_wait_h_median if m.review_wait_h_median is not None else "—"
-    by_model = " | ".join(f"{k} {_pct(v)}" for k, v in m.first_pass_rate_by_model.items()) or "—"
-    cost = "—" if m.cost_per_accepted_usd is None else f"${m.cost_per_accepted_usd}"
+    by_model = " | ".join(
+        say("weekly.rate_of", rate=_pct(v), name=k, passed=m.first_pass_by_model[k], total=m.accepted_by_model[k])
+        for k, v in m.first_pass_rate_by_model.items()) or "—"
+    first_pass = "—" if m.first_pass_rate is None else say(
+        "weekly.rate_counts", rate=_pct(m.first_pass_rate), passed=m.first_pass, total=m.accepted)
+    cost = "—" if m.cost_per_accepted_usd is None else say(
+        "weekly.cost_coverage", cost=m.cost_per_accepted_usd, covered=m.accepted_with_cost, total=m.accepted)
     body = [
         say("weekly.stage", stage=stage, target=target, missing=", ".join(weakest) or "—"),
         "",
         say("weekly.period", dispatched=m.dispatched, accepted=m.accepted, rework=m.rework, blocked=m.blocked,
             in_progress=m.in_progress),
-        say("weekly.first_pass", value=_pct(m.first_pass_rate)),
+        say("weekly.first_pass", value=first_pass),
         say("weekly.first_pass_by_model", value=by_model),
         say("weekly.blocked_rate", value=_pct(m.blocked_rate)),
         say("weekly.lead_time", value=lead),
