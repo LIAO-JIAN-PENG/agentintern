@@ -110,6 +110,8 @@ MESSAGES = {
     "classify.reason.stage_too_low": "repo 在 {repo}，這個任務需要 {required}（派出去只會被阻塞退回）",
     "classify.reason.not_automatable": "有驗收條件無法自動驗證（缺少需求前提，請先改寫 spec）",
     "classify.reason.unsure": "有驗收條件不確定能否自動驗證（⚠️，留給 agent 或人判斷）",
+    "classify.prerequisites_heading": "**前置條件**",
+    "classify.reason.prerequisites": "issue 列有前置條件，未滿足前不建議派工",
     "classify.reason.ok": "所有驗收條件都能自動驗證，repo 階段也足夠",
     "classify.suggest.add_criteria": "在「## 驗收條件」下列出可觀察的結果，例如「執行 X 會印出 Y」",
     "classify.suggest.rewrite": "把「{text}」改寫成可量測的條件（數字、狀態、輸出）",

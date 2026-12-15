@@ -136,3 +136,75 @@ def test_ensure_labels_includes_risk_labels(cfg):
 
     colors = workflow.label_colors(cfg.labels)
     assert {"risk:low", "risk:medium", "risk:high"} <= set(colors)
+
+
+PREREQ_BODY = GOOD + """
+**Prerequisites**
+- create a dedicated bot identity
+- set `AGENTINTERN_BOT_TOKEN`
+
+### Roadmap
+v0.2
+"""
+
+GOOD_MARKDOWN_EN = """\
+## Classification: 🟢 routine → can be labeled agent-ready
+
+- Risk: **low**
+- Required stage: S2; repo is at: S3
+
+| Acceptance criterion | Automatable | Reason |
+|---|---|---|
+| `agentintern audit --json` output contains a `stage` field | ✅ | has an observable output/state |
+| returns stage = S0 when CLAUDE.md is missing | ✅ | has an observable output/state |
+
+**Reasons**
+- all acceptance criteria are automatable and the repo stage is sufficient
+
+<!-- agentintern:classify verdict=routine risk=low -->"""
+
+
+def test_prerequisites_block_routine_verdict():
+    r = classify(PREREQ_BODY, "S3", HIGH)
+    assert r.verdict == "complex"
+    assert r.prerequisites == ["create a dedicated bot identity", "set `AGENTINTERN_BOT_TOKEN`"]
+    md = r.to_markdown()
+    assert "create a dedicated bot identity" in md
+    assert "can be labeled agent-ready" not in md
+
+
+def test_prerequisites_chinese_heading():
+    body = GOOD + "\n### 前置條件\n- 先建立專用 bot 身分\n"
+    r = classify(body, "S3", HIGH, language="zh-TW")
+    assert r.verdict == "complex"
+    assert "先建立專用 bot 身分" in r.to_markdown()
+
+
+def test_no_prerequisites_output_unchanged():
+    assert classify(GOOD, "S3", HIGH).to_markdown() == GOOD_MARKDOWN_EN
+
+
+ISSUE_44_BODY = GOOD + """
+**前置條件**：專用的 agent 身分（GitHub App、`AGENTINTERN_BOT_TOKEN`、`alm.agent_login`）需先由維護者建立。
+
+### Roadmap
+v0.2
+"""
+
+
+def test_inline_prerequisite_from_issue_44_body():
+    r = classify(ISSUE_44_BODY, "S3", HIGH)
+    assert r.verdict == "complex"
+    assert r.prerequisites == ["專用的 agent 身分（GitHub App、`AGENTINTERN_BOT_TOKEN`、`alm.agent_login`）需先由維護者建立。"]
+
+
+def test_inline_prerequisite_english_with_following_items():
+    body = GOOD + "\n**Prerequisites**: a bot identity must exist.\n- set the token\n\n### Roadmap\nv0.2\n"
+    r = classify(body, "S3", HIGH)
+    assert r.verdict == "complex"
+    assert r.prerequisites == ["a bot identity must exist.", "set the token"]
+
+
+def test_prerequisites_word_in_prose_is_not_a_label():
+    body = GOOD + "\nPrerequisites are fine here.\n"
+    assert classify(body, "S3", HIGH).prerequisites == []

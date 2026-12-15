@@ -111,6 +111,8 @@ MESSAGES = {
     "classify.reason.not_automatable": "some acceptance criteria cannot be verified automatically "
                                        "(requirement premise missing, rewrite the spec first)",
     "classify.reason.unsure": "some acceptance criteria may or may not be automatable (⚠️, left for an agent or human to judge)",
+    "classify.prerequisites_heading": "**Prerequisites**",
+    "classify.reason.prerequisites": "prerequisites are listed; do not dispatch until they are met",
     "classify.reason.ok": "all acceptance criteria are automatable and the repo stage is sufficient",
     "classify.suggest.add_criteria": "list observable outcomes under \"## Acceptance criteria\", e.g. \"running X prints Y\"",
     "classify.suggest.rewrite": "rewrite \"{text}\" as a measurable condition (a number, a state, an output)",
