@@ -166,6 +166,7 @@ See [docs/DOGFOODING.md](docs/DOGFOODING.md).
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Glossary](docs/GLOSSARY.md)
+- [Maintainer guide](docs/MAINTAINER.md)
 - [ADRs](docs/adr/)
 
 Every doc has a Traditional Chinese version in `docs/zh-tw/`, except ADRs, which are English only. CI fails when a translation falls behind.
