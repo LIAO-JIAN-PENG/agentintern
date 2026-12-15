@@ -74,7 +74,12 @@ class GitHubALM:
             return "pr"
         repo = self.repo or "{owner}/{repo}"
         refs = self.run(["api", f"repos/{repo}/git/matching-refs/heads/{prefix}", "-q", ".[].ref"], None)
-        return "branch" if refs.strip() else ""
+        return "branch" if any(self._ahead_of_main(repo, ref) for ref in refs.split()) else ""
+
+    def _ahead_of_main(self, repo: str, ref: str) -> bool:
+        branch = ref.removeprefix("refs/heads/")
+        out = self.run(["api", f"repos/{repo}/compare/main...{branch}", "-q", ".ahead_by"], None)
+        return out.strip() != "0"
 
     def list(self, label: str | None = None, state: str = "all", limit: int = 300) -> list[Task]:
         args = ["issue", "list", *self._r(), "--state", state, "--limit", str(limit), "--json", FIELDS + ",comments"]
