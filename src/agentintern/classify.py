@@ -14,6 +14,10 @@ from .premises import stage_index
 AC_HEADING = re.compile(r"(?im)^#{1,6}\s*(驗收條件|驗收|acceptance criteria|acceptance|ac)\s*$")
 SCOPE_HEADING = re.compile(r"(?im)^#{1,6}\s*(影響範圍|變更範圍|scope|files|affected paths?)\s*$")
 ANY_HEADING = re.compile(r"(?m)^#{1,6}\s+")
+PREREQ_LABEL = re.compile(
+    r"(?im)^(?:#{1,6}\s*|\*\*\s*)(?:前置條件|前提條件|prerequisites?)\s*(?:[:：]\s*)?(?:\*\*)?[:：]?\s*$"
+)
+BOLD_LABEL = re.compile(r"^\*\*[^*]+\*\*\s*[:：]?\s*$")
 ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+?)\s*$")
 
 VAGUE = ["好用", "體驗", "一樣好", "順手", "合理", "適當", "優化", "改善", "盡量", "美觀", "順暢", "友善", "快一點", "更好", "正常運作",
@@ -46,6 +50,7 @@ class ClassifyResult:
     criteria: list[Criterion] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
     suggestions: list[str] = field(default_factory=list)
+    prerequisites: list[str] = field(default_factory=list)
     language: str = i18n.DEFAULT
 
     def to_dict(self) -> dict:
@@ -70,6 +75,8 @@ class ClassifyResult:
         lines += [f"| {c.text} | {icon[c.automatable]} | {c.reason} |" for c in self.criteria] or [f"| {say('common.none')} | ❌ | |"]
         if self.reasons:
             lines += ["", say("classify.reasons_heading"), *[f"- {r}" for r in self.reasons]]
+        if self.prerequisites:
+            lines += ["", say("classify.prerequisites_heading"), *[f"- {p}" for p in self.prerequisites]]
         if self.suggestions:
             lines += ["", say("classify.suggestions_heading"), *[f"- {s}" for s in self.suggestions]]
         lines.append(f"\n{marker('classify', verdict=self.verdict, risk=self.risk)}")
@@ -91,6 +98,21 @@ def _section(body: str, heading: re.Pattern) -> list[str]:
         elif line.strip() and not items and not line.strip().startswith(("_", "<!--")):
             items.append(line.strip())
     return [i for i in items if i.lower() not in ("_no response_", "n/a", "無")]
+
+
+def prerequisites(body: str) -> list[str]:
+    m = PREREQ_LABEL.search(body)
+    if not m:
+        return []
+    items = []
+    for line in body[m.end():].splitlines():
+        if ANY_HEADING.match(line) or BOLD_LABEL.match(line.strip()):
+            break
+        im = ITEM.match(line)
+        text = im.group(1).strip() if im else line.strip()
+        if text and not text.startswith("<!--"):
+            items.append(text)
+    return items
 
 
 def acceptance_criteria(body: str) -> list[str]:
@@ -161,8 +183,13 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
     if stage_index(repo_stage) < stage_index(required):
         reasons.append(say("classify.reason.stage_too_low", repo=repo_stage, required=required))
 
+    prereqs = prerequisites(body)
+    if prereqs:
+        reasons.append(say("classify.reason.prerequisites"))
+
     routine = (
-        bool(crits)
+        not prereqs
+        and bool(crits)
         and all(c.automatable == "yes" for c in crits)
         and stage_index(repo_stage) >= stage_index(required)
     )
@@ -182,5 +209,6 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
         criteria=crits,
         reasons=reasons,
         suggestions=sugg,
+        prerequisites=prereqs,
         language=language,
     )
