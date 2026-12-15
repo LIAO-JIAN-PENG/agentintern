@@ -87,6 +87,9 @@ class LocalALM:
             t.labels = [x for x in t.labels if x not in labels]
         self._mut(task_id, f)
 
+    def current_user(self) -> str:
+        return self.me
+
     def assign(self, task_id: str, login: str) -> None:
         self._mut(task_id, lambda t: t.assignees.append(login) if login not in t.assignees else None)
 

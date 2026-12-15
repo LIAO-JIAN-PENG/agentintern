@@ -211,6 +211,7 @@ MESSAGES = {
     "task.show.comments": "comments: {count}",
     "task.show.local": "local: {path}",
     "task.show.not_local": "local: none (not pulled)",
+    "task.pull.not_assigned": "warning: #{task} has no assignee {who} after pulling; set AGENTINTERN_ME to your ALM login",
     "task.needs_task": "`task {action}` needs a task id",
 
     "eval.not_finished": "task #{task} is not finished (no accept marker and no blocked report); nothing captured",
