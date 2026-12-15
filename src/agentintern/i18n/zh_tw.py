@@ -142,6 +142,7 @@ MESSAGES = {
     "weekly.stage": "階段          {stage} → 目標 {target}（缺：{missing}）",
     "weekly.period": "本期          派出 {dispatched} | 接受 {accepted} | 重做 {rework} | 阻塞 {blocked} | 進行中 {in_progress}",
     "weekly.first_pass": "一次通過率    {value}",
+    "weekly.first_pass_by_model": "各 model 通過率 {value}",
     "weekly.blocked_rate": "阻塞率        {value}",
     "weekly.lead_time": "交付時間      中位數 {value} 小時",
     "weekly.touches": "介入次數      平均每個任務 {value} 次",

@@ -256,6 +256,29 @@ def test_blocked_by_category_counts_tasks_not_reports(cfg):
     assert single.blocked == 1 and single.blocked_by_category == {"environment": 1}
 
 
+def _model_task(i, model, reworked):
+    comments = [f"<!-- agentintern:usage model={model} -->"]
+    if reworked:
+        comments.append("<!-- agentintern:rework -->")
+    return _t(i, ["agent:accepted"], comments)
+
+
+def test_first_pass_rate_is_grouped_by_the_model_of_the_last_usage(cfg):
+    old = _t(1, ["agent:accepted"], ["<!-- agentintern:usage model=opus -->",
+                                      "<!-- agentintern:usage model=sonnet -->"])
+    ts = [old, _model_task(2, "sonnet", True), _model_task(3, "opus", False), _model_task(4, "opus", True)]
+    m = metrics.compute(ts, cfg, days=7)
+    assert m.first_pass_rate_by_model == {"opus": 0.5, "sonnet": 0.5}
+    assert m.to_dict()["first_pass_rate_by_model"] == m.first_pass_rate_by_model
+    assert "By model      opus 50% | sonnet 50%" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
+
+
+def test_weekly_shows_a_dash_without_usage(cfg):
+    m = metrics.compute([_t(1, ["agent:accepted"])], cfg, days=7)
+    assert m.first_pass_rate_by_model == {}
+    assert "By model      —" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
+
+
 @pytest.mark.parametrize("milestone", ["v0.2", ""])
 def test_dispatch_children_inherit_parent_milestone(cfg, alm, milestone):
     parent = alm.create("Parent", "## Acceptance criteria\n- many", milestone=milestone)
