@@ -10,7 +10,7 @@ from functools import partial
 from . import i18n
 from .alm import Task
 from .config import Config
-from .markers import ACCEPT, BLOCKED, HANDOFF, PULL, REWORK, VERIFY, has_dispatch_signal
+from .markers import ACCEPT, BLOCKED, HANDOFF, PULL, REWORK, VERIFY, has_dispatch_signal, parse_usage
 from .premises import Premise
 
 INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
@@ -31,6 +31,15 @@ def _dt(s: str) -> datetime | None:
 
 
 @dataclass
+class TaskUsage:
+    id: str
+    model: str | None = None
+    tokens: int | None = None
+    cost_usd: float | None = None
+    duration_s: float | None = None
+
+
+@dataclass
 class Metrics:
     window_days: int
     dispatched: int = 0
@@ -46,6 +55,8 @@ class Metrics:
     touches_avg: float | None = None
     review_wait_h_median: float | None = None
     blocked_by_category: dict[str, int] = field(default_factory=dict)
+    cost_per_accepted_usd: float | None = None
+    task_usage: list[TaskUsage] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -95,6 +106,37 @@ def intervention_minutes(t: Task) -> int:
     return total
 
 
+def _number(raw: str | None, kind: type) -> float | int | None:
+    try:
+        return kind(raw) if raw else None
+    except ValueError:
+        return None
+
+
+def _sum(values: list) -> float | int | None:
+    present = [v for v in values if v is not None]
+    return sum(present) if present else None
+
+
+def task_usage(t: Task) -> TaskUsage | None:
+    records = [(_dt(c.created_at) or datetime.min.replace(tzinfo=UTC), i, u)
+               for i, c in enumerate(t.comments) if (u := parse_usage(c.body)) is not None]
+    if not records:
+        return None
+    records.sort(key=lambda r: r[:2])
+    usages = [r[2] for r in records]
+    tokens = [_sum([_number(u.get("input_tokens"), int), _number(u.get("output_tokens"), int)]) for u in usages]
+    cost = _sum([_number(u.get("cost_usd"), float) for u in usages])
+    duration = _sum([_number(u.get("duration_s"), float) for u in usages])
+    return TaskUsage(
+        id=t.id,
+        model=usages[-1].get("model") or None,
+        tokens=_sum(tokens),
+        cost_usd=None if cost is None else round(cost, 6),
+        duration_s=None if duration is None else round(duration, 3),
+    )
+
+
 def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None = None) -> Metrics:
     now = now or datetime.now(UTC)
     since = now - timedelta(days=days)
@@ -106,6 +148,7 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
     interventions: list[int] = []
     touches: list[int] = []
     waits: list[float] = []
+    accepted_costs: list[float] = []
 
     for t in tasks:
         if not _is_agent_task(t, L):
@@ -121,8 +164,13 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
         if blocks:
             m.blocked += 1
             cats.update(set(blocks))
+        usage = task_usage(t)
+        if usage:
+            m.task_usage.append(usage)
         if L["accepted"] in t.labels:
             m.accepted += 1
+            if usage and usage.cost_usd is not None:
+                accepted_costs.append(usage.cost_usd)
             if reworks == 0 and not blocks:
                 first_pass += 1
             c0, c1 = _dt(t.created_at), _dt(t.closed_at)
@@ -153,6 +201,8 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
         m.touches_avg = round(sum(touches) / len(touches), 1)
     if waits:
         m.review_wait_h_median = round(statistics.median(waits), 1)
+    if accepted_costs:
+        m.cost_per_accepted_usd = round(sum(accepted_costs) / len(accepted_costs), 4)
     return m
 
 
@@ -169,6 +219,7 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
     intervention = m.intervention_min_avg if m.intervention_min_avg is not None else "—"
     touches = m.touches_avg if m.touches_avg is not None else "—"
     review_wait = m.review_wait_h_median if m.review_wait_h_median is not None else "—"
+    cost = "—" if m.cost_per_accepted_usd is None else f"${m.cost_per_accepted_usd}"
     body = [
         say("weekly.stage", stage=stage, target=target, missing=", ".join(weakest) or "—"),
         "",
@@ -180,6 +231,7 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
         say("weekly.touches", value=touches),
         say("weekly.review_wait", value=review_wait),
         say("weekly.intervention", value=intervention),
+        say("weekly.cost_per_accepted", value=cost),
         say("weekly.blocked_by", value=cats),
         say("weekly.stuck", value=", ".join("#" + s for s in m.stuck) or "—"),
     ]

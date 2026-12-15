@@ -254,3 +254,32 @@ def test_blocked_by_category_counts_tasks_not_reports(cfg):
 
     single = metrics.compute([ts[0]], cfg, days=7)
     assert single.blocked == 1 and single.blocked_by_category == {"environment": 1}
+
+
+def _usage_comment(minutes: int, model: str, cost: str) -> Comment:
+    body = f"<!-- agentintern:usage model={model} input_tokens=10 output_tokens=5 cost_usd={cost} duration_s=2 -->"
+    return _at(minutes, body)
+
+
+def test_cost_per_accepted_sums_usage_and_takes_latest_model(cfg, alm):
+    t = alm.create("t", "", labels=["agent:accepted"])
+    alm.comment(t.id, "<!-- agentintern:usage model=old cost_usd=0.5 -->")
+    alm.comment(t.id, "<!-- agentintern:usage model=new cost_usd=0.25 -->")
+    m = metrics.compute([alm.get(t.id)], cfg, days=7)
+    assert m.task_usage[0].cost_usd == 0.75 and m.task_usage[0].model == "new"
+    assert m.cost_per_accepted_usd == 0.75
+
+
+def test_cost_per_accepted_orders_by_comment_time_and_exposes_json_fields(cfg):
+    t = _t(1, ["agent:accepted"])
+    t.comments = [_usage_comment(5, "late", "0.25"), _usage_comment(1, "early", "0.5")]
+    m = metrics.compute([t], cfg, days=7)
+    assert m.to_dict()["task_usage"] == [
+        {"id": "1", "model": "late", "tokens": 30, "cost_usd": 0.75, "duration_s": 4.0}]
+    assert m.to_dict()["cost_per_accepted_usd"] == 0.75
+
+
+def test_cost_per_accepted_is_a_dash_without_usage(cfg):
+    m = metrics.compute([_t(1, ["agent:accepted"])], cfg, days=7)
+    assert m.cost_per_accepted_usd is None
+    assert "Cost/accepted —" in metrics.weekly(m, "S2", "S3", [], "demo", "2026-W50")
