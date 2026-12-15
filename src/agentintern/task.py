@@ -154,6 +154,7 @@ def dispatch(alm: ALM, cfg: Config, task_id: str, repo_stage: str, dry_run: bool
     if not plan_f.exists():
         raise FileNotFoundError(f"{plan_f} does not exist; run `agentintern task pull {tid}` first")
     say = partial(i18n.t, cfg.language)
+    milestone = alm.get(tid).milestone
     items = []
     for title, body in parse_subtasks(plan_f.read_text(encoding="utf-8")):
         r = classify(body, repo_stage, cfg["risk"]["high_paths"], language=cfg.language)
@@ -161,7 +162,7 @@ def dispatch(alm: ALM, cfg: Config, task_id: str, repo_stage: str, dry_run: bool
         if not dry_run:
             labels = [cfg.labels["ready"]] if r.verdict == "routine" else []
             full = say("task.child_body", body=body, task=tid, classification=r.to_markdown())
-            t = alm.create(title, full, labels)
+            t = alm.create(title, full, labels, milestone=milestone)
             new_id = t.id
             if r.verdict == "routine" and cfg["alm"].get("agent_login"):
                 try:
