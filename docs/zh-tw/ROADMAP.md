@@ -19,13 +19,24 @@
 
 ## v0.2 — 從「有設定」到「有證據」
 - [ ] `audit --evidence`：檢查 workflow 最近 N 次實際成功、bot 實際開過 PR → 盤點不再只是靜態（已完成：CI 執行紀錄；
-  未完成：bot PR）
+  未完成：bot PR #44、其他 S4 與 S5 檢查 #150）
 - [x] 驗證報告產生器：從 `git diff --stat`、JUnit XML、風險路徑自動填 `change` / `regression` / `risk`
-- [ ] `agentintern eval capture <issue>` / `eval run`：從過去任務建回歸評估集，skill 或模型變更前必跑
+- [ ] `agentintern eval capture <issue>` / `eval run`：從過去任務建回歸評估集，skill 或模型變更前必跑（已完成：兩個指令、
+  11 個案例；未完成：保存結果與必要檢查 #151）
 - [x] per-check 的修補建議（取代 per-premise 提示）
 - [x] `review` 自動計算介入時間（pull → done）；週報新增介入次數與等待 review 時間
-- [ ] 每個任務的 model 使用量：驗證 / 阻塞報告記錄 `model`、`tokens`、`cost_usd`、`duration_s`（取自 agent 的
-  JSON 輸出或 OpenTelemetry）；週報新增「每個 accepted 任務的成本」與各 model 的一次通過率
+- [x] 每個任務的 model 使用量：每次遠端執行都在 issue 上記錄 `model`、token 數、`cost_usd`、`duration_s`；週報新增
+  「每個 accepted 任務的成本」與各 model 的一次通過率
+
+### 發版條件
+以下 issue 全部關閉後就發佈 v0.2。新缺口要符合 [DOGFOODING.md](DOGFOODING.md#規劃) 規劃第 1 條才加進來。
+- #44：`audit --evidence` 檢查 bot 是否真的開過 PR
+- #146：classify 會讀前置條件，還不能開始的任務不再判成例行
+- #150：S4、S5 要有執行紀錄佐證
+- #151：保存 eval 結果，改 skill、prompt 或 model 前必須有結果
+- #152：週報的成本與一次通過率標出樣本數
+- #153：這份清單與新缺口的規則
+- #156：週報不再把只分類過的 issue 算成派出
 
 ## v0.3 — 企業平台
 - ADO adapter（REST + service principal；work item = PBI；狀態欄位對應 label 狀態機）
@@ -47,4 +58,4 @@
 - 多 repo workspace（repos.yaml、跨 repo spec）
 - 政策即程式碼（policy 檔案 review 後才能生效，含回歸測試）
 
-<!-- translated-from: ROADMAP.md sha256:62025e9dc1331b99 -->
+<!-- translated-from: ROADMAP.md sha256:ef859537a7f368e1 -->
