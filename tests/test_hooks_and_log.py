@@ -160,3 +160,11 @@ def test_claim_denial_is_audited(cfg, operator):
     _decision(cfg, "gh pr merge 54")
     entry = [json.loads(line) for line in cfg.path("audit_log").read_text().splitlines()][-1]
     assert (entry["decision"], entry["rule"]) == ("deny", "claim")
+
+
+def test_unreadable_claims_store_fails_open(cfg, operator, monkeypatch):
+    def broken(root):
+        raise RuntimeError("not a git repository")
+
+    monkeypatch.setattr(claims, "active", broken)
+    assert _decision(cfg, "gh pr merge 54") == "allow"
