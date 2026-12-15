@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 from collections.abc import Callable
+from typing import Literal
 
 from .base import Comment, Task, norm_id
 
@@ -65,6 +66,15 @@ class GitHubALM:
         repo = self.repo or "{owner}/{repo}"
         out = self.run(["api", f"repos/{repo}/issues/{norm_id(task_id)}", "-q", ".author_association"], None)
         return out.strip() in MEMBER_ASSOCIATIONS
+
+    def open_work(self, task_id: str) -> Literal["", "pr", "branch"]:
+        prefix = f"agent/{norm_id(task_id)}-"
+        prs = json.loads(self.run(["pr", "list", *self._r(), "--state", "open", "--json", "headRefName"], None) or "[]")
+        if any(p["headRefName"].startswith(prefix) for p in prs):
+            return "pr"
+        repo = self.repo or "{owner}/{repo}"
+        refs = self.run(["api", f"repos/{repo}/git/matching-refs/heads/{prefix}", "-q", ".[].ref"], None)
+        return "branch" if refs.strip() else ""
 
     def list(self, label: str | None = None, state: str = "all", limit: int = 300) -> list[Task]:
         args = ["issue", "list", *self._r(), "--state", state, "--limit", str(limit), "--json", FIELDS + ",comments"]

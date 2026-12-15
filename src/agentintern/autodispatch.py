@@ -46,6 +46,8 @@ def plan(alm: ALM, cfg: Config, stage: str) -> Plan:
             result.skipped.append(Skip(t.id, t.title, "auto_dispatch.skip.risk", {"risk": verdict.risk}))
         elif not alm.opened_by_member(t.id):
             result.skipped.append(Skip(t.id, t.title, "auto_dispatch.skip.external_author"))
+        elif work := alm.open_work(t.id):
+            result.skipped.append(Skip(t.id, t.title, f"auto_dispatch.skip.{work}"))
         elif wip >= limit:
             result.skipped.append(Skip(t.id, t.title, "auto_dispatch.skip.wip_full", {"wip": wip, "limit": limit}))
         else:
