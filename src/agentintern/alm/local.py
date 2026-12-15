@@ -59,10 +59,10 @@ class LocalALM:
             ts = [t for t in ts if t.state == state]
         return ts[:limit]
 
-    def create(self, title: str, body: str, labels: list[str] | None = None) -> Task:
+    def create(self, title: str, body: str, labels: list[str] | None = None, milestone: str = "") -> Task:
         data = self._load()
         nid = str(max([int(k) for k in data] or [0]) + 1)
-        t = Task(id=nid, title=title, body=body, labels=list(labels or []), created_at=_now(), updated_at=_now())
+        t = Task(id=nid, title=title, body=body, labels=list(labels or []), milestone=milestone, created_at=_now(), updated_at=_now())
         data[nid] = t
         self._save(data)
         return t

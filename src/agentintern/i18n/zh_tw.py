@@ -161,6 +161,9 @@ MESSAGES = {
     "comment.rework": "↩️ 退回重做（{who}）：{reason}",
     "comment.take_over": "🙋 {who} 已手動接手（`agentintern task pull`），branch `{branch}`。",
     "comment.run_failed": "🛑 Agent 執行在交出報告前就失敗了：{url}",
+    "hole.title": "blocked:{category} (#{source})",
+    "hole.intro": "環境缺口：agent 在 `{category}` 類別被擋住。請補上這個缺口，讓下一次執行不再卡住。",
+    "hole.details": "**來源 issue**：#{source}\n**卡在**：{stuck_at}\n**已嘗試**\n{tried}\n**執行**：{run}",
     "comment.stuck": "⏳ 超過 {hours} 小時沒有進度。Agent：請交出驗證報告或阻塞報告；"
                      "或由人用 `agentintern task pull` 接手。",
 

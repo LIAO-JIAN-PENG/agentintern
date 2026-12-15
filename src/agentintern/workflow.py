@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from . import i18n, reports
 from .alm import ALM, norm_id
-from .markers import marker
+from .markers import hole_marker, marker
 from .premises import Premise
 
 LABEL_COLORS = {
@@ -40,12 +40,32 @@ def set_risk(alm: ALM, labels: dict, task_id: str, risk: str) -> None:
     alm.add_labels(task_id, [labels[f"risk_{risk}"]])
 
 
-def post_report(alm: ALM, labels: dict, task_id: str, data: dict, language: str = i18n.DEFAULT) -> str:
+def open_hole(alm: ALM, task_id: str, category: str, stuck_at: str, tried: list[str], run_url: str,
+              language: str = i18n.DEFAULT) -> str:
+    source = norm_id(task_id)
+    tag = hole_marker(source, category)
+    steps = "\n".join(f"{i}. {s}" for i, s in enumerate(tried, 1)) or f"- {i18n.t(language, 'common.none')}"
+    run = run_url or i18n.t(language, "common.none")
+    details = i18n.t(language, "hole.details", source=source, stuck_at=stuck_at, tried=steps, run=run)
+    for existing in alm.list(state="open"):
+        if tag in existing.body:
+            alm.comment(existing.id, details)
+            return existing.id
+    milestone = alm.get(source).milestone
+    title = i18n.t(language, "hole.title", category=category, source=source)
+    return alm.create(title, f"{i18n.t(language, 'hole.intro', category=category)}\n\n{details}\n\n{tag}\n",
+                      milestone=milestone).id
+
+
+def post_report(alm: ALM, labels: dict, task_id: str, data: dict, language: str = i18n.DEFAULT,
+                run_url: str = "") -> str:
     tid = norm_id(task_id)
     alm.comment(tid, reports.render(data, language))
     alm.remove_labels(tid, [labels["in_progress"], labels["rejected"]])
     if data["kind"] == "blocked":
         alm.add_labels(tid, [labels["blocked"], f"{labels['blocked_prefix']}{data['category']}"])
+        open_hole(alm, tid, data["category"], data["stuck_at"],
+                  [f"{t['step']}: {t['result']}" for t in data["tried"]], run_url, language)
     else:
         alm.add_labels(tid, [labels["review"]])
     return tid
@@ -59,6 +79,8 @@ def fail_environment(alm: ALM, labels: dict, task_id: str, run_url: str, languag
     alm.add_labels(tid, [labels["blocked"], f"{labels['blocked_prefix']}{Premise.ENVIRONMENT.value}"])
     alm.comment(tid, f"{i18n.t(language, 'comment.run_failed', url=run_url)}\n"
                      f"{marker('blocked', category=Premise.ENVIRONMENT.value)}")
+    open_hole(alm, tid, Premise.ENVIRONMENT.value, i18n.t(language, "comment.run_failed", url=run_url), [], run_url,
+              language)
     return True
 
 

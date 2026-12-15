@@ -72,13 +72,15 @@ class GitHubALM:
             args += ["--label", label]
         return [_task(d) for d in json.loads(self.run(args, None) or "[]")]
 
-    def create(self, title: str, body: str, labels: list[str] | None = None) -> Task:
+    def create(self, title: str, body: str, labels: list[str] | None = None, milestone: str = "") -> Task:
         args = ["issue", "create", *self._r(), "--title", title, "--body-file", "-"]
         for lb in labels or []:
             args += ["--label", lb]
+        if milestone:
+            args += ["--milestone", milestone]
         url = self.run(args, body).strip().splitlines()[-1]
         m = re.search(r"/issues/(\d+)", url)
-        return Task(id=m.group(1) if m else url, title=title, body=body, labels=labels or [], url=url)
+        return Task(id=m.group(1) if m else url, title=title, body=body, labels=labels or [], milestone=milestone, url=url)
 
     def comment(self, task_id: str, body: str) -> None:
         self.run(["issue", "comment", norm_id(task_id), *self._r(), "--body-file", "-"], body)
