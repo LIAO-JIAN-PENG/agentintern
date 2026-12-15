@@ -81,6 +81,7 @@ class PullResult:
     branch: str
     copied: list[str] = field(default_factory=list)
     reports: int = 0
+    assigned: bool = True
 
 
 def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> PullResult:
@@ -114,7 +115,8 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
         (d / "plan.md").write_text(say("task.plan", task=tid), encoding="utf-8")
 
     workflow.take_over(alm, cfg.labels, tid, me, br, cfg.language)
-    return PullResult(dir=d, worktree=wt, branch=br, copied=copied, reports=len(prior))
+    assigned = me.lower() in (a.lower() for a in alm.get(tid).assignees)
+    return PullResult(dir=d, worktree=wt, branch=br, copied=copied, reports=len(prior), assigned=assigned)
 
 
 SUB_RE = re.compile(r"(?m)^###\s+(?!#)(.+)$")

@@ -209,6 +209,7 @@ MESSAGES = {
     "task.show.comments": "留言：{count}",
     "task.show.local": "本機：{path}",
     "task.show.not_local": "本機：無（沒有 pull）",
+    "task.pull.not_assigned": "警告：pull 後 #{task} 的 assignee 沒有 {who}；請把 AGENTINTERN_ME 設為你在 ALM 的帳號",
     "task.needs_task": "`task {action}` 需要指定任務編號",
 
     "eval.not_finished": "任務 #{task} 尚未結束（沒有 accept marker，也沒有 blocked report），不寫入案例",

@@ -12,5 +12,5 @@ def err(text: str) -> None:
     sys.stderr.write(text if text.endswith("\n") else text + "\n")
 
 
-def me() -> str:
-    return os.environ.get("AGENTINTERN_ME") or os.environ.get("GITHUB_ACTOR") or os.environ.get("USER", "me")
+def me(alm) -> str:
+    return os.environ.get("AGENTINTERN_ME") or alm.current_user()

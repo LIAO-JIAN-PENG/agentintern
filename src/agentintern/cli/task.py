@@ -7,13 +7,16 @@ from .. import i18n, task, workflow
 from ..alm import get_alm
 from ..premises import STAGES
 from .audit import repo_stage
-from .output import me, out
+from .output import err, me, out
 
 
 def _pull(a, cfg, alm) -> None:
-    r = task.pull(alm, cfg, a.task, me=me(), base=a.base)
+    who = me(alm)
+    r = task.pull(alm, cfg, a.task, me=who, base=a.base)
     out(f"✔ {r.dir}\n  worktree: {r.worktree} ({r.branch})\n  copied local files: {', '.join(r.copied) or 'none'}\n"
         f"  past agent reports: {r.reports} → {r.dir / 'history.md'}")
+    if not r.assigned:
+        err(i18n.t(cfg.language, "task.pull.not_assigned", task=a.task, who=who))
 
 
 def _dispatch(a, cfg, alm) -> None:

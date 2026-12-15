@@ -96,6 +96,9 @@ class GitHubALM:
         if labels:
             self.run(["issue", "edit", norm_id(task_id), *self._r(), "--remove-label", ",".join(labels)], None)
 
+    def current_user(self) -> str:
+        return self.run(["api", "user", "--jq", ".login"], None).strip()
+
     def assign(self, task_id: str, login: str) -> None:
         self.run(["issue", "edit", norm_id(task_id), *self._r(), "--add-assignee", login], None)
 
