@@ -254,3 +254,13 @@ def test_blocked_by_category_counts_tasks_not_reports(cfg):
 
     single = metrics.compute([ts[0]], cfg, days=7)
     assert single.blocked == 1 and single.blocked_by_category == {"environment": 1}
+
+
+@pytest.mark.parametrize("milestone", ["v0.2", ""])
+def test_dispatch_children_inherit_parent_milestone(cfg, alm, milestone):
+    parent = alm.create("Parent", "## Acceptance criteria\n- many", milestone=milestone)
+    pulled = task.pull(alm, cfg, parent.id, me="jpeng")
+    (pulled.dir / "plan.md").write_text(PLAN)
+    items = task.dispatch(alm, cfg, parent.id, repo_stage="S2")
+    assert len(items) == 2
+    assert [alm.get(i.task_id).milestone for i in items] == [milestone, milestone]
