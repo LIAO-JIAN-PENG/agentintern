@@ -252,6 +252,8 @@ MESSAGES = {
     "auto_dispatch.skip.not_routine": "not routine",
     "auto_dispatch.skip.hold": "hold",
     "auto_dispatch.skip.external_author": "not opened by a repository member",
+    "auto_dispatch.skip.pr": "already has an open PR",
+    "auto_dispatch.skip.branch": "already has an agent/ branch",
     "auto_dispatch.skip.risk": "risk {risk} is not in auto_risk",
     "auto_dispatch.skip.wip_full": "WIP is full ({wip}/{limit})",
     "auto_dispatch.would": "would dispatch  #{id}  {title}",

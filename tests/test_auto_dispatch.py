@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from agentintern import autodispatch, config, markers
+from agentintern import autodispatch, config, i18n, markers
 from agentintern.alm import GitHubALM
 from agentintern.cli import main
 
@@ -148,3 +148,55 @@ def test_github_counts_only_owner_member_and_collaborator_as_members(association
 
     assert GitHubALM(runner=runner).opened_by_member("#7") is member
     assert calls == [["api", "repos/{owner}/{repo}/issues/7", "-q", ".author_association"]]
+
+
+@pytest.mark.parametrize("work", ["pr", "branch"])
+def test_skips_issue_with_open_pr_or_branch(alm, cfg, work):
+    _enable(cfg, limit=5)
+    busy, free = _issue(alm), _issue(alm)
+    alm.work[busy] = work
+    result = autodispatch.dispatch(alm, cfg, "S2")
+    assert [p[0] for p in result.picks] == [free]
+    assert [(s.task_id, s.reason_key) for s in result.skipped] == [(busy, f"auto_dispatch.skip.{work}")]
+    assert alm.triggered == [free]
+
+
+def test_dry_run_reports_why_work_in_flight_is_skipped(alm, cfg):
+    _enable(cfg)
+    pr, branch = _issue(alm), _issue(alm)
+    alm.work.update({pr: "pr", branch: "branch"})
+    result = autodispatch.dispatch(alm, cfg, "S2", dry_run=True)
+    reasons = {s.task_id: i18n.t(cfg.language, s.reason_key) for s in result.skipped}
+    assert "PR" in reasons[pr] and "branch" in reasons[branch]
+    assert alm.triggered == []
+
+
+def test_github_open_work_queries():
+    def make(prs, refs):
+        calls = []
+
+        def runner(args, stdin=None):
+            calls.append(args)
+            return prs if args[0] == "pr" else refs
+
+        return GitHubALM(repo="o/r", runner=runner), calls
+
+    pr_json = json.dumps([{"headRefName": "agent/83-x"}, {"headRefName": "agent/9-y"}])
+    alm, _ = make(pr_json, "")
+    assert alm.open_work("#83") == "pr" and alm.open_work("8") == ""
+    alm, calls = make("[]", "refs/heads/agent/5-z\n")
+    assert alm.open_work("5") == "branch"
+    assert calls[-1][1] == "repos/o/r/git/matching-refs/heads/agent/5-"
+    alm, _ = make("[]", "")
+    assert alm.open_work("5") == ""
+
+
+def test_filtered_issues_never_query_open_work(alm, cfg):
+    _enable(cfg)
+    _issue(alm, HIGH)
+    _issue(alm, "no criteria")
+    _issue(alm, labels=[cfg.labels["hold"]])
+    queried = []
+    alm.open_work = lambda task_id: queried.append(task_id) or ""
+    autodispatch.plan(alm, cfg, "S3")
+    assert queried == []
