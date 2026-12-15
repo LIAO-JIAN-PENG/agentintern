@@ -172,11 +172,13 @@ def test_dry_run_reports_why_work_in_flight_is_skipped(alm, cfg):
 
 
 def test_github_open_work_queries():
-    def make(prs, refs):
+    def make(prs, refs, ahead="2"):
         calls = []
 
         def runner(args, stdin=None):
             calls.append(args)
+            if "-q" in args and args[-1] == ".ahead_by":
+                return ahead
             return prs if args[0] == "pr" else refs
 
         return GitHubALM(repo="o/r", runner=runner), calls
@@ -186,7 +188,10 @@ def test_github_open_work_queries():
     assert alm.open_work("#83") == "pr" and alm.open_work("8") == ""
     alm, calls = make("[]", "refs/heads/agent/5-z\n")
     assert alm.open_work("5") == "branch"
-    assert calls[-1][1] == "repos/o/r/git/matching-refs/heads/agent/5-"
+    assert calls[-2][1] == "repos/o/r/git/matching-refs/heads/agent/5-"
+    assert calls[-1][1] == "repos/o/r/compare/main...agent/5-z"
+    alm, _ = make("[]", "refs/heads/agent/5-z\n", ahead="0\n")
+    assert alm.open_work("5") == ""
     alm, _ = make("[]", "")
     assert alm.open_work("5") == ""
 
