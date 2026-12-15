@@ -100,6 +100,15 @@ def extract_from_pr(body: str) -> str | None:
     return m.group(2) if m else None
 
 
+def issue_of_branch(branch: str) -> str | None:
+    m = re.fullmatch(r"agent/(\d+)-.+", branch)
+    return m.group(1) if m else None
+
+
+def closes_issue(body: str, issue: str) -> bool:
+    return re.search(rf"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#{issue}(?!\d)", body) is not None
+
+
 def find_reports(reports_dir: Path) -> list[Path]:
     if not reports_dir.is_dir():
         return []
