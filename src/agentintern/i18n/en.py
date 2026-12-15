@@ -163,6 +163,9 @@ MESSAGES = {
     "comment.rework": "↩️ Sent back for rework ({who}): {reason}",
     "comment.take_over": "🙋 {who} took this over manually (`agentintern task pull`), branch `{branch}`.",
     "comment.run_failed": "🛑 The agent run failed before it could deliver a report: {url}",
+    "hole.title": "blocked:{category} (#{source})",
+    "hole.intro": "A hole in the environment: an agent got blocked in category `{category}`. Fix it so the next run does not hit it.",
+    "hole.details": "**Source issue**: #{source}\n**Stuck at**: {stuck_at}\n**Tried**\n{tried}\n**Run**: {run}",
     "comment.stuck": "⏳ No progress for over {hours} h. Agent: deliver a verify or blocked report; "
                      "or a human takes over with `agentintern task pull`.",
 

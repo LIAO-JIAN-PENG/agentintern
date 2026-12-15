@@ -21,6 +21,10 @@ def marker(event: str, **attrs: str) -> str:
     return f"{PREFIX}{event}{fields} -->"
 
 
+def hole_marker(source: str, category: str) -> str:
+    return marker("hole", source=source, category=category)
+
+
 def has_any(text: str) -> bool:
     return PREFIX in text
 

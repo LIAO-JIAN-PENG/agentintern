@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -22,13 +23,19 @@ def _extract(a, cfg) -> int:
     return 0
 
 
+def _env_run_url() -> str:
+    server, repo, run = (os.environ.get(k, "") for k in ("GITHUB_SERVER_URL", "GITHUB_REPOSITORY", "GITHUB_RUN_ID"))
+    return f"{server}/{repo}/actions/runs/{run}" if server and repo and run else ""
+
+
 def _handle(a, cfg, f: Path, data: dict) -> None:
     if a.action == "validate":
         out(f"✔ {f} ({data['kind']}, {reports.verdict(data)})")
     elif a.action == "render":
         out(reports.render(data, cfg.language))
     elif a.action == "post":
-        tid = workflow.post_report(get_alm(cfg), cfg.labels, a.task or data["task"], data, cfg.language)
+        tid = workflow.post_report(get_alm(cfg), cfg.labels, a.task or data["task"], data, cfg.language,
+                                   a.run_url or _env_run_url())
         out(f"✔ posted to #{tid}")
 
 
@@ -99,5 +106,6 @@ def register(sub) -> None:
     s.add_argument("--kind", choices=["blocked", "verify"], default="blocked")
     s.add_argument("--base", default="origin/main")
     s.add_argument("--junit")
+    s.add_argument("--run-url")
     s.add_argument("--from", dest="source")
     s.set_defaults(fn=cmd_report)
