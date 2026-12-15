@@ -20,3 +20,9 @@ def test_a_description_edit_skips_tests_without_replacing_the_earlier_test_resul
     job = _job("test")
     assert "if: github.event.action != 'edited'" in job
     assert "name: ${{ github.event.action == 'edited' && 'test-not-rerun' || 'test' }}" in job
+
+
+def test_report_gate_passes_the_head_branch_so_closes_is_checked():
+    job = _job("report-gate")
+    assert "HEAD_REF: ${{ github.head_ref }}" in job
+    assert 'agentintern report extract --branch "$HEAD_REF"' in job
