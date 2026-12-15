@@ -25,9 +25,11 @@ The roadmap decides what gets built; a PR is the smallest unit that closes one i
 
 1. **One milestone per roadmap version** (`v0.2`, `v0.3`, …). An issue is started only when it belongs to the current
    milestone. An idea outside the roadmap gets the `icebox` label and is reviewed once a week: promoted to a
-   milestone, or closed with a reason.
-2. **WIP limit: two.** At most two issues are `agent:in-progress` or `agent:human-takeover` at once. Finish or block
-   one before starting the next.
+   milestone, or closed with a reason. A hole found on the way does not join the current milestone by default: it joins
+   only if it makes a feature of this version give a wrong result, or stops the agent from delivering, and it is then
+   added to the version's exit criteria in the roadmap. Any other hole goes to the next milestone or gets `icebox`.
+2. **WIP limit.** At most `[dispatch] wip_limit` issues (`.agentintern/config.toml`) are `agent:in-progress` or
+   `agent:human-takeover` at once. Finish or block one before starting the next.
 3. **One issue, one PR, always based on `main`.** No stacked PRs: if B needs A, open B after A merges. A fix found on
    the way (a CI permission, a typo) goes into the PR you are working on, not a PR of its own.
 4. **Size.** Aim for under ~400 changed lines excluding tests and zh-TW copies. A task that will clearly be larger is
@@ -37,10 +39,10 @@ The roadmap decides what gets built; a PR is the smallest unit that closes one i
 6. **Decisions.** Record a design decision in the PR's `## Decision` section; write an ADR only when it passes the
    bar in [docs/adr/README.md](adr/README.md).
 7. **Red is never normal.** A failing workflow on `main` is fixed or disabled within a day, not left running.
-8. **Release.** When every roadmap item of a milestone is done: set `__version__` in `src/agentintern/__init__.py`
-   (the only place the version lives), tag the merge commit on `main` as `vX.Y.0`, publish a GitHub Release whose
-   notes list the milestone's closed issues, then close the milestone. No release branches: cut `release/X.Y` from
-   the tag only when an old version needs a fix.
+8. **Release.** When every issue in the version's exit criteria ([ROADMAP.md](ROADMAP.md)) is closed: set
+   `__version__` in `src/agentintern/__init__.py` (the only place the version lives), tag the merge commit on `main` as
+   `vX.Y.0`, publish a GitHub Release whose notes list the milestone's closed issues, then close the milestone. No
+   release branches: cut `release/X.Y` from the tag only when an old version needs a fix.
 
 ## Next step: from S3 to S4
 

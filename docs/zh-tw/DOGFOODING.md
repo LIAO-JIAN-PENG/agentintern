@@ -22,9 +22,11 @@
 做什麼由 roadmap 決定；PR 是關閉一張 issue 的最小單位，不是工作量的單位。
 
 1. **每個 roadmap 版本一個 milestone**（`v0.2`、`v0.3`…）。只有屬於當前 milestone 的 issue 才開工。roadmap 以外的
-   想法標 `icebox`，每週檢視一次：升級進 milestone，或附上理由關閉。
-2. **WIP limit：兩張。** 同時最多兩張 issue 處於 `agent:in-progress` 或 `agent:human-takeover`。完成或 blocked 一張，
-   才開始下一張。
+   想法標 `icebox`，每週檢視一次：升級進 milestone，或附上理由關閉。途中發現的缺口，預設不進當前
+   milestone：只有會讓這個版本的功能給出錯誤結果，或讓 agent 無法交付的缺口才加入，並寫進 roadmap 該版本的發版條件。
+   其他缺口放到下一個 milestone，或標 `icebox`。
+2. **WIP limit。** 處於 `agent:in-progress` 或 `agent:human-takeover` 的 issue，同時最多 `[dispatch] wip_limit` 張
+   （`.agentintern/config.toml`）。完成或 blocked 一張，才開始下一張。
 3. **一張 issue 一個 PR，base 一律是 `main`。** 不疊 PR：B 依賴 A，就等 A merge 再開 B。途中發現的修正（CI 權限、
    錯字）併進手上的 PR，不另開 PR。
 4. **大小。** 目標是扣除 test 與 zh-TW 翻譯後少於約 400 行。明顯會更大的工作，寫 code 之前先用
@@ -33,7 +35,7 @@
    `agentintern task pull` 會建立它，若該 issue 已有 branch 則沿用。
 6. **決策。** 設計決策寫在 PR 的 `## Decision` 段落；只有符合 [docs/adr/README.md](../adr/README.md) 的門檻才寫 ADR。
 7. **紅燈不是常態。** `main` 上失敗的 workflow 一天內修好或停用，不放著繼續跑。
-8. **發版。** milestone 對應的 roadmap 項目全部完成時：改 `src/agentintern/__init__.py` 的 `__version__`（版本號
+8. **發版。** 該版本的發版條件（[ROADMAP.md](ROADMAP.md)）全部關閉時：改 `src/agentintern/__init__.py` 的 `__version__`（版本號
    只放這裡），在 `main` 的 merge commit 打 `vX.Y.0` tag，發佈 GitHub Release（notes 列出 milestone 已關閉的
    issue），再關閉 milestone。不開 release branch：舊版需要修正時，才從 tag 切出 `release/X.Y`。
 
@@ -53,4 +55,4 @@
 - **本地接手比例**：多少任務最後要人 pull？拆解後子任務的例行比例是多少？
 - **agent 改到「不要碰」清單的次數**：應該是 0；不是 0 代表 policy 或 CLAUDE.md 有洞。
 
-<!-- translated-from: DOGFOODING.md sha256:d3b0bd9bf96d0979 -->
+<!-- translated-from: DOGFOODING.md sha256:02f41e64bd57ae26 -->

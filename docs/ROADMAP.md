@@ -20,14 +20,25 @@ by the weekly-report metrics.
 
 ## v0.2 — from "configured" to "evidenced"
 - [ ] `audit --evidence`: check that workflows actually succeeded in the last N runs and that the bot actually opened PRs →
-  the audit is no longer only static (done: CI runs; open: bot PRs)
+  the audit is no longer only static (done: CI runs; open: bot PRs #44, the other S4 and S5 checks #150)
 - [x] Verify report generator: fill `change` / `regression` / `risk` from `git diff --stat`, JUnit XML and risky paths
 - [ ] `agentintern eval capture <issue>` / `eval run`: build a regression eval set from past tasks; required before
-  changing skills or models
+  changing skills or models (done: both commands, 11 cases; open: recorded results and the required check #151)
 - [x] Per-check remediation hints (replacing per-premise hints)
 - [x] `review` computes intervention time automatically (pull → done); weekly adds touches and review wait
-- [ ] Model usage per task: verify / blocked reports record `model`, `tokens`, `cost_usd` and `duration_s` (from the
-  agent's JSON output or OpenTelemetry); `weekly` adds cost per accepted task and first-pass rate per model
+- [x] Model usage per task: each remote run records `model`, tokens, `cost_usd` and `duration_s` on the issue;
+  `weekly` adds cost per accepted task and first-pass rate per model
+
+### Exit criteria
+v0.2 is released when all of these are closed. A new hole joins the list only under rule 1 of
+[DOGFOODING.md](DOGFOODING.md#planning).
+- #44: `audit --evidence` checks that the bot opened PRs
+- #146: classify reads prerequisites, so a task that cannot start is not called routine
+- #150: S4 and S5 need run evidence
+- #151: eval results are recorded and required before a skill, prompt or model change
+- #152: `weekly` shows sample sizes for cost and first-pass rates
+- #153: this list and the rule for new holes
+- #156: `weekly` does not count issues that were only classified as dispatched
 
 ## v0.3 — enterprise platforms
 - ADO adapter (REST + service principal; work item = PBI; state fields mapped to the label state machine)

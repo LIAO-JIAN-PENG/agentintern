@@ -6,6 +6,58 @@ Key points of each `agentintern weekly` report, kept by hand as evidence of whet
 ([DOGFOODING.md](DOGFOODING.md), rule 5). Newest week first. Every hole becomes an infrastructure issue within a week,
 or gets a note on why it won't be fixed (rule 4).
 
+## 2026-W51: auto-dispatch, and numbers that look better than they are
+
+Taken on 2026-12-15, so the week is not over. The report covers the last 7 days and therefore includes the end of W50.
+
+```
+Stage         S3 → target S4 (missing: permission)
+
+This period   dispatched 69 | accepted 62 | rework 10 | blocked 3 | in progress 1
+First pass    81%
+By model      claude-sonnet-5-5 100%
+Blocked rate  4%
+Lead time     median 0.4 h
+Touches       avg 1.3 / task
+Review wait   median 0.1 h
+Takeover time avg 7.2 min / task
+Cost/accepted $0.0999
+Blocked by    environment 3
+Stuck         —
+```
+
+Read with care: "dispatched 69" includes issues that were only classified (hole 4). Cost and the per-model rate come
+from one task, #145 (hole 3).
+
+### What worked
+
+- **Most merged PRs come from the agent.** 38 of the 71 PRs merged so far were opened by `app/claude`.
+- **Auto-dispatch runs low-risk tasks without a human.** #145 was dispatched, delivered and had its usage recorded
+  within two minutes.
+- **Review catches what tests miss.** #62 was sent back because a test could start the real `claude`; #69 because scope
+  parsing misread real cases.
+- **Missing reports are visible.** The three blocked tasks (#52, #83, #95) were all runs that ended without a report, and
+  all three were accepted later.
+
+### Holes found
+
+| # | Hole | Evidence | Premise | Fix |
+|---|---|---|---|---|
+| 1 | The stage can rise on configuration alone | setting `alm.agent_login` in a copy of the repo moves the audit from S3 to S5 | verification | #150 |
+| 2 | Nothing requires an eval run before a prompt or skill change | one recorded case out of 11; PRs #100, #135 and #142 changed the agent setup without one | verification | #151 |
+| 3 | `weekly` shows rates without sample sizes | cost and per-model rate rest on 1 of 62 accepted tasks | feedback | #152 |
+| 4 | An issue that was only classified counts as dispatched | #150 and #151 are on hold, yet the count includes them | feedback | #156 |
+| 5 | The milestone has no end | 33 of 57 issues in v0.2 were holes found on the way | requirement | #153 |
+| 6 | CI failures never restarted the agent | PR #121 was fixed by hand | feedback | #125, merged; no live retry seen yet |
+| 7 | Classify ignores prerequisites | #44 was called routine while it waits for a bot identity | requirement | #146 |
+| 8 | The claim guard blocks a teammate session that holds the claim | merging PR #144 | permission | #147 |
+
+### Next
+
+- Close the v0.2 exit criteria in [ROADMAP.md](ROADMAP.md).
+- Watch for the first live CI retry.
+- Scheduled `ops` runs are far apart: 5 in about two days, against one every two hours in `ops.yml`. #150 checks this.
+
 ## 2026-W50: first end-to-end remote runs
 
 ```
