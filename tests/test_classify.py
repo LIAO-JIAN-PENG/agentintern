@@ -100,3 +100,39 @@ def test_sensitive_path_found_in_annotated_or_multi_path_scope(line, hit):
 
 def test_scope_without_sensitive_path_stays_low():
     assert classify("## Scope\n- src/a.py（說明：改邏輯）\n", "S3", ["pyproject.toml"]).risk == "low"
+
+
+def _classify_args(task, paths=None, comment=True):
+    return type("A", (), {"task": task, "file": None, "paths": paths, "stage": "S2", "json": False,
+                          "comment": comment, "label": False})()
+
+
+def _risk_labels(alm, cfg, task_id):
+    return [x for x in alm.get(task_id).labels if x in {cfg.labels[f"risk_{r}"] for r in ("low", "medium", "high")}]
+
+
+def test_classify_comment_sets_single_risk_label_and_replaces_on_change(cfg, alm, monkeypatch):
+    from agentintern.cli import classify as cli_classify
+
+    t = alm.create("Spec", GOOD)
+    monkeypatch.setattr(cli_classify, "get_alm", lambda _cfg: alm)
+    cli_classify.cmd_classify(_classify_args(t.id), cfg)
+    assert _risk_labels(alm, cfg, t.id) == [cfg.labels["risk_low"]]
+    cli_classify.cmd_classify(_classify_args(t.id, paths=[".github/workflows/ci.yml"]), cfg)
+    assert _risk_labels(alm, cfg, t.id) == [cfg.labels["risk_high"]]
+
+
+def test_classify_without_comment_leaves_labels(cfg, alm, monkeypatch):
+    from agentintern.cli import classify as cli_classify
+
+    t = alm.create("Spec", GOOD)
+    monkeypatch.setattr(cli_classify, "get_alm", lambda _cfg: alm)
+    cli_classify.cmd_classify(_classify_args(t.id, comment=False), cfg)
+    assert alm.get(t.id).labels == []
+
+
+def test_ensure_labels_includes_risk_labels(cfg):
+    from agentintern import workflow
+
+    colors = workflow.label_colors(cfg.labels)
+    assert {"risk:low", "risk:medium", "risk:high"} <= set(colors)

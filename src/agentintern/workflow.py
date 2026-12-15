@@ -8,7 +8,9 @@ from .premises import Premise
 LABEL_COLORS = {
     "ready": "0E8A16", "in_progress": "FBCA04", "review": "1D76DB", "blocked": "D93F0B",
     "human": "5319E7", "hold": "BFD4F2", "rejected": "B60205", "accepted": "0E8A16",
+    "risk_low": "C2E0C6", "risk_medium": "FEF2C0", "risk_high": "E99695",
 }
+RISK_LEVELS = ("low", "medium", "high")
 BLOCKED_CATEGORY_COLOR = "F9D0C4"
 STATE_PRECEDENCE = ("accepted", "hold", "blocked", "human", "in_progress", "review", "rework", "ready")
 STATE_LABEL_KEY = {"rework": "rejected"}
@@ -30,6 +32,12 @@ def flow_state(labels: dict, task_labels: list[str], task_state: str) -> str:
         if labels[STATE_LABEL_KEY.get(state, state)] in present:
             return state
     return "untriaged"
+
+
+def set_risk(alm: ALM, labels: dict, task_id: str, risk: str) -> None:
+    others = [labels[f"risk_{r}"] for r in RISK_LEVELS if r != risk]
+    alm.remove_labels(task_id, others)
+    alm.add_labels(task_id, [labels[f"risk_{risk}"]])
 
 
 def post_report(alm: ALM, labels: dict, task_id: str, data: dict, language: str = i18n.DEFAULT) -> str:
