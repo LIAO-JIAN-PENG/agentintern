@@ -71,6 +71,8 @@ def _require(check: Check, proven: bool, text: str) -> None:
 
 def _unavailable(check: Check, say, error: Exception) -> None:
     _note(check, say("evidence.unavailable", error=error))
+    if check.status == PASS:
+        check.status = FAIL
 
 
 def _ci_retry_record(issues: list[dict]) -> tuple[dict | None, bool]:

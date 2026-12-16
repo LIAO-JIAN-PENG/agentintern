@@ -203,12 +203,23 @@ def test_execution_records_gh_unavailable_does_not_crash(cfg):
         raise RuntimeError("no gh")
 
     checks = _apply(cfg, broken)
-    assert all("no gh" in c.evidence and c.status == audit.PASS for c in checks.values())
+    assert all("no gh" in c.evidence and c.status == audit.FAIL for c in checks.values())
+
+
+def test_gh_unavailable_with_full_config_stops_at_s3():
+    def broken(args):
+        raise RuntimeError("no gh")
+
+    cfg = config.load(ROOT)
+    cfg["alm"]["agent_login"] = "bot"
+    assert audit.run(cfg).stage == "S5"
+    assert audit.run(cfg, evidence=broken).stage == "S3"
 
 
 def test_evidence_stops_repo_with_config_but_no_runs_at_s3():
     cfg = config.load(ROOT)
-    assert audit.run(cfg).stage == "S3"
+    cfg["alm"]["agent_login"] = "bot"
+    assert audit.run(cfg).stage == "S5"
     assert audit.run(cfg, evidence=_fake_gh()).stage == "S3"
     r = audit.run(cfg, evidence=_fake_gh())
     assert _check(r, "feedback.ci").status == audit.FAIL
