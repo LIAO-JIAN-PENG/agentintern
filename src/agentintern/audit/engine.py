@@ -37,4 +37,5 @@ def run(
     nxt = STAGES[min(STAGES.index(stage) + 1, len(STAGES) - 1)]
     blocking = [c for c in checks if c.required_for_stage == nxt and not ok(c)]
     weakest = sorted({c.premise.value for c in blocking})
-    return AuditResult(root=str(root), stage=stage, weakest=weakest, checks=checks, language=cfg.language)
+    return AuditResult(root=str(root), stage=stage, weakest=weakest, checks=checks, language=cfg.language,
+                       evidence_verified=evidence is not None)

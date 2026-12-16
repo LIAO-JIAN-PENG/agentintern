@@ -1,4 +1,5 @@
 import json
+from datetime import UTC
 from pathlib import Path
 
 from agentintern import audit, config, scaffold
@@ -119,3 +120,102 @@ def test_gap_list_uses_per_check_hint(cfg):
 def test_json_checks_have_hint(cfg, capsys):
     data = audit.run(cfg).to_dict()
     assert all(c["hint"] for c in data["checks"])
+
+
+def _now():
+    from datetime import datetime
+    return datetime.now(UTC)
+
+
+def _iso(hours_ago):
+    from datetime import timedelta
+    return (_now() - timedelta(hours=hours_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _fake_gh(issues=(), ops_runs=(), weekly_run_ids=()):
+    def runner(args):
+        if args[0] == "issue":
+            return json.dumps(list(issues))
+        if args[:2] == ["run", "list"]:
+            return json.dumps(list(ops_runs))
+        if args[:2] == ["run", "view"]:
+            ok = int(args[2]) in weekly_run_ids
+            return json.dumps({"jobs": [{"steps": [{"name": "weekly metrics", "conclusion": "success" if ok else "skipped"}]}]})
+        raise AssertionError(args)
+    return runner
+
+
+def _all_configured(cfg):
+    from agentintern.audit.model import PASS, Check
+    from agentintern.premises import Premise
+    return [Check(cid, Premise.FEEDBACK, "S4", cid, PASS, "cfg") for cid in ("feedback.ci", "feedback.stuck", "scale.metrics")]
+
+
+def _apply(cfg, runner):
+    from agentintern.audit import evidence
+    checks = _all_configured(cfg)
+    evidence.apply_execution_records(checks, cfg, runner)
+    return {c.id: c for c in checks}
+
+
+ISSUE_RETRY_THEN_VERIFY = {"number": 1, "url": "https://x/issues/1", "comments": [
+    {"body": "<!-- agentintern:ci-retry run=9 -->", "createdAt": "2026-12-15T01:00:00Z", "url": "https://x/c1"},
+    {"body": "<!-- agentintern:verify -->", "createdAt": "2026-12-15T02:00:00Z", "url": "https://x/c2"},
+]}
+
+
+def test_execution_records_pass_when_all_present(cfg):
+    run = {"databaseId": 7, "createdAt": _iso(1), "url": "https://x/runs/7", "event": "schedule"}
+    checks = _apply(cfg, _fake_gh([ISSUE_RETRY_THEN_VERIFY], [run], {7}))
+    assert all(c.status == audit.PASS for c in checks.values())
+    assert "https://x/c1" in checks["feedback.ci"].evidence
+    assert "https://x/runs/7" in checks["feedback.stuck"].evidence
+    assert "https://x/runs/7" in checks["scale.metrics"].evidence
+
+
+def test_execution_records_missing_fail_with_message(cfg):
+    checks = _apply(cfg, _fake_gh())
+    assert all(c.status == audit.FAIL for c in checks.values())
+    assert "no execution record" in checks["feedback.ci"].evidence
+    assert "no execution record" in checks["feedback.stuck"].evidence
+    assert "no successful weekly step" in checks["scale.metrics"].evidence
+
+
+def test_ci_retry_without_later_verify_fails(cfg):
+    issue = {"number": 1, "url": "u", "comments": [ISSUE_RETRY_THEN_VERIFY["comments"][1], ISSUE_RETRY_THEN_VERIFY["comments"][0]]}
+    assert _apply(cfg, _fake_gh([issue]))["feedback.ci"].status == audit.FAIL
+
+
+def test_stuck_evidence_older_than_configured_hours_fails(cfg):
+    run = {"databaseId": 7, "createdAt": _iso(14), "url": "https://x/runs/7", "event": "schedule"}
+    assert _apply(cfg, _fake_gh(ops_runs=[run]))["feedback.stuck"].status == audit.FAIL
+    cfg.data["stuck"]["evidence_max_hours"] = 24
+    assert _apply(cfg, _fake_gh(ops_runs=[run]))["feedback.stuck"].status == audit.PASS
+
+
+def test_weekly_step_older_than_eight_days_fails(cfg):
+    run = {"databaseId": 7, "createdAt": _iso(24 * 9), "url": "u", "event": "schedule"}
+    assert _apply(cfg, _fake_gh(ops_runs=[run], weekly_run_ids={7}))["scale.metrics"].status == audit.FAIL
+
+
+def test_execution_records_gh_unavailable_does_not_crash(cfg):
+    def broken(args):
+        raise RuntimeError("no gh")
+
+    checks = _apply(cfg, broken)
+    assert all("no gh" in c.evidence and c.status == audit.PASS for c in checks.values())
+
+
+def test_evidence_stops_repo_with_config_but_no_runs_at_s3():
+    cfg = config.load(ROOT)
+    assert audit.run(cfg).stage == "S3"
+    assert audit.run(cfg, evidence=_fake_gh()).stage == "S3"
+    r = audit.run(cfg, evidence=_fake_gh())
+    assert _check(r, "feedback.ci").status == audit.FAIL
+    assert _check(r, "scale.metrics").status == audit.FAIL
+
+
+def test_output_notes_config_only_without_evidence(cfg):
+    assert "未驗證執行紀錄" in audit.run(config.load(cfg.root, language="zh-TW")).to_markdown()
+    assert "execution records were not verified" in audit.run(cfg).to_markdown()
+    assert "execution records were not verified" not in audit.run(cfg, evidence=_fake_gh()).to_markdown()
