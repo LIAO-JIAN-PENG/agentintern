@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>agentintern v0.1 操作說明</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* === FIXED STAGE BASE (viewport-base.css) === */
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+
+/* === THEME TOKENS === */
+:root{
+  --paper:#F1EDE4; --paper-2:#E8E2D5; --ink:#18212F; --ink-2:#4A5466; --line:rgba(24,33,47,.14);
+  --signal:#D9480F; --signal-soft:#F6D7C6; --teal:#1F6F78; --teal-soft:#CFE3E1;
+  --stage-bg:#0E131B; --slide-bg:var(--paper);
+  --f-display:'Noto Serif TC','Songti TC','PMingLiU',serif;
+  --f-body:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+  --f-mono:'JetBrains Mono','Consolas',monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* === PAPER BACKGROUND：工程圖紙格線 === */
+.slide{font-family:var(--f-body);color:var(--ink);
+  background:
+    linear-gradient(var(--line) 1px,transparent 1px) 0 0/96px 96px,
+    linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/96px 96px,
+    radial-gradient(ellipse at 80% 10%,#F7F4EC 0,transparent 60%),
+    var(--paper);}
+.slide::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 70%,rgba(24,33,47,.05));pointer-events:none}
+mark{background:linear-gradient(transparent 55%,var(--signal-soft) 55%);color:inherit;padding:0 2px}
+strong{font-weight:700;color:var(--signal)}
+code{font-family:var(--f-mono);font-size:.9em}
+
+/* === CHROME：小標、頁尾、對位記號 === */
+.kicker{position:absolute;left:120px;top:84px;font:500 22px/1 var(--f-mono);letter-spacing:.08em;color:var(--ink-2);display:flex;align-items:center;gap:14px}
+.kicker::before{content:"";width:14px;height:14px;background:var(--signal)}
+.slide-foot{position:absolute;left:120px;right:120px;bottom:52px;display:flex;justify-content:space-between;font:400 18px/1 var(--f-mono);color:var(--ink-2);letter-spacing:.06em;border-top:1px solid var(--line);padding-top:16px}
+.crop{position:absolute;width:28px;height:28px;border-color:var(--ink);opacity:.45}
+.crop.tl{left:48px;top:48px;border-left:2px solid;border-top:2px solid}
+.crop.tr{right:48px;top:48px;border-right:2px solid;border-top:2px solid}
+.crop.bl{left:48px;bottom:48px;border-left:2px solid;border-bottom:2px solid}
+.crop.br{right:48px;bottom:48px;border-right:2px solid;border-bottom:2px solid}
+
+/* === TYPOGRAPHY === */
+.content{position:absolute;left:120px;right:120px;top:138px}
+.h2{font:900 68px/1.18 var(--f-display);letter-spacing:.01em}
+.h2.big{font-size:108px}
+.h2.huge{font-size:132px}
+.lead{margin-top:18px;font:400 29px/1.55 var(--f-body);color:var(--ink-2);max-width:1500px}
+.note{margin-top:30px;font:400 22px/1.5 var(--f-body);color:var(--ink-2);padding-left:18px;border-left:4px solid var(--signal)}
+h3{font:700 32px/1.3 var(--f-body)}
+ul{list-style:none}
+li{position:relative;padding-left:26px;font:400 25px/1.55 var(--f-body);color:var(--ink-2)}
+li::before{content:"";position:absolute;left:2px;top:.62em;width:10px;height:2px;background:var(--signal)}
+
+/* === ANIMATION：進場 === */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,.1s)}
+.slide.visible .reveal{opacity:1;transform:none}
+.reveal-rise{opacity:0;transform:translateY(60px);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:var(--d,.1s)}
+.slide.visible .reveal-rise{opacity:1;transform:none}
+
+/* === LAYOUT：title === */
+.layout-title .title-wrap{position:absolute;left:120px;top:300px;width:1180px}
+.layout-title h1{font:900 124px/1.12 var(--f-display);letter-spacing:.01em}
+.layout-title .rule{width:180px;height:10px;background:var(--signal);margin:44px 0 36px}
+.layout-title .sub{font:500 36px/1.5 var(--f-body);color:var(--ink-2)}
+.layout-title .byline{margin-top:60px;font:500 24px/1 var(--f-mono);letter-spacing:.08em}
+.title-glyph{position:absolute;right:150px;top:250px;width:420px;height:520px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:12px}
+.title-glyph span{display:block;height:84px;background:var(--ink);opacity:0;transform:translateY(40px);transition:all .9s var(--ease)}
+.title-glyph span:nth-child(1){width:110px;background:transparent;border:3px dashed var(--ink);transition-delay:1.1s}
+.title-glyph span:nth-child(2){width:180px;background:var(--teal);transition-delay:.9s}
+.title-glyph span:nth-child(3){width:250px;background:#4E8E86;transition-delay:.7s}
+.title-glyph span:nth-child(4){width:330px;background:#E46A33;transition-delay:.5s}
+.title-glyph span:nth-child(5){width:410px;background:var(--signal);transition-delay:.3s}
+.slide.visible .title-glyph span{opacity:1;transform:none}
+.title-glyph span{clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+
+/* === LAYOUT：cards === */
+.grid{display:grid;gap:26px;margin-top:44px}
+.grid.cols-2{grid-template-columns:repeat(2,1fr)}
+.grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.grid.cols-4{grid-template-columns:repeat(4,1fr)}
+.card{background:rgba(255,255,255,.62);border:1.5px solid var(--ink);padding:34px 34px;position:relative;min-height:250px}
+.card h3{margin:6px 0 14px}
+.card p{font:400 24px/1.5 var(--f-body);color:var(--ink-2)}
+.card-no{font:500 18px/1 var(--f-mono);color:var(--signal);letter-spacing:.08em}
+
+/* === LAYOUT：statement === */
+.layout-statement .content{top:170px}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:120px;border-top:2px solid var(--ink)}
+.pillar{padding:40px 48px 0 0;margin-right:48px;border-right:1px solid var(--line)}
+.pillar:last-child{border-right:0}
+.pillar-no{font:900 96px/1 var(--f-display);color:var(--signal);margin-bottom:22px}
+.pillar h3{font-size:44px;margin-bottom:16px}
+.pillar p{font:400 27px/1.55 var(--f-body);color:var(--ink-2)}
+
+/* === LAYOUT：pyramid === */
+.tier{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#fff}
+.tier h3{font-size:30px;line-height:1.2}
+.tier p{font:500 20px/1.35 var(--f-body);opacity:.92;margin-top:6px}
+.tier-0{background:var(--signal)}
+.tier-1{background:#C2571F}
+.tier-2{background:#7C5A3A}
+.tier-3{background:var(--teal)}
+.tier-4{background:var(--ink)}
+.tier-ideal{background:repeating-linear-gradient(135deg,var(--ink) 0 14px,#2A3446 14px 28px)}
+.tier-ideal h3{font-size:26px}
+.callout{position:absolute;left:1240px;width:560px;display:flex;flex-direction:column;justify-content:center}
+.ctag{font:600 19px/1 var(--f-mono);letter-spacing:.06em;color:var(--signal);margin-bottom:8px}
+.callout li{font-size:22px;line-height:1.42}
+.leader{position:absolute;height:0;border-top:2px dashed rgba(24,33,47,.35)}
+.py-note{position:absolute;left:80px;width:1040px;text-align:center;font:500 22px/1 var(--f-mono);color:var(--ink-2);letter-spacing:.04em}
+.py-axis{position:absolute;left:64px;width:10px;background:linear-gradient(var(--ink),var(--teal) 40%,var(--signal))}
+
+/* === LAYOUT：table === */
+table{width:100%;margin-top:40px;border-collapse:collapse;background:rgba(255,255,255,.62);border:1.5px solid var(--ink)}
+th{background:var(--ink);color:var(--paper);font:700 26px/1.4 var(--f-body);text-align:left;padding:24px 30px}
+td{font:400 26px/1.5 var(--f-body);padding:28px 30px;border-top:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700;color:var(--ink);white-space:nowrap}
+tr.reveal{transform:translateX(-20px)}
+
+/* === LAYOUT：flow === */
+.flow{display:grid;grid-template-columns:repeat(var(--k),1fr);gap:26px;margin-top:130px;position:relative}
+.flow::before{content:"";position:absolute;left:0;right:0;top:34px;height:2px;background:var(--ink)}
+.step{position:relative;padding-top:76px}
+.step-no{position:absolute;top:12px;left:0;width:46px;height:46px;background:var(--paper);border:2px solid var(--ink);display:grid;place-items:center;font:600 18px/1 var(--f-mono)}
+.step h3{margin:18px 0 14px;font-size:40px}
+.step p{font:400 26px/1.6 var(--f-body);color:var(--ink-2)}
+.chip{display:inline-block;font:600 18px/1 var(--f-mono);letter-spacing:.05em;padding:9px 14px;border:1.5px solid currentColor}
+.chip-human{color:var(--teal);background:var(--teal-soft)}
+.chip-agent{color:var(--signal);background:var(--signal-soft)}
+.chip-system{color:var(--ink);background:var(--paper-2)}
+
+/* === LAYOUT：layers === */
+.bands{display:flex;flex-direction:column;gap:14px;margin-top:40px}
+.band{display:grid;grid-template-columns:200px 250px 1fr;align-items:center;gap:28px;padding:30px 30px;background:rgba(255,255,255,.62);border:1.5px solid var(--ink)}
+.band .chip{justify-self:start}
+.band h3{font-size:30px}
+.band-body p{font:400 23px/1.5 var(--f-body);color:var(--ink-2)}
+.band-agent{border-left:12px solid var(--signal)}
+.band-human{border-left:12px solid var(--teal)}
+.band-system{border-left:12px solid var(--ink-2)}
+
+/* === LAYOUT：closing === */
+.layout-closing .content{top:200px}
+.asks{list-style:none;margin-top:70px;display:grid;grid-template-columns:1fr 1fr;gap:28px 60px}
+.asks li{padding:0;display:flex;gap:28px;align-items:baseline;border-top:2px solid var(--ink);padding-top:24px}
+.asks li::before{display:none}
+.asks span{font:600 26px/1 var(--f-mono);color:var(--signal)}
+.asks b{font:700 36px/1.4 var(--f-body);color:var(--ink)}
+
+/* === LAYOUT：dense table === */
+table.dense th{font-size:23px;padding:18px 24px}
+table.dense td{font-size:23px;padding:16px 24px;line-height:1.45}
+
+/* === LAYOUT：code === */
+.code-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:40px;margin-top:40px;align-items:start}
+.code-grid.solo{grid-template-columns:1fr}
+.codebox{background:var(--ink);color:#E9E4D8;font:400 25px/1.6 var(--f-mono);padding:38px 44px;white-space:pre;overflow:hidden;border-left:10px solid var(--signal)}
+.codebox .ok{color:#7FD1C7}
+.codebox .bad{color:#FF9466}
+.codebox .hd{color:#fff;font-weight:600}
+.side{display:flex;flex-direction:column;gap:22px}
+.side-card{background:rgba(255,255,255,.62);border:1.5px solid var(--ink);padding:28px 32px}
+.side-card h3{margin-bottom:12px}
+
+/* === LAYOUT：tree === */
+.legend{display:flex;gap:34px;margin-top:22px;font:400 21px/1.4 var(--f-body);color:var(--ink-2);flex-wrap:wrap}
+.lg{display:flex;align-items:center;gap:10px}
+.tree{margin-top:24px;background:rgba(255,255,255,.62);border:1.5px solid var(--ink);padding:14px 30px}
+.t-row{display:grid;grid-template-columns:600px 1fr 110px;align-items:center;gap:20px;padding:7px 0;border-bottom:1px solid var(--line)}
+.t-row:last-child{border-bottom:0}
+.t-row.root .t-path{font-weight:600;color:var(--ink)}
+.t-path{font:400 22px/1.3 var(--f-mono);white-space:pre;color:var(--ink-2)}
+.t-desc{font:400 22px/1.35 var(--f-body);color:var(--ink)}
+.t-gap{height:14px}
+.badge{display:inline-block;justify-self:end;font:600 17px/1 var(--f-mono);padding:7px 12px;border:1.5px solid currentColor;white-space:nowrap}
+.b-team{color:var(--teal);background:var(--teal-soft)}
+.b-repo{color:var(--ink);background:var(--paper-2)}
+.b-local{color:var(--ink-2);background:transparent;border-style:dashed}
+.b-ado{color:var(--signal);background:var(--signal-soft)}
+
+/* === PROGRESS BAR（舞台外） === */
+.progress{position:fixed;left:0;bottom:0;height:4px;background:var(--signal);z-index:999;transition:width .4s var(--ease)}
+
+/* === INLINE EDITING === */
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;cursor:pointer}
+.edit-toggle{position:fixed;top:18px;left:18px;z-index:10001;opacity:0;pointer-events:none;transition:opacity .3s;font:600 15px/1 var(--f-mono);padding:10px 14px;background:var(--ink);color:var(--paper);border:0;cursor:pointer}
+.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
+.edit-toggle.active{background:var(--signal)}
+body.editing [data-edit]{outline:1.5px dashed rgba(217,72,15,.55);outline-offset:3px;cursor:text}
+
+
+/* === v0.1 ADDITIONS === */
+.codebox .dim{color:#9AA5B5}
+.codebox .k{display:inline-block;width:150px}
+.codebox .fit{font-size:21px}
+.code-grid.even{grid-template-columns:1fr 1fr}
+.code-col h3{margin-bottom:16px}
+.flow.dense-flow{margin-top:64px;gap:22px}
+.flow.dense-flow .step h3{font-size:32px}
+.flow.dense-flow .step p{font-size:24px;line-height:1.5}
+.branch{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:48px}
+table.dense code{font-size:.88em;color:var(--ink);font-weight:500}
+td:first-child code{font-weight:600}
+.slide .side li code,.slide .card li code{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="編輯模式 (E)">編輯 E</button>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+<section class="slide layout-title">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>操作說明 · v0.1</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>01 / 19</span></footer>
+<div class="title-wrap"><h1 class="reveal" data-edit>把 agent<br>當實習生帶</h1><div class="rule reveal"></div>
+<p class="sub reveal" data-edit>agentintern v0.1 操作說明：從盤點 repo，到派工、驗收、看週報</p>
+<p class="byline reveal" data-edit>Jpeng · 2026.12</p></div>
+<div class="title-glyph" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+</section>
+<section class="slide layout-statement">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>01 · 這是什麼</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>02 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>包在 coding agent 外面的一套流程</h2><p class="lead reveal" data-edit>寫 code 的仍是 Claude Code。agentintern 用 CLI、hooks 與 GitHub workflow，管派工、交件與驗收。</p>
+<div class="pillars"><div class="pillar reveal" style="--d:0.15s"><div class="pillar-no">1</div><h3 data-edit>派工前先分類</h3><p data-edit>驗收條件能自動驗證、repo 條件也足夠的任務，才交給 agent</p></div><div class="pillar reveal" style="--d:0.22s"><div class="pillar-no">2</div><h3 data-edit>停下前必交報告</h3><p data-edit>做完交驗證報告，做不到交阻塞報告，說清楚卡在哪</p></div><div class="pillar reveal" style="--d:0.29s"><div class="pillar-no">3</div><h3 data-edit>人看證據決定</h3><p data-edit>接受、退回，或自己接手；每次決定都留紀錄，彙整成週報</p></div></div></div>
+</section>
+<section class="slide layout-flow">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>02 · 整體流程</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>03 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>一張 issue 從開單到驗收</h2>
+<div class="flow dense-flow" style="--k:6"><div class="step reveal" style="--d:0.15s"><div class="step-no">01</div><span class="chip chip-human">人</span><h3 data-edit>寫 issue</h3><p data-edit>用範本填目標、驗收條件、影響範圍</p></div><div class="step reveal" style="--d:0.22s"><div class="step-no">02</div><span class="chip chip-human">人</span><h3 data-edit>標 label</h3><p data-edit>加上 <code>agent-ready</code> 就會觸發遠端 agent</p></div><div class="step reveal" style="--d:0.29s"><div class="step-no">03</div><span class="chip chip-system">自動</span><h3 data-edit>分類</h3><p data-edit>例行才往下走；複雜就留言說明原因，並拿掉 label</p></div><div class="step reveal" style="--d:0.36s"><div class="step-no">04</div><span class="chip chip-agent">Agent</span><h3 data-edit>實作</h3><p data-edit>開 branch、改 code、跑測試</p></div><div class="step reveal" style="--d:0.43s"><div class="step-no">05</div><span class="chip chip-agent">Agent</span><h3 data-edit>交報告</h3><p data-edit>PR 附驗證報告，CI 檢查格式</p></div><div class="step reveal" style="--d:0.50s"><div class="step-no">06</div><span class="chip chip-human">人</span><h3 data-edit>驗收</h3><p data-edit>看證據後接受或退回</p></div></div><div class="branch"><article class="side-card reveal" style="--d:0.64s"><h3 data-edit>agent 做不到時</h3><ul><li data-edit>交阻塞報告，標明缺的是六種前提中的哪一種</li><li data-edit>已完成的部分照樣 push</li></ul></article><article class="side-card reveal" style="--d:0.71s"><h3 data-edit>任務太複雜時</h3><ul><li data-edit>人用 <code>task pull</code> 接到本機</li><li data-edit>拆成例行子任務，再用 <code>task dispatch</code> 派回去</li></ul></article></div></div>
+</section>
+<section class="slide layout-table">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>03 · 操作總覽</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>04 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>什麼時候用哪個指令</h2><p class="lead reveal" data-edit>每個指令前面都要加 <code>agentintern</code>，也可以縮寫成 <code>intern</code>。</p>
+<table class="reveal dense"><thead><tr><th data-edit>時機</th><th data-edit>指令</th><th data-edit>結果</th></tr></thead><tbody>
+<tr class="reveal" style="--d:0.15s"><td data-edit>第一次導入</td><td data-edit><code>init</code>、<code>labels sync</code></td><td data-edit>產生設定檔與 issue 範本；在 GitHub 建立狀態 label</td></tr>
+<tr class="reveal" style="--d:0.22s"><td data-edit>想知道 repo 缺什麼</td><td data-edit><code>audit</code></td><td data-edit>階段 S0–S5、最弱的前提、依影響排序的缺口</td></tr>
+<tr class="reveal" style="--d:0.29s"><td data-edit>派工之前</td><td data-edit><code>classify &lt;issue&gt;</code></td><td data-edit>例行或複雜、風險高低、原因</td></tr>
+<tr class="reveal" style="--d:0.36s"><td data-edit>agent 交件時</td><td data-edit><code>report validate</code>、<code>report post</code></td><td data-edit>檢查報告格式；貼到 issue 並更新 label</td></tr>
+<tr class="reveal" style="--d:0.43s"><td data-edit>驗收</td><td data-edit><code>review accept</code>、<code>review rework</code></td><td data-edit>記錄人的決定</td></tr>
+<tr class="reveal" style="--d:0.50s"><td data-edit>要自己接手</td><td data-edit><code>task pull</code>、<code>task dispatch</code>、<code>task done</code></td><td data-edit>接到本機、拆子任務派出、交回驗收</td></tr>
+<tr class="reveal" style="--d:0.57s"><td data-edit>每天、每週</td><td data-edit><code>stuck</code>、<code>weekly</code></td><td data-edit>卡住的任務；一頁交付週報</td></tr></tbody></table></div>
+</section>
+<section class="slide layout-code">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>04 · 第一步：安裝與初始化</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>05 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>先在你的 repo 裝起來</h2>
+<div class="code-grid"><pre class="codebox reveal" data-edit><span class="dim"># 需要 Python 3.11+、git、已登入的 gh CLI</span>
+pip install \
+  <span class="fit">git+https://github.com/LIAO-JIAN-PENG/agentintern@v0.1.0</span>
+
+cd your-repo
+<span class="hd">agentintern init</span>
+  <span class="ok">+</span> .agentintern/config.toml
+  <span class="ok">+</span> CLAUDE.md
+  <span class="ok">+</span> .worktreeinclude
+  <span class="ok">+</span> .github/ISSUE_TEMPLATE/agent-task.yml
+  <span class="ok">+</span> .gitignore
+
+<span class="hd">agentintern labels sync</span></pre><div class="side"><article class="side-card reveal" style="--d:0.29s"><h3 data-edit>接著要自己填</h3><ul><li data-edit><code>CLAUDE.md</code>：架構、build 與 test 指令</li><li data-edit><code>config.toml</code>：<code>high_paths</code> 列出高風險路徑</li><li data-edit><code>language = "zh-TW"</code> 讓報告用中文輸出</li></ul></article><article class="side-card reveal" style="--d:0.36s"><h3 data-edit>init 不會幫你做的</h3><ul><li data-edit>啟用 hooks：見第 10 頁</li><li data-edit>遠端派工的 workflow：見第 11 頁</li></ul></article><article class="side-card reveal" style="--d:0.43s"><h3 data-edit>想先離線試跑</h3><ul><li data-edit>在 <code>[alm]</code> 設 <code>provider = "local"</code>，issue 改存本機 JSON，不會連到 GitHub</li></ul></article></div></div></div>
+</section>
+<section class="slide layout-code">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>05 · 第二步：盤點</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>06 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit><code>audit</code>：這個 repo 能讓 agent 做到哪裡</h2>
+<div class="code-grid"><pre class="codebox reveal" data-edit>$ agentintern audit
+
+<span class="hd">階段：S1</span>  最弱的前提：
+  environment, permission, verification
+
+<span class="ok">✅</span> S1 agent 文件有描述架構
+<span class="ok">✅</span> S2 有寫建置／測試指令
+<span class="bad">❌</span> S2 一鍵建立環境
+<span class="bad">❌</span> S2 自動化測試
+<span class="bad">❌</span> S2 工具權限 allowlist
+<span class="bad">❌</span> S3 PR 會跑 CI 測試
+   <span class="dim">…共 15 項，每項附證據</span></pre><div class="side"><article class="side-card reveal" style="--d:0.29s"><h3 data-edit>怎麼讀</h3><ul><li data-edit>左邊是剛跑完 <code>init</code> 的空 repo（節錄）</li><li data-edit>階段由最弱的前提決定</li><li data-edit>輸出最後有缺口清單，可以直接開成 issue</li><li data-edit>只看章節在不在：範本沒填內容也會 ✅</li></ul></article><article class="side-card reveal" style="--d:0.36s"><h3 data-edit>怎麼用</h3><ul><li data-edit>從最低階段的缺口開始補</li><li data-edit>CI 加上 <code>audit --min-stage S2</code>，低於 S2 就擋下 PR</li></ul></article></div></div></div>
+</section>
+<section class="slide layout-table">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>06 · 階段條件</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>07 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>要升一階，先補齊這些</h2><p class="lead reveal" data-edit>前面各階都達成，才算進入下一階。</p>
+<table class="reveal dense"><thead><tr><th data-edit>階段</th><th data-edit>agent 能做到</th><th data-edit>audit 檢查的條件</th></tr></thead><tbody>
+<tr class="reveal" style="--d:0.15s"><td data-edit>S0 對話</td><td data-edit>回答問題、寫片段程式</td><td data-edit>—</td></tr>
+<tr class="reveal" style="--d:0.22s"><td data-edit>S1 讀懂</td><td data-edit>理解 repo、issue 與 log，產出分析</td><td data-edit>agent 文件有描述架構</td></tr>
+<tr class="reveal" style="--d:0.29s"><td data-edit>S2 建置與測試</td><td data-edit>在 worktree 建置、跑單元測試、開 PR</td><td data-edit>建置與測試指令、一鍵環境、<code>.worktreeinclude</code>、自動化測試、工具 allowlist</td></tr>
+<tr class="reveal" style="--d:0.36s"><td data-edit>S3 驗證</td><td data-edit>在測試環境驗證、產出驗證報告</td><td data-edit>PR 跑 CI、merge 後自動部署測試環境、報告產生器、issue 範本必填驗收條件</td></tr>
+<tr class="reveal" style="--d:0.43s"><td data-edit>S4 閉環</td><td data-edit>CI 失敗與 review 意見自動回送</td><td data-edit>agent 專用身分、CI 失敗回送、卡住任務偵測</td></tr>
+<tr class="reveal" style="--d:0.50s"><td data-edit>S5 規模化</td><td data-edit>多個 agent 平行工作</td><td data-edit>定期產生指標、回歸 eval 集至少 10 個案例</td></tr></tbody></table></div>
+</section>
+<section class="slide layout-code">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>07 · 第三步：寫 issue</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>08 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>驗收條件要寫成機器看得出對錯</h2>
+<div class="code-grid even"><div class="code-col"><h3 class="reveal" data-edit>可以派：#1 匯出訂單</h3><pre class="codebox reveal" data-edit><span class="hd">## Acceptance criteria</span>
+- `GET /orders/export`
+  回傳 200 與 CSV
+- 沒有訂單時回傳
+  只有標題列的 CSV
+
+<span class="hd">## Scope</span>
+- src/orders/export.py</pre></div><div class="code-col"><h3 class="reveal" data-edit>不能派：#2 調整登入頁</h3><pre class="codebox reveal" data-edit><span class="hd">## Acceptance criteria</span>
+- <span class="bad">登入體驗更好</span>
+- 登入頁面顯示錯誤訊息
+
+
+
+<span class="hd">## Scope</span>
+- <span class="bad">src/auth/login.py</span></pre></div></div><p class="note reveal" data-edit>寫出可觀察的結果，例如狀態碼或輸出內容。只寫「好用」「合理」「優化」會被判定無法驗證。後面幾頁都用這兩張 issue 當例子。</p></div>
+</section>
+<section class="slide layout-code">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>08 · 第四步：分類</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>09 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit><code>classify</code>：能不能派，原因是什麼</h2>
+<div class="code-grid even"><div class="code-col"><pre class="codebox reveal" data-edit>$ agentintern classify 1
+
+<span class="ok">分類結果：🟢 例行</span>
+→ 可以標上 agent-ready
+
+風險：低
+需要的階段：S2
+repo 目前在：S2
+
+原因
+- 所有驗收條件都能自動驗證，
+  repo 階段也足夠</pre></div><div class="code-col"><pre class="codebox reveal" data-edit>$ agentintern classify 2
+
+<span class="bad">分類結果：🟠 複雜</span>
+→ 在本機處理，或先拆分
+
+風險：高（需要人工 code review）
+需要的階段：S3
+repo 目前在：S2
+
+原因
+- 動到高風險路徑：src/auth/login.py
+- repo 在 S2，這個任務需要 S3
+- 有驗收條件無法自動驗證</pre></div></div><p class="note reveal" data-edit>加上 <code>--comment</code> 把結果貼到 issue；加上 <code>--label</code> 依結果加上或拿掉 <code>agent-ready</code>。</p></div>
+</section>
+<section class="slide layout-flow">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>09 · 第五步：派工</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>10 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>標上 <code>agent-ready</code>，後面自動執行</h2><p class="lead reveal" data-edit><code>agent.yml</code> 依序做這五件事，整個 run 上限 60 分鐘。</p>
+<div class="flow dense-flow" style="--k:5"><div class="step reveal" style="--d:0.15s"><div class="step-no">01</div><span class="chip chip-system">自動</span><h3 data-edit>再分類一次</h3><p data-edit>不是例行就停下，原因留在 issue</p></div><div class="step reveal" style="--d:0.22s"><div class="step-no">02</div><span class="chip chip-system">自動</span><h3 data-edit>換 label</h3><p data-edit><code>agent-ready</code> 換成 <code>agent:in-progress</code></p></div><div class="step reveal" style="--d:0.29s"><div class="step-no">03</div><span class="chip chip-agent">Agent</span><h3 data-edit>讀規則與 issue</h3><p data-edit>先讀 <code>CLAUDE.md</code>，再讀 issue 與留言</p></div><div class="step reveal" style="--d:0.36s"><div class="step-no">04</div><span class="chip chip-agent">Agent</span><h3 data-edit>實作與測試</h3><p data-edit>在 <code>agent/1-export-orders-csv</code> 這樣的 branch 上開發，開 PR</p></div><div class="step reveal" style="--d:0.43s"><div class="step-no">05</div><span class="chip chip-agent">Agent</span><h3 data-edit>交報告</h3><p data-edit>沒交報告就想停下，Stop hook 會擋下並要求補交</p></div></div><p class="note reveal" data-edit>Stop hook 要先啟用。本機：<code>claude --plugin-dir /path/to/agentintern/plugin</code>，會一起載入 skills、agents 與 hooks。遠端：見下一頁。</p></div>
+</section>
+<section class="slide layout-table">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>10 · 遠端派工的準備</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>11 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>遠端派工前，repo 要先有這些</h2><p class="lead reveal" data-edit><code>init</code> 不會產生，要從 agentintern repo 的 tag <code>v0.1.0</code> 複製過來改。</p>
+<table class="reveal dense"><thead><tr><th data-edit>檔案</th><th data-edit>做什麼</th><th data-edit>要改的地方</th></tr></thead><tbody>
+<tr class="reveal" style="--d:0.15s"><td data-edit><code>.claude/settings.json</code></td><td data-edit>啟用 hooks、限制 agent 可用的工具</td><td data-edit><code>allow</code> 換成你的 build 與 test 指令</td></tr>
+<tr class="reveal" style="--d:0.22s"><td data-edit><code>.claude/skills/</code></td><td data-edit>教 agent 怎麼寫報告</td><td data-edit>從 <code>plugin/skills/</code> 複製</td></tr>
+<tr class="reveal" style="--d:0.29s"><td data-edit><code>agent.yml</code></td><td data-edit>收到 <code>agent-ready</code> 就分類、啟動 Claude Code</td><td data-edit>安裝步驟、prompt 裡的 repo 名稱與測試指令</td></tr>
+<tr class="reveal" style="--d:0.36s"><td data-edit><code>ci.yml</code></td><td data-edit>跑測試；檢查 <code>agent/*</code> PR 的報告</td><td data-edit>安裝步驟、測試指令</td></tr>
+<tr class="reveal" style="--d:0.43s"><td data-edit><code>feedback.yml</code>、<code>ops.yml</code></td><td data-edit>CI 失敗 log 貼回 issue；定期找卡住的任務、產生週報</td><td data-edit><code>ops.yml</code> 的安裝步驟</td></tr>
+<tr class="reveal" style="--d:0.50s"><td data-edit>secret</td><td data-edit><code>CLAUDE_CODE_OAUTH_TOKEN</code>，讓 workflow 能用 Claude</td><td data-edit>用 <code>claude setup-token</code> 產生</td></tr></tbody></table><p class="note reveal" data-edit>安裝步驟：原檔的 <code>pip install -e .</code> 裝的是 agentintern 自己，要換成第 5 頁的安裝指令。這段設定還沒在其他 repo 實際跑過。</p></div>
+</section>
+<section class="slide layout-code">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>11 · 驗證報告</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>12 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>做完了：每條驗收條件都要附證據</h2>
+<div class="code-grid"><pre class="codebox reveal" data-edit><span class="hd">🔎 驗證報告 | #1 | PR #4</span>
+
+AC1 `GET /orders/export`
+    回傳 200 與 CSV
+    <span class="ok">✅ 通過</span>  test_export.py::test_ok
+AC2 沒有訂單時回傳只有標題列的 CSV
+    <span class="ok">✅ 通過</span>  test_export.py::test_empty
+
+回歸測試：42/42
+變更規模：3 個檔案，+80 / -4
+敏感路徑：無
+風險：低
+異常：無</pre><div class="side"><article class="side-card reveal" style="--d:0.29s"><h3 data-edit>怎麼寫</h3><ul><li data-edit><code>report example --kind verify</code> 印出 JSON 範本</li><li data-edit>存成 <code>.agentintern/out/verify.json</code>，再跑 <code>report validate</code></li></ul></article><article class="side-card reveal" style="--d:0.36s"><h3 data-edit>機器檢查格式</h3><ul><li data-edit>寫「通過」卻沒有證據：不合格</li><li data-edit>寫「失敗」或「略過」卻沒有原因：不合格</li><li data-edit><code>agent/*</code> 的 PR 沒附報告，CI 不會過</li></ul></article><article class="side-card reveal" style="--d:0.43s"><h3 data-edit>人要看的</h3><ul><li data-edit>證據是不是真的對應到那條驗收條件</li><li data-edit>風險標「高」的 PR，一定要人看 code</li></ul></article></div></div></div>
+</section>
+<section class="slide layout-code">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>12 · 阻塞報告</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>13 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>做不到：說清楚卡在哪、需要什麼</h2>
+<div class="code-grid"><pre class="codebox reveal" data-edit><span class="hd">🚧 阻塞報告 | #3</span>
+
+<span class="k">狀態</span><span class="bad">阻塞（BLOCKED）</span>
+<span class="k">分類</span>environment
+<span class="k">卡在</span>測試資料庫起不來，
+<span class="k"></span>無法確認 401 的行為
+<span class="k">需要</span>dev-up.sh 可以指定 port
+<span class="k">下一步</span>修好 dev-up.sh 後，
+<span class="k"></span>重新標上 agent-ready
+
+<span class="k">已嘗試</span>1. dev-up.sh：port 5432 已被占用
+<span class="k"></span>2. 改跑單元測試：通過
+<span class="k">已完成</span>PR #5（程式碼與單元測試）</pre><div class="side"><article class="side-card reveal" style="--d:0.29s"><h3 data-edit>怎麼寫</h3><ul><li data-edit><code>report example --kind blocked</code> 印出 JSON 範本</li><li data-edit>存成 <code>.agentintern/out/blocked.json</code></li><li data-edit>分類六選一：知識、環境、驗證、權限、回饋、需求</li></ul></article><article class="side-card reveal" style="--d:0.36s"><h3 data-edit>人要做的</h3><ul><li data-edit>補上缺的條件，再重新派工</li><li data-edit>哪一類累積最多，就先補哪一類</li></ul></article><article class="side-card reveal" style="--d:0.43s"><h3 data-edit>#3 從哪來</h3><ul><li data-edit>它是 #2 拆出來的子任務，見第 15 頁</li></ul></article></div></div></div>
+</section>
+<section class="slide layout-code">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>13 · 第六步：驗收</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>14 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit><code>review</code>：接受，或用一行理由退回</h2>
+<div class="code-grid"><pre class="codebox reveal" data-edit><span class="dim"># 退回一定要寫理由</span>
+$ agentintern review rework 1
+<span class="bad">✖ rework needs a one-line reason</span>
+
+$ agentintern review rework 1 \
+    --reason "缺特殊字元的測試"
+
+<span class="dim"># agent 補完之後，接受</span>
+$ agentintern review accept 1</pre><div class="side"><article class="side-card reveal" style="--d:0.29s"><h3 data-edit>退回之後</h3><ul><li data-edit>理由留言在 issue</li><li data-edit>標上 <code>agent:rework</code> 與 <code>agent-ready</code>，遠端 agent 會再跑一次</li></ul></article><article class="side-card reveal" style="--d:0.36s"><h3 data-edit>接受之後</h3><ul><li data-edit>標上 <code>agent:accepted</code>，計入週報</li><li data-edit>這個指令不會 merge PR，merge 由人在 GitHub 上做</li></ul></article></div></div></div>
+</section>
+<section class="slide layout-table">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>14 · 人接手</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>15 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>複雜任務：接到本機、拆小、派回去</h2><p class="lead reveal" data-edit>以 #2 調整登入頁為例。</p>
+<table class="reveal dense"><thead><tr><th data-edit>指令</th><th data-edit>在本機做什麼</th><th data-edit>issue 上的變化</th></tr></thead><tbody>
+<tr class="reveal" style="--d:0.15s"><td data-edit><code>task pull 2</code></td><td data-edit>建立 <code>.agentintern/tasks/2/</code>，裡面有 <code>worktree/</code>、<code>history.md</code>（spec 與過去的報告）、<code>plan.md</code></td><td data-edit>標上 <code>agent:human-takeover</code>，指派給你</td></tr>
+<tr class="reveal" style="--d:0.22s"><td data-edit>編輯 <code>plan.md</code></td><td data-edit>每個子任務一段：<code>### 標題</code>，底下寫 <code>#### 驗收條件</code> 與 <code>#### 影響範圍</code></td><td data-edit>—</td></tr>
+<tr class="reveal" style="--d:0.29s"><td data-edit><code>task dispatch 2</code></td><td data-edit>逐段分類並開成子 issue；先加 <code>--dry-run</code> 可以預覽</td><td data-edit>例行的子 issue 直接標 <code>agent-ready</code></td></tr>
+<tr class="reveal" style="--d:0.36s"><td data-edit><code>task done 2</code></td><td data-edit>確認都已 commit 與 push，產生 <code>handoff.md</code>，移除 worktree</td><td data-edit>貼上交接摘要，標上 <code>agent:review</code></td></tr></tbody></table><p class="note reveal" data-edit>這次 #2 拆出子任務 #3「密碼錯誤時 API 回傳 401 與錯誤訊息」，分類結果是例行，直接派出。<code>pull</code> 預設從本機的 <code>main</code> 開 branch，記得先更新。</p></div>
+</section>
+<section class="slide layout-code">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>15 · 安全邊界</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>16 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>危險指令在執行前就擋下</h2>
+<div class="code-grid"><pre class="codebox reveal" data-edit><span class="dim"># agent 想執行</span>
+git push --force origin x
+
+<span class="bad">deny</span>  agentintern policy denied
+      this command
+      rule: git\s+push\s+.*--force
+
+<span class="dim"># 事後查核紀錄有沒有被改過</span>
+$ agentintern log verify
+<span class="ok">✔ audit log: 3 lines intact</span></pre><div class="side"><article class="side-card reveal" style="--d:0.29s"><h3 data-edit>預設只擋 force push</h3><ul><li data-edit>其他規則要自己加在 <code>config.toml</code> 的 <code>[policy] deny_bash</code></li><li data-edit>建議加：直接 push 到 main、對 prod 下 <code>kubectl</code>、<code>curl … | sh</code></li><li data-edit>hooks 啟用後才有作用</li></ul></article><article class="side-card reveal" style="--d:0.36s"><h3 data-edit>每次工具呼叫都有紀錄</h3><ul><li data-edit>寫入 <code>.agentintern/audit/actions.jsonl</code></li><li data-edit>每行帶前一行的 hash，改過就查得出來</li></ul></article></div></div></div>
+</section>
+<section class="slide layout-code">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>16 · 每週</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>17 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit><code>weekly</code>：看交付了多少</h2>
+<div class="code-grid"><pre class="codebox reveal" data-edit>$ agentintern weekly
+
+<span class="k">階段</span>S2 → 目標 S3（缺：verification）
+
+<span class="k">本期</span>派出 3 | 接受 1 | 重做 1
+<span class="k"></span>阻塞 1 | 進行中 0
+<span class="k">一次通過率</span>0%
+<span class="k">阻塞率</span>33%
+<span class="k">交付時間</span>中位數 — 小時
+<span class="k">人工介入</span>平均每個任務 20.0 分鐘
+<span class="k">阻塞分類</span>environment 1
+<span class="k">卡住</span>—</pre><div class="side"><article class="side-card reveal" style="--d:0.29s"><h3 data-edit>數字來自前面三張 issue</h3><ul><li data-edit>#1 退回一次後才接受，所以一次通過率是 0%</li><li data-edit>#2 由人接手，留言記了 20 分鐘；平均只算有留言的任務</li><li data-edit>#3 卡在環境，下一步就是修 <code>dev-up.sh</code></li><li data-edit>交付時間要等接受的 issue 關閉後才有</li><li data-edit>退回後還沒接受的任務，重做次數會多算一次</li></ul></article><article class="side-card reveal" style="--d:0.36s"><h3 data-edit>平常要做的</h3><ul><li data-edit>介入過就在 issue 留言 <code>/介入 20 分</code></li><li data-edit>用 <code>stuck</code> 找出執行中、但超過 4 小時沒動靜的任務</li></ul></article></div></div></div>
+</section>
+<section class="slide layout-cards">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>17 · 目前的限制</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>18 / 19</span></footer>
+<div class="content"><h2 class="h2 reveal" data-edit>v0.1 還做不到的事</h2><p class="lead reveal" data-edit>先知道這些限制，再決定要在哪個 repo 試用。</p>
+<div class="grid cols-3"><article class="card reveal" style="--d:0.15s"><div class="card-no">01</div><h3 data-edit>盤點只看設定</h3><ul><li data-edit><code>audit</code> 檢查檔案與設定在不在</li><li data-edit>不會確認 workflow 真的跑成功過</li></ul></article><article class="card reveal" style="--d:0.22s"><div class="card-no">02</div><h3 data-edit>分類靠文字規則</h3><ul><li data-edit>用關鍵字判斷條件能不能驗證</li><li data-edit>可能誤判，結果要人看過</li></ul></article><article class="card reveal" style="--d:0.29s"><div class="card-no">03</div><h3 data-edit>證據由 agent 自己填</h3><ul><li data-edit>CI 只檢查報告格式</li><li data-edit>證據是否屬實，仍要人確認</li></ul></article><article class="card reveal" style="--d:0.36s"><div class="card-no">04</div><h3 data-edit>CI 失敗叫不回 agent</h3><ul><li data-edit>失敗 log 會貼回 issue</li><li data-edit>但用預設 token 留言，不會觸發 agent 再跑</li></ul></article><article class="card reveal" style="--d:0.43s"><div class="card-no">05</div><h3 data-edit>只支援 GitHub</h3><ul><li data-edit>issue、PR 與 CI 都走 GitHub</li><li data-edit>遠端 workflow 要自己複製修改</li></ul></article><article class="card reveal" style="--d:0.50s"><div class="card-no">06</div><h3 data-edit>只在自己的 repo 用過</h3><ul><li data-edit>agentintern 用自己開發自己</li><li data-edit>其他類型的 repo 還沒有驗證過</li></ul></article></div></div>
+</section>
+<section class="slide layout-closing">
+<span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
+<div class="kicker reveal" data-edit>開始試用</div>
+<footer class="slide-foot"><span>agentintern 操作說明 · v0.1</span><span>19 / 19</span></footer>
+<div class="content"><h2 class="h2 big reveal" data-edit>第一次試，照這四步</h2><ul class="asks"><li class="reveal" style="--d:0.15s"><span>01</span><b data-edit>選一個有測試的小 repo，跑 <code>init</code> 與 <code>audit</code></b></li><li class="reveal" style="--d:0.22s"><span>02</span><b data-edit>補齊缺口，直到階段到 S2</b></li><li class="reveal" style="--d:0.29s"><span>03</span><b data-edit>挑一張小 issue 跑 <code>classify</code>，改到結果是例行</b></li><li class="reveal" style="--d:0.36s"><span>04</span><b data-edit>先在本機讓 Claude Code 做完並交報告，再設定遠端派工</b></li></ul><p class="note reveal" data-edit>專案與文件：github.com/LIAO-JIAN-PENG/agentintern</p></div>
+</section>
+</main>
+</div>
+<div class="progress"></div>
+<script>
+/* === SLIDE PRESENTATION CONTROLLER === */
+class SlidePresentation{
+  constructor(){
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.stage=document.getElementById('deckStage');
+    this.bar=document.querySelector('.progress');
+    this.i=0;this.lock=false;
+    this.scale();addEventListener('resize',()=>this.scale());
+    addEventListener('keydown',e=>{
+      if(document.body.classList.contains('editing'))return;
+      if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();this.go(this.i+1)}
+      if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();this.go(this.i-1)}
+      if(e.key==='Home')this.go(0);if(e.key==='End')this.go(this.slides.length-1);
+    });
+    addEventListener('wheel',e=>{
+      if(this.lock||document.body.classList.contains('editing'))return;
+      if(Math.abs(e.deltaY)<30)return;this.lock=true;setTimeout(()=>this.lock=false,700);
+      this.go(this.i+(e.deltaY>0?1:-1));
+    },{passive:true});
+    let x0=null;
+    addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+    addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)this.go(this.i+(dx<0?1:-1));x0=null});
+    let h=NaN;try{h=parseInt(location.hash.slice(1))}catch(e){}this.go(isNaN(h)?0:h-1);
+  }
+  scale(){
+    const f=Math.min(innerWidth/1920,innerHeight/1080);
+    this.stage.style.transform=`translate(${(innerWidth-1920*f)/2}px,${(innerHeight-1080*f)/2}px) scale(${f})`;
+  }
+  go(n){
+    this.i=Math.max(0,Math.min(n,this.slides.length-1));
+    this.slides.forEach((s,k)=>{s.classList.toggle('active',k===this.i);s.classList.toggle('visible',k===this.i)});
+    if(this.bar)this.bar.style.width=((this.i+1)/this.slides.length*100)+'%';
+    try{history.replaceState(null,'','#'+(this.i+1))}catch(e){}
+  }
+}
+const deck=new SlidePresentation();
+
+/* === INLINE EDITOR：E 鍵或左上角切換，Ctrl/⌘+S 下載修改後的 HTML === */
+const editor={
+  isActive:false,key:'deck-edits:'+(()=>{try{return location.pathname}catch(e){return 'deck'}})(),
+  nodes:[...document.querySelectorAll('[data-edit]')],
+  init(){
+    try{const saved=JSON.parse(localStorage.getItem(this.key)||'{}');
+      Object.entries(saved).forEach(([k,v])=>{if(this.nodes[k])this.nodes[k].innerHTML=v})}catch(e){}
+    this.nodes.forEach((n,k)=>n.addEventListener('input',()=>this.save(k)));
+  },
+  save(k){try{const s=JSON.parse(localStorage.getItem(this.key)||'{}');s[k]=this.nodes[k].innerHTML;localStorage.setItem(this.key,JSON.stringify(s))}catch(e){}},
+  toggleEditMode(){
+    this.isActive=!this.isActive;document.body.classList.toggle('editing',this.isActive);
+    this.nodes.forEach(n=>n.contentEditable=this.isActive);
+    document.getElementById('editToggle').classList.toggle('active',this.isActive);
+    document.getElementById('editToggle').textContent=this.isActive?'編輯中（E 結束）':'編輯 E';
+  },
+  download(){
+    const was=this.isActive;if(was)this.toggleEditMode();
+    try{const blob=new Blob(['<!DOCTYPE html>\n'+document.documentElement.outerHTML],{type:'text/html'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='agentintern-v0.1-edited.html';a.click();}
+    catch(e){console.warn('此環境不允許下載，請在瀏覽器直接開啟 HTML 檔',e)}
+    if(was)this.toggleEditMode();
+  }
+};
+try{
+editor.init();
+const editToggle=document.getElementById('editToggle'),hotzone=document.querySelector('.edit-hotzone');let hideT=null;
+editToggle.addEventListener('click',()=>editor.toggleEditMode());
+hotzone.addEventListener('click',()=>editor.toggleEditMode());
+hotzone.addEventListener('mouseenter',()=>{clearTimeout(hideT);editToggle.classList.add('show')});
+hotzone.addEventListener('mouseleave',()=>{hideT=setTimeout(()=>{if(!editor.isActive)editToggle.classList.remove('show')},400)});
+editToggle.addEventListener('mouseenter',()=>clearTimeout(hideT));
+editToggle.addEventListener('mouseleave',()=>{hideT=setTimeout(()=>{if(!editor.isActive)editToggle.classList.remove('show')},400)});
+addEventListener('keydown',e=>{
+  if((e.key==='e'||e.key==='E')&&!e.target.isContentEditable){editor.toggleEditMode()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();editor.download()}
+});
+}catch(e){console.warn('編輯功能在此環境停用',e)}
+</script>
+</body>
+</html>
