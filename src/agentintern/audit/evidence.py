@@ -56,6 +56,7 @@ WEEKLY_STEP = "weekly metrics"
 WEEKLY_WINDOW_DAYS = 8
 ISSUE_LIMIT = 100
 RUN_LIMIT = 100
+RECENT_PRS = 30
 EVIDENCE_ERRORS = (RuntimeError, OSError, ValueError, TypeError, KeyError, AttributeError)
 
 
@@ -152,6 +153,34 @@ def _check_scale_metrics(check: Check, say, runner: Runner, now: datetime) -> No
         _require(check, True, say("evidence.scale_metrics.ok", when=found["createdAt"], url=found["url"]))
 
 
+def _login_aliases(login: str) -> set[str]:
+    aliases = {login}
+    if login.endswith("[bot]"):
+        aliases.add(f"app/{login.removesuffix('[bot]')}")
+    if login.startswith("app/"):
+        aliases.add(f"{login.removeprefix('app/')}[bot]")
+    return aliases
+
+
+def _check_perm_identity(check: Check, say, cfg: Config, runner: Runner) -> None:
+    login = cfg["alm"].get("agent_login")
+    if not login:
+        _require(check, False, say("evidence.perm_identity.unset"))
+        return
+    try:
+        prs = json.loads(runner(["pr", "list", "--state", "all", "--limit", str(RECENT_PRS),
+                                 "--json", "number,url,author"]))
+        aliases = _login_aliases(login)
+        found = next((pr for pr in prs if (pr.get("author") or {}).get("login") in aliases), None)
+    except EVIDENCE_ERRORS as e:
+        _unavailable(check, say, e)
+        return
+    if found is None:
+        _require(check, False, say("evidence.perm_identity.none", login=login, n=RECENT_PRS))
+    else:
+        _require(check, True, say("evidence.perm_identity.ok", login=login, url=found["url"]))
+
+
 def apply_execution_records(checks: list[Check], cfg: Config, runner: Runner = gh_runner,
                             now: datetime | None = None) -> None:
     say = lambda key, **kw: i18n.t(cfg.language, key, **kw)  # noqa: E731
@@ -163,3 +192,5 @@ def apply_execution_records(checks: list[Check], cfg: Config, runner: Runner = g
         _check_feedback_stuck(by_id["feedback.stuck"], say, cfg, runner, moment)
     if "scale.metrics" in by_id:
         _check_scale_metrics(by_id["scale.metrics"], say, runner, moment)
+    if "perm.identity" in by_id:
+        _check_perm_identity(by_id["perm.identity"], say, cfg, runner)
