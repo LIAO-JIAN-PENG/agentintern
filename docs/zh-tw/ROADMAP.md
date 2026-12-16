@@ -18,8 +18,8 @@
 - [x] 預設英文、文件附繁中版；以測試強制「code is docs」
 
 ## v0.2 — 從「有設定」到「有證據」
-- [ ] `audit --evidence`：檢查 workflow 最近 N 次實際成功、bot 實際開過 PR → 盤點不再只是靜態（已完成：CI 執行紀錄、S4／S5 執行紀錄 #150；
-  未完成：bot PR #44）
+- [x] `audit --evidence`：檢查 workflow 最近 N 次實際成功、bot 實際開過 PR → 盤點不再只是靜態（CI 執行紀錄、S4／S5 執行紀錄 #150、
+  bot PR #44）
 - [x] 驗證報告產生器：從 `git diff --stat`、JUnit XML、風險路徑自動填 `change` / `regression` / `risk`
 - [ ] `agentintern eval capture <issue>` / `eval run`：從過去任務建回歸評估集，skill 或模型變更前必跑（已完成：兩個指令、
   11 個案例；未完成：保存結果與必要檢查 #151）
@@ -58,4 +58,4 @@
 - 多 repo workspace（repos.yaml、跨 repo spec）
 - 政策即程式碼（policy 檔案 review 後才能生效，含回歸測試）
 
-<!-- translated-from: ROADMAP.md sha256:e7331d97cefa4018 -->
+<!-- translated-from: ROADMAP.md sha256:0d648769714b314a -->

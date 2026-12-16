@@ -7,7 +7,7 @@ language = "zh-TW"
 [alm]
 provider = "github"          # github | local
 repo = ""                    # owner/name; empty = inferred by gh from the git remote
-agent_login = ""             # why: left empty on purpose until a dedicated GitHub App / machine user exists
+agent_login = "claude[bot]"
 
 [labels]
 ready = "agent-ready"

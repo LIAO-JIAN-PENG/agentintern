@@ -46,12 +46,13 @@ The roadmap decides what gets built; a PR is the smallest unit that closes one i
 
 ## Next step: from S3 to S4
 
-The model token (`CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`), the state labels and the `v0.2`
-milestone are set up. What is left:
+The model token (`CLAUDE_CODE_OAUTH_TOKEN` secret, from `claude setup-token`), the state labels, the `v0.2`
+milestone and the agent identity (`alm.agent_login = "claude[bot]"`) are set up. What is left:
 
 | Gap | Action | Definition of done |
 |---|---|---|
-| Permission: dedicated agent identity | Use the existing `claude[bot]` (the Claude GitHub App behind `claude-code-action`); set `alm.agent_login = "claude[bot]"` | `agentintern audit` shows perm.identity ✅; agent PRs are authored by the bot |
+| Feedback: CI failures routed back | Let `feedback.yml` restart the agent on a real CI failure | `agentintern audit --evidence` shows feedback.ci ✅: a `ci-retry` followed by a verify report |
+| Feedback: stuck-task detection | Make the scheduled `ops` run often enough | `agentintern audit --evidence` shows feedback.stuck ✅: last scheduled success within `[stuck] evidence_max_hours` |
 
 ## Signals to watch
 
