@@ -160,6 +160,19 @@ def test_metrics_do_not_count_tasks_classify_rejected_as_dispatched(cfg):
     assert m.dispatched == 1 and m.in_progress == 1
 
 
+def test_metrics_do_not_count_routine_classified_only_tasks_as_dispatched(cfg):
+    routine_marker = "<!-- agentintern:classify verdict=routine risk=low -->"
+    classified_only = _t(1, ["agent:hold"], [routine_marker])
+    signalled = [
+        _t(2, [], [routine_marker, "<!-- agentintern:auto-dispatch risk=low -->"]),
+        _t(3, [], [routine_marker, "<!-- agentintern:pull -->"]),
+        _t(4, [], [routine_marker, "<!-- agentintern:verify -->"]),
+        _t(5, [], [routine_marker, "<!-- agentintern:blocked category=verification -->"]),
+    ]
+    assert metrics.compute([classified_only], cfg, days=7).dispatched == 0
+    assert metrics.compute(signalled, cfg, days=7).dispatched == 4
+
+
 def test_metrics_count_one_rework_per_marker_whatever_the_labels(cfg):
     ts = [_t(1, ["agent:review", "agent:rework"], ["<!-- agentintern:rework -->"])]
     assert metrics.compute(ts, cfg, days=7).rework == 1
