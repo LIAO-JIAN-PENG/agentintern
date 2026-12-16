@@ -20,7 +20,7 @@ by the weekly-report metrics.
 
 ## v0.2 — from "configured" to "evidenced"
 - [ ] `audit --evidence`: check that workflows actually succeeded in the last N runs and that the bot actually opened PRs →
-  the audit is no longer only static (done: CI runs; open: bot PRs #44, the other S4 and S5 checks #150)
+  the audit is no longer only static (done: CI runs, S4/S5 execution records #150; open: bot PRs #44)
 - [x] Verify report generator: fill `change` / `regression` / `risk` from `git diff --stat`, JUnit XML and risky paths
 - [ ] `agentintern eval capture <issue>` / `eval run`: build a regression eval set from past tasks; required before
   changing skills or models (done: both commands, 11 cases; open: recorded results and the required check #151)

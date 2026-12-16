@@ -36,6 +36,7 @@ class AuditResult:
     weakest: list[str]
     checks: list[Check] = field(default_factory=list)
     language: str = i18n.DEFAULT
+    evidence_verified: bool = False
 
     @property
     def gaps(self) -> list[Check]:
@@ -48,6 +49,7 @@ class AuditResult:
             "stage": self.stage,
             "stage_desc": i18n.t(self.language, f"stage.desc.{self.stage}"),
             "weakest": self.weakest,
+            "evidence_verified": self.evidence_verified,
             "checks": [c.to_dict() for c in self.checks],
             "gaps": [c.id for c in self.gaps],
         }
@@ -74,4 +76,6 @@ class AuditResult:
             lines += ["", say("audit.gaps_heading"), ""]
             for i, c in enumerate(self.gaps, 1):
                 lines.append(f"{i}. [{c.required_for_stage} | {c.premise.value}] {c.title} → {c.hint}")
+        if not self.evidence_verified:
+            lines += ["", say("audit.config_only")]
         return "\n".join(lines)

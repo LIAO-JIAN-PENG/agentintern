@@ -92,8 +92,8 @@ Every transition lives in `workflow.py` and also writes a `<!-- agentintern:<eve
 ## Known limitations (honest MVP list)
 
 - **By default the audit checks "configured", not "working".** Having feedback.yml does not mean it actually routes
-  failures back. `audit --evidence` looks only at recent CI runs (`verify.ci`); it does not yet check other workflows or
-  that the bot opened PRs.
+  failures back. `audit --evidence` checks recent CI runs (`verify.ci`) and execution records for `feedback.ci`, `feedback.stuck` and
+  `scale.metrics`; it does not yet check that the bot opened PRs.
 - The hash chain is tamper-evident, not tamper-proof; production must also ship the events to append-only storage the
   agent cannot write (Actions artifacts, S3 Object Lock, a log platform).
 - `classify`'s automatability judgment is keyword rules; ⚠️ items need a skill or a human to decide.

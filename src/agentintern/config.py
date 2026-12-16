@@ -40,7 +40,7 @@ DEFAULTS: dict[str, Any] = {
         "eval_dir": "evals",
     },
     "dispatch": {"auto_risk": [], "wip_limit": 2},
-    "stuck": {"hours": 4},
+    "stuck": {"hours": 4, "evidence_max_hours": 6},
     "feedback": {"ci_retries": 2},
     "eval": {"agent_command": DEFAULT_EVAL_AGENT_COMMAND, "timeout_minutes": 30},
 }
