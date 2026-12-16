@@ -145,6 +145,18 @@ def test_denial_names_the_holder_and_the_fix(cfg, operator):
     assert "agentintern claim pr 55" in reason
 
 
+def test_denial_explains_a_claim_made_under_another_session_id(cfg, operator):
+    claims.claim(cfg.root, "pr", "54", "ops-b", "merge")
+    reason = hooks.pre_tool_use(
+        {"tool_name": "Bash", "tool_input": {"command": "gh pr merge 54"}}, cfg
+    )["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "held by session ops-b" in reason
+    assert "AGENTINTERN_SESSION=ops-a" in reason
+    assert "agentintern release pr 54 --session ops-b" in reason
+    assert "agentintern claim pr 54`" in reason
+    assert "pick another item" in reason
+
+
 def test_claim_guard_is_off_without_a_session(cfg, monkeypatch):
     monkeypatch.delenv("AGENTINTERN_SESSION", raising=False)
     assert _decision(cfg, "gh pr merge 54") == "allow"

@@ -81,7 +81,10 @@ def _unclaimed(cmd: str, cfg: Config) -> str | None:
             if c is None:
                 return f"{kind} #{m.group(1)} is not claimed; run `agentintern claim {kind} {m.group(1)}` first"
             if c.session != session:
-                return f"{c.describe()}; pick another item"
+                item = f"{kind} {m.group(1)}"
+                return (f"{c.describe()}, but this Claude Code was started with AGENTINTERN_SESSION={session}; "
+                        f"pick another item, unless you made that claim yourself in this conversation: then run "
+                        f"`agentintern release {item} --session {c.session}` and `agentintern claim {item}`")
     return None
 
 
