@@ -158,7 +158,7 @@ The only paid item is the model API.
 ## Dogfooding
 
 This repo manages itself with agentintern: `agentintern audit --evidence` currently rates it **S3**, and the weakest
-premise is feedback (no execution record yet for CI-failure retries, and the scheduled stuck check runs too rarely). CI blocks any PR that drops the stage below S2.
+premise is feedback (no CI failure has restarted the agent yet). CI blocks any PR that drops the stage below S2.
 See [docs/DOGFOODING.md](docs/DOGFOODING.md).
 
 ## Docs

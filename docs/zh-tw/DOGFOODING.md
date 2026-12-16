@@ -48,7 +48,7 @@
 | 缺口 | 行動 | 完成定義 |
 |---|---|---|
 | 回饋：CI 失敗會回送 | 在真實的 CI 失敗時，由 `feedback.yml` 重新啟動 agent | `agentintern audit --evidence` 的 feedback.ci ✅：有 `ci-retry`，之後有驗證報告 |
-| 回饋：卡住任務偵測 | 讓 `ops` 排程執行得夠頻繁 | `agentintern audit --evidence` 的 feedback.stuck ✅：最近一次成功的排程在 `[stuck] evidence_max_hours` 內 |
+| 回饋：卡住任務偵測 | `ops` 設定每 2 小時執行，但 GitHub 排程常延遲（2026-12-13 到 12-16 間隔 8–21 小時）；要讓它穩定執行 | `agentintern audit --evidence` 的 feedback.stuck 全天維持 ✅：最近一次成功的排程在 `[stuck] evidence_max_hours` 內 |
 
 ## 要觀察的訊號
 
@@ -57,4 +57,4 @@
 - **本地接手比例**：多少任務最後要人 pull？拆解後子任務的例行比例是多少？
 - **agent 改到「不要碰」清單的次數**：應該是 0；不是 0 代表 policy 或 CLAUDE.md 有洞。
 
-<!-- translated-from: DOGFOODING.md sha256:fa9cb0c9c383ca95 -->
+<!-- translated-from: DOGFOODING.md sha256:ff66c5e722df4753 -->

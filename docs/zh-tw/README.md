@@ -153,7 +153,7 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 ## Dogfooding
 
 這個 repo 用 agentintern 管理自己：`agentintern audit --evidence` 目前判定 **S3**，最弱前提是「回饋」
-（CI 失敗重試還沒有執行紀錄，卡住偵測的排程也跑得不夠頻繁）。CI 會擋下任何讓階段掉到 S2 以下的 PR。詳見 [DOGFOODING.md](DOGFOODING.md)。
+（還沒有 CI 失敗後重新啟動 agent 的紀錄）。CI 會擋下任何讓階段掉到 S2 以下的 PR。詳見 [DOGFOODING.md](DOGFOODING.md)。
 
 ## 文件
 
@@ -167,4 +167,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:15a25c4c3b7a60f3 -->
+<!-- translated-from: README.md sha256:3e50b35e68a6eb82 -->

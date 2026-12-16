@@ -52,7 +52,7 @@ milestone and the agent identity (`alm.agent_login = "claude[bot]"`) are set up.
 | Gap | Action | Definition of done |
 |---|---|---|
 | Feedback: CI failures routed back | Let `feedback.yml` restart the agent on a real CI failure | `agentintern audit --evidence` shows feedback.ci ✅: a `ci-retry` followed by a verify report |
-| Feedback: stuck-task detection | Make the scheduled `ops` run often enough | `agentintern audit --evidence` shows feedback.stuck ✅: last scheduled success within `[stuck] evidence_max_hours` |
+| Feedback: stuck-task detection | GitHub delays the 2-hourly `ops` schedule by many hours (8–21h between runs, 2026-12-13 to 12-16); make it run reliably | `agentintern audit --evidence` stays ✅ for feedback.stuck all day: last scheduled success within `[stuck] evidence_max_hours` |
 
 ## Signals to watch
 
