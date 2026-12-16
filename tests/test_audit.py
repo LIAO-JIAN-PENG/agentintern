@@ -132,8 +132,10 @@ def _iso(hours_ago):
     return (_now() - timedelta(hours=hours_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _fake_gh(issues=(), ops_runs=(), weekly_run_ids=()):
+def _fake_gh(issues=(), ops_runs=(), weekly_run_ids=(), prs=()):
     def runner(args):
+        if args[0] == "pr":
+            return json.dumps(list(prs))
         if args[0] == "issue":
             return json.dumps(list(issues))
         if args[:2] == ["run", "list"]:
@@ -230,3 +232,50 @@ def test_output_notes_config_only_without_evidence(cfg):
     assert "未驗證執行紀錄" in audit.run(config.load(cfg.root, language="zh-TW")).to_markdown()
     assert "execution records were not verified" in audit.run(cfg).to_markdown()
     assert "execution records were not verified" not in audit.run(cfg, evidence=_fake_gh()).to_markdown()
+
+
+def _identity_check():
+    from agentintern.audit.model import PASS, Check
+    from agentintern.premises import Premise
+    return Check("perm.identity", Premise.PERMISSION, "S4", "perm.identity", PASS, "cfg")
+
+
+def _apply_identity(cfg, login, runner):
+    from agentintern.audit import evidence
+    cfg["alm"]["agent_login"] = login
+    check = _identity_check()
+    evidence.apply_execution_records([check], cfg, runner)
+    return check
+
+
+BOT_PR = {"number": 155, "url": "https://x/pull/155", "author": {"login": "app/claude"}}
+USER_PR = {"number": 1, "url": "https://x/pull/1", "author": {"login": "alice"}}
+
+
+def test_perm_identity_passes_for_either_bot_spelling(cfg):
+    for login in ("claude[bot]", "app/claude"):
+        c = _apply_identity(cfg, login, _fake_gh(prs=[USER_PR, BOT_PR]))
+        assert c.status == audit.PASS and "https://x/pull/155" in c.evidence
+
+
+def test_perm_identity_user_needs_exact_match(cfg):
+    assert _apply_identity(cfg, "alice", _fake_gh(prs=[USER_PR])).status == audit.PASS
+    c = _apply_identity(cfg, "alic", _fake_gh(prs=[USER_PR]))
+    assert c.status == audit.FAIL and "alic" in c.evidence
+
+
+def test_perm_identity_fails_without_matching_pr(cfg):
+    assert _apply_identity(cfg, "claude[bot]", _fake_gh(prs=[USER_PR])).status == audit.FAIL
+
+
+def test_perm_identity_unset_explains(cfg):
+    c = _apply_identity(cfg, "", _fake_gh(prs=[BOT_PR]))
+    assert c.status == audit.FAIL and "alm.agent_login" in c.evidence
+
+
+def test_perm_identity_gh_unavailable_does_not_crash(cfg):
+    def broken(args):
+        raise RuntimeError("no gh")
+
+    c = _apply_identity(cfg, "claude[bot]", broken)
+    assert c.status == audit.FAIL and "no gh" in c.evidence

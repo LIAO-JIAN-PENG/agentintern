@@ -46,7 +46,7 @@
 
 | 缺口 | 行動 | 完成定義 |
 |---|---|---|
-| 權限：agent 專用身分 | 建 GitHub App（contents/issues/PRs 寫入），token 存 `AGENTINTERN_BOT_TOKEN`，填 `alm.agent_login` | `agentintern audit` 的 perm.identity ✅；agent PR 作者是 bot |
+| 權限：agent 專用身分 | 使用既有的 `claude[bot]`（`claude-code-action` 背後的 Claude GitHub App），`alm.agent_login` 填 `"claude[bot]"` | `agentintern audit` 的 perm.identity ✅；agent PR 作者是 bot |
 
 ## 要觀察的訊號
 
@@ -55,4 +55,4 @@
 - **本地接手比例**：多少任務最後要人 pull？拆解後子任務的例行比例是多少？
 - **agent 改到「不要碰」清單的次數**：應該是 0；不是 0 代表 policy 或 CLAUDE.md 有洞。
 
-<!-- translated-from: DOGFOODING.md sha256:02f41e64bd57ae26 -->
+<!-- translated-from: DOGFOODING.md sha256:472554f1c1f57037 -->

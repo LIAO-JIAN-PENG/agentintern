@@ -51,7 +51,7 @@ milestone are set up. What is left:
 
 | Gap | Action | Definition of done |
 |---|---|---|
-| Permission: dedicated agent identity | Create a GitHub App (write on contents/issues/PRs), store its token as `AGENTINTERN_BOT_TOKEN`, set `alm.agent_login` | `agentintern audit` shows perm.identity ✅; agent PRs are authored by the bot |
+| Permission: dedicated agent identity | Use the existing `claude[bot]` (the Claude GitHub App behind `claude-code-action`); set `alm.agent_login = "claude[bot]"` | `agentintern audit` shows perm.identity ✅; agent PRs are authored by the bot |
 
 ## Signals to watch
 
