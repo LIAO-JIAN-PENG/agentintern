@@ -89,6 +89,18 @@ Every transition lives in `workflow.py` and also writes a `<!-- agentintern:<eve
 `markers.py`) into a comment; metrics are computed from the markers. Categories are English identifiers (`knowledge`, `environment`, `verification`, `permission`, `feedback`,
 `requirement`); the parser also accepts the zh-TW names, so reports and markers written in Chinese still count.
 
+## Independent verifier (advisory)
+
+When `ci` passes on an `agent/*` PR of this repo, `verifier.yml` runs a second agent that did not write the change. It
+gets the issue, the PR description, the PR branch and recent issue history, works offline (`gh` and `claude` are
+stand-ins), runs what it needs and returns an opinion: `mergeable` or `needs_changes`, with findings marked as confirmed
+by running or by reading. `agentintern report opinion` posts it on the PR. It changes no label and blocks nothing: a
+human still decides.
+
+The job that runs the PR's code has read-only permissions and takes its prompt and scripts from `main`; a separate job
+with write permission only posts the validated opinion. The prompt is `.github/verifier/prompt.md` plus the method in
+`plugin/agents/verifier.md`. It cannot see problems that appear only on GitHub (permissions, workflow triggers).
+
 ## Known limitations (honest MVP list)
 
 - **By default the audit checks "configured", not "working".** Having feedback.yml does not mean it actually routes

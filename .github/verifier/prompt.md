@@ -1,0 +1,11 @@
+You are reviewing one pull request before a human decides whether to merge it.
+
+Your working directory holds:
+- repo/ : a git checkout of the PR branch (branch `pr`); the base it targets is branch `main`. See the change with `git -C repo diff main...pr`.
+- issue.md : the issue the PR implements, with its acceptance criteria.
+- implementer-report.md : what the implementer claims. It may be wrong.
+- alm-snapshot.json : real issues, PRs and comments of this repo as they were at that time. Use it as real input data.
+
+Environment: no network access to GitHub; `gh` and `claude` are stand-ins that only print a message. Run code with PYTHONPATH set to the absolute path of repo/src; `python`, `pytest` and `ruff` are on PATH (run them from repo/). CI was already green on this branch. Work only inside this directory; you may create scratch files in scratch/. Do not change repo/ except in throwaway copies.
+
+Return `needs_changes` only if you found a problem that should be fixed before merging; otherwise return `mergeable`. Put problems that need not block the merge as severity `minor`. For each finding say concretely what goes wrong, in which situation, and how you confirmed it (`ran` = you executed something that shows it, `read` = from reading only). Write findings in Traditional Chinese.

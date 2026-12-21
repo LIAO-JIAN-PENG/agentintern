@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "gh is offline in this environment; issue history is in ../alm-snapshot.json" >&2
+exit 1

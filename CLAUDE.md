@@ -15,6 +15,7 @@ src/agentintern/
   audit/         readiness audit: model (Check, AuditResult) · checks (CHECKS registry) · engine (stage) · evidence (--evidence) · agent (--agent)
   classify.py    pre-dispatch classification (routine / complex, risk, required stage)
   reports.py     verify report / blocked report: schema validation, render, extract from a PR body
+  opinion.py     independent verifier's advisory opinion: validate and render the comment it leaves on an agent PR
   task.py        human ⇄ agent handoff (pull / dispatch / done, branch = agent/<issue>-<slug>)
   claims.py      per-item locks so parallel local operator sessions skip what another one is handling
   metrics.py     KPIs and weekly report (reads only ALM labels and markers)
@@ -24,7 +25,7 @@ src/agentintern/
   alm/           ALM adapters: base (interface), github (gh CLI), local (JSON file); PROVIDERS registry
   cli/           one module per command group, each exposes register(sub); parsing and output only
 plugin/          Claude Code team plugin (skills, agents, hooks)
-.github/         CI, remote agent, feedback loop, ops, status page deploy
+.github/         CI, remote agent, independent verifier, feedback loop, ops, status page deploy
 ```
 
 Layering rules:
