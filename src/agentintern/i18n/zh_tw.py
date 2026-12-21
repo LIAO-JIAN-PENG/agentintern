@@ -181,6 +181,7 @@ MESSAGES = {
     "opinion.verdict.needs_changes": "**意見：建議先修下面的問題再 merge。**",
     "opinion.blockers": "**merge 前該修的**",
     "opinion.minors": "小問題（{n}）",
+    "opinion.more": "- …另有 {n} 項未列出",
     "opinion.situation": "什麼時候會發生：",
     "opinion.evidence": "依據：",
     "opinion.ran": "實際執行確認",

@@ -101,6 +101,11 @@ The job that runs the PR's code has read-only permissions and takes its prompt a
 with write permission only posts the validated opinion. The prompt is `.github/verifier/prompt.md` plus the method in
 `plugin/agents/verifier.md`. It cannot see problems that appear only on GitHub (permissions, workflow triggers).
 
+The PR's code runs only inside the agent's sandbox: every tool is installed before the PR is checked out, the PR is not
+installed, and the agent's file tools may only read and write its work folder. An opinion that contains the model
+token is dropped. It runs only when the `ci` run actually ran the tests, so editing the PR description does not start
+it; re-running `ci` on the same commit posts a second opinion.
+
 ## Known limitations (honest MVP list)
 
 - **By default the audit checks "configured", not "working".** Having feedback.yml does not mean it actually routes

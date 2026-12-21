@@ -154,4 +154,4 @@ def post_usage(alm: ALM, task_id: str, usage: dict, language: str = i18n.DEFAULT
 
 
 def post_opinion(alm: ALM, pr: str, data: dict, head: str, language: str = i18n.DEFAULT) -> None:
-    alm.comment(pr, f"{opinion.render(data, language)}\n{marker('opinion', verdict=data['verdict'], head=head)}")
+    alm.comment(pr, f"{opinion.render(data, language)}\n{marker('opinion', verdict=opinion.verdict(data), head=head)}")

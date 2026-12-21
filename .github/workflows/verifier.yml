@@ -22,51 +22,56 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      actions: read
       contents: read
       issues: read
       pull-requests: read
     env:
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+      CI_RUN: ${{ github.event.workflow_run.id }}
     outputs:
       pr: ${{ steps.pr.outputs.number }}
     steps:
-      - name: Find the open PR at this commit that has no opinion yet
+      - name: Find the open PR at this commit whose tests ran in this ci run
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
+        # why: ci also succeeds without running the tests when only the PR description was edited
         run: |
+          tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/jobs" \
+            --jq '[.jobs[] | select(.name == "test" and .conclusion == "success")] | length')
+          [ "$tested" != 0 ] || { echo "ci run $CI_RUN did not run the tests"; exit 0; }
           pr=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_REF" \
             --jq '[.[] | select(.head.sha == env.HEAD_SHA)][0].number // empty')
           [ -n "$pr" ] || { echo "no open PR at $HEAD_SHA"; exit 0; }
-          seen=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]") | .body' | grep -c "agentintern:opinion .*head=$HEAD_SHA" || true)
-          [ "$seen" = 0 ] || { echo "PR #$pr already has an opinion on $HEAD_SHA"; exit 0; }
           echo "number=$pr" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.pr.outputs.number
         with: { path: trusted, persist-credentials: false }
-      - uses: actions/checkout@v4
-        if: steps.pr.outputs.number
-        with: { path: work/repo, ref: "${{ env.HEAD_SHA }}", fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-python@v5
         if: steps.pr.outputs.number
         with: { python-version: "3.12" }
+      - name: Install the tools before any file of the PR is on disk
+        if: steps.pr.outputs.number
+        # why: code from the PR that ran here could rewrite the scripts or the environment of the step that holds the model token
+        run: |
+          pip install -q $(python -c 'import tomllib; print(" ".join(tomllib.load(open("trusted/pyproject.toml", "rb"))["project"]["optional-dependencies"]["dev"]))')
+          npm install -g -s @anthropic-ai/claude-code@2.1.353
+          sudo apt-get install -y -qq bubblewrap socat > /dev/null
+      - uses: actions/checkout@v4
+        if: steps.pr.outputs.number
+        with: { path: work/repo, ref: "${{ env.HEAD_SHA }}", fetch-depth: 0, persist-credentials: false }
       - name: Collect the issue, the report and the issue history
         if: steps.pr.outputs.number
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ steps.pr.outputs.number }}
         run: |
-          pip install -q -e "work/repo[dev]"
           git -C work/repo branch -f main "$(git -C work/repo merge-base origin/main HEAD)"
           git -C work/repo checkout -q -B pr
           git -C work/repo remote remove origin
           trusted/.github/verifier/prepare.sh "$GITHUB_REPOSITORY" "$PR" work
-      - name: Install the sandbox the agent's commands run in
-        if: steps.pr.outputs.number
-        # why: with the token hidden from subprocesses the CLI runs every command in bubblewrap; without it no command runs at all
-        run: sudo apt-get install -y -qq bubblewrap socat > /dev/null
       - name: Run the verifier
         if: steps.pr.outputs.number
         env:

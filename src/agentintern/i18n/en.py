@@ -183,6 +183,7 @@ MESSAGES = {
     "opinion.verdict.needs_changes": "**Opinion: fix the problems below before merging.**",
     "opinion.blockers": "**Fix before merging**",
     "opinion.minors": "Minor findings ({n})",
+    "opinion.more": "- … and {n} more not shown",
     "opinion.situation": "When: ",
     "opinion.evidence": "Evidence: ",
     "opinion.ran": "confirmed by running it",
