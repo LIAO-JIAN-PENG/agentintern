@@ -63,6 +63,10 @@ jobs:
           git -C work/repo checkout -q -B pr
           git -C work/repo remote remove origin
           trusted/.github/verifier/prepare.sh "$GITHUB_REPOSITORY" "$PR" work
+      - name: Install the sandbox the agent's commands run in
+        if: steps.pr.outputs.number
+        # why: with the token hidden from subprocesses the CLI runs every command in bubblewrap; without it no command runs at all
+        run: sudo apt-get install -y -qq bubblewrap socat > /dev/null
       - name: Run the verifier
         if: steps.pr.outputs.number
         env:

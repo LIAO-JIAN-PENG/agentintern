@@ -67,3 +67,9 @@ def test_run_keeps_only_the_opinion_and_its_cost(tmp_path):
 def test_run_fails_when_the_verifier_returns_no_opinion(tmp_path):
     p, _, _ = _run_with_fake_cli(tmp_path, {"type": "result", "subtype": "error_max_turns"})
     assert p.returncode != 0
+
+
+def test_the_agent_can_run_commands_in_its_sandbox():
+    job = _job("verify")
+    assert job.index("bubblewrap socat") < job.index("- name: Run the verifier")
+    assert "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1" in (KIT / "run.sh").read_text(encoding="utf-8")
