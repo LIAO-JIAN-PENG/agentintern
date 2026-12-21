@@ -1,5 +1,13 @@
+import json
 import re
+import shutil
+import subprocess
+import textwrap
 from pathlib import Path
+
+import pytest
+
+from agentintern import evals
 
 CLI_CALL = re.compile(r"(?<![\w./-])agentintern\s")
 AGENT_YML = (Path(__file__).parents[1] / ".github/workflows/agent.yml").read_text(encoding="utf-8")
@@ -85,7 +93,7 @@ def test_usage_is_recorded_after_every_run_that_left_an_execution_file():
     assert "id: agent" in claude_step
     totals = run.split("id: usage", 1)[1].split("\n      - ", 1)[0]
     assert "always()" in totals and "steps.agent.outputs.execution_file != ''" in totals
-    assert "del(.result)" in totals
+    assert "del(" not in totals
     record = _job("record-usage")
     condition = record.split("if:", 1)[1].split("runs-on:", 1)[0]
     assert "needs: run" in record and "always()" in condition
@@ -104,3 +112,84 @@ def test_a_run_without_an_execution_file_skips_recording_without_failing():
     totals = run.split("id: usage", 1)[1].split("\n      - ", 1)[0]
     assert "|| true" in totals
     assert "usage: ${{ steps.usage.outputs.recorded }}" in run
+
+
+def _usage_step_script() -> str:
+    step = _job("run").split("id: usage", 1)[1].split("\n      - ", 1)[0]
+    return textwrap.dedent(step.split("run: |\n", 1)[1])
+
+
+def _run_usage_step(tmp_path: Path, execution: str | None) -> tuple[subprocess.CompletedProcess, Path, Path]:
+    temp = tmp_path / "runner-temp"
+    temp.mkdir()
+    github_output = tmp_path / "github-output"
+    github_output.touch()
+    execution_file = tmp_path / "execution.json"
+    if execution is not None:
+        execution_file.write_text(execution, encoding="utf-8")
+    env = {"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "EXECUTION_FILE": str(execution_file),
+           "RUNNER_TEMP": str(temp), "GITHUB_OUTPUT": str(github_output)}
+    done = subprocess.run(["bash", "-e", "-c", _usage_step_script()], env=env, check=False, capture_output=True, text=True)
+    return done, temp / "usage.json", github_output
+
+
+needs_jq = pytest.mark.skipif(shutil.which("jq") is None, reason="jq is not installed")
+
+TRANSCRIPT = [
+    {"type": "system", "subtype": "init", "cwd": "/home/runner/work/private", "tools": ["Bash"], "mcp_servers": []},
+    {"type": "assistant", "message": {"content": [{"type": "text", "text": "SECRET-TRANSCRIPT"}]}},
+    {"type": "result", "subtype": "success", "result": "SECRET-RESULT", "session_id": "SECRET-SESSION",
+     "is_error": False, "num_turns": 7, "duration_ms": 90500, "duration_api_ms": 80000,
+     "total_cost_usd": 1.25, "new_upstream_field": {"token": "SECRET-NEW-FIELD"},
+     "usage": {"input_tokens": 100, "cache_creation_input_tokens": 20, "cache_read_input_tokens": 300,
+               "output_tokens": 40, "service_tier": "standard", "server_tool_use": {"web_search_requests": 0}},
+     "modelUsage": {"claude-sonnet-5-5": {"inputTokens": 100, "outputTokens": 40, "costUSD": 1.0, "contextWindow": 200000},
+                    "claude-haiku-5-5": {"inputTokens": 5, "outputTokens": 1, "costUSD": 0.25, "webSearchRequests": 0}},
+     "permission_denials": [{"tool_name": "Bash", "tool_input": {"command": "SECRET-COMMAND"}}]},
+]
+
+
+@needs_jq
+def test_usage_step_outputs_only_the_fields_the_report_reads(tmp_path):
+    done, usage, output = _run_usage_step(tmp_path, json.dumps(TRANSCRIPT))
+    assert done.returncode == 0, done.stderr
+    kept = json.loads(usage.read_text(encoding="utf-8"))
+    assert set(kept) == {"model", "duration_ms", "total_cost_usd", "usage", "modelUsage"}
+    assert set(kept["usage"]) == {"input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"}
+    assert all(set(entry) == {"costUSD"} for entry in kept["modelUsage"].values())
+    assert "SECRET" not in usage.read_text(encoding="utf-8")
+    assert "recorded=true" in output.read_text(encoding="utf-8")
+
+
+@needs_jq
+def test_usage_step_drops_a_field_the_upstream_adds_later(tmp_path):
+    result = dict(TRANSCRIPT[-1], brand_new="SECRET-LATER", usage={**TRANSCRIPT[-1]["usage"], "brand_new_usage": "SECRET-LATER"})
+    done, usage, _ = _run_usage_step(tmp_path, json.dumps(result))
+    assert done.returncode == 0, done.stderr
+    assert "SECRET" not in usage.read_text(encoding="utf-8")
+
+
+@needs_jq
+def test_usage_step_output_is_read_by_report_usage(tmp_path):
+    _, usage, _ = _run_usage_step(tmp_path, json.dumps(TRANSCRIPT))
+    parsed = evals.parse_usage(usage.read_text(encoding="utf-8"))
+    assert parsed == {"model": "claude-sonnet-5-5", "input_tokens": 420, "output_tokens": 40,
+                      "cost_usd": 1.25, "duration_s": 90.5}
+    assert parsed == evals.parse_usage(json.dumps(TRANSCRIPT))
+
+
+@needs_jq
+@pytest.mark.parametrize("execution", [None, "", "not json", "[]", '[{"type": "assistant"}]', "null", '"text"'])
+def test_usage_step_skips_without_failing_when_there_is_nothing_to_record(tmp_path, execution):
+    done, usage, output = _run_usage_step(tmp_path, execution)
+    assert done.returncode == 0, done.stderr
+    assert not usage.read_text(encoding="utf-8").strip()
+    assert "recorded" not in output.read_text(encoding="utf-8")
+
+
+@needs_jq
+def test_usage_step_skips_when_the_result_has_the_wrong_shape(tmp_path):
+    done, usage, output = _run_usage_step(tmp_path, json.dumps({"type": "result", "usage": "SECRET-STRING"}))
+    assert done.returncode == 0, done.stderr
+    assert not usage.read_text(encoding="utf-8").strip()
+    assert "recorded" not in output.read_text(encoding="utf-8")

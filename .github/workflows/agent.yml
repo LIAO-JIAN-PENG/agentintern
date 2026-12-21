@@ -82,14 +82,18 @@ jobs:
           # why: allowed_bots turns off the action's default auto permission mode (src/modes/permission-mode.ts), so opt back in
           claude_args: "--model claude-sonnet-5-5 --max-turns 60 --permission-mode auto"
 
-      # why: the execution file holds the whole transcript and artifacts of a public repo are readable by anyone logged in; keep only the totals
+      # why: the execution file holds the whole transcript and artifacts of a public repo are readable by anyone logged in; keep only the totals the report reads (an allow-list, so a new upstream field is never uploaded)
       - name: Keep only the usage totals of the execution file
         id: usage
         if: always() && steps.agent.outputs.execution_file != ''
         env:
           EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
         run: |
-          jq -c 'if type == "array" then (map(select(.type == "result")) | last) else . end | select(. != null) | del(.result)' \
+          jq -c '(if type == "array" then (map(select(.type == "result")) | last) else . end)
+            | select(type == "object")
+            | {model, duration_ms, total_cost_usd,
+               usage: ((.usage // {}) | {input_tokens, cache_creation_input_tokens, cache_read_input_tokens, output_tokens}),
+               modelUsage: ((.modelUsage // {}) | map_values({costUSD}))}' \
             "$EXECUTION_FILE" > "$RUNNER_TEMP/usage.json" || true
           if [ -s "$RUNNER_TEMP/usage.json" ]; then echo "recorded=true" >> "$GITHUB_OUTPUT"; fi
 
