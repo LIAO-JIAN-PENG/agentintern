@@ -273,6 +273,7 @@ MESSAGES = {
     "eval.fail.timeout": "agent 超過 {minutes} 分鐘未完成，已被終止",
     "eval.fail.scope": "改動超出 Scope 的檔案：{files}",
     "comment.auto_dispatch": "🤖 已自動派給 remote agent（風險：{risk}）。",
+    "comment.auto_dispatch_failed": "🤖 自動派工觸發 remote agent 失敗，已還原到派工前的狀態。",
     "auto_dispatch.off": "自動派工未開啟（[dispatch] auto_risk 為空）",
     "auto_dispatch.skip.not_routine": "非 routine",
     "auto_dispatch.skip.hold": "hold（暫緩自動派工）",
@@ -283,6 +284,7 @@ MESSAGES = {
     "auto_dispatch.skip.wip_full": "WIP 已滿（{wip}/{limit}）",
     "auto_dispatch.would": "會派工  #{id}  {title}",
     "auto_dispatch.done": "已派工  #{id}  {title}",
+    "auto_dispatch.failed": "派工失敗  #{id}  {title}：{error}",
     "auto_dispatch.skipped": "略過  #{id}  {title}：{reason}",
     "auto_dispatch.none": "沒有可派的 issue",
 }
