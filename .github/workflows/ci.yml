@@ -7,9 +7,7 @@ on:
 
 jobs:
   test:
-    # why: a skipped job still replaces the check of the same name, which would hide an earlier failed test
-    name: ${{ github.event.action == 'edited' && 'test-not-rerun' || 'test' }}
-    if: github.event.action != 'edited'
+    # why: main requires the test check of the newest run, so a description edit must rerun the tests, not skip them
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

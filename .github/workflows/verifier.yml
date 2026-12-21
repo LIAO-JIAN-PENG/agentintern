@@ -1,0 +1,114 @@
+# why: workflow_run always uses the files on main, so a PR cannot change the rules that judge it
+name: verifier
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: verifier-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    # why: a fork could name its branch agent/*; only branches of this repo may use the model token
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      startsWith(github.event.workflow_run.head_branch, 'agent/') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    env:
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+      CI_RUN: ${{ github.event.workflow_run.id }}
+    outputs:
+      pr: ${{ steps.pr.outputs.number }}
+    steps:
+      - name: Find the open PR whose first ci run on this commit passed the tests
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # why: editing the PR description or reopening it runs ci again on the same commit; only its first run is verified
+        run: |
+          first=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+            --jq '[.workflow_runs[].id] | min')
+          [ "$first" = "$CI_RUN" ] || { echo "ci run $CI_RUN is not the first one on $HEAD_SHA"; exit 0; }
+          tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/jobs" \
+            --jq '[.jobs[] | select(.name == "test" and .conclusion == "success")] | length')
+          [ "$tested" != 0 ] || { echo "ci run $CI_RUN did not pass the tests"; exit 0; }
+          pr=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_REF" \
+            --jq '[.[] | select(.head.sha == env.HEAD_SHA)][0].number // empty')
+          [ -n "$pr" ] || { echo "no open PR at $HEAD_SHA"; exit 0; }
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.pr.outputs.number
+        with: { path: trusted, persist-credentials: false }
+      - uses: actions/setup-python@v5
+        if: steps.pr.outputs.number
+        with: { python-version: "3.12" }
+      - name: Install the tools before any file of the PR is on disk
+        if: steps.pr.outputs.number
+        # why: code from the PR that ran here could rewrite the scripts or the environment of the step that holds the model token
+        run: |
+          pip install -q $(python -c 'import tomllib; print(" ".join(tomllib.load(open("trusted/pyproject.toml", "rb"))["project"]["optional-dependencies"]["dev"]))')
+          npm install -g -s @anthropic-ai/claude-code@2.1.353
+          sudo apt-get install -y -qq bubblewrap socat > /dev/null
+      - uses: actions/checkout@v4
+        if: steps.pr.outputs.number
+        with: { path: work/repo, ref: "${{ env.HEAD_SHA }}", fetch-depth: 0, persist-credentials: false }
+      - name: Collect the issue, the report and the issue history
+        if: steps.pr.outputs.number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          git -C work/repo branch -f main "$(git -C work/repo merge-base origin/main HEAD)"
+          git -C work/repo checkout -q -B pr
+          git -C work/repo remote remove origin
+          trusted/.github/verifier/prepare.sh "$GITHUB_REPOSITORY" "$PR" work
+      - name: Run the verifier
+        if: steps.pr.outputs.number
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: trusted/.github/verifier/run.sh work "$RUNNER_TEMP/opinion.json"
+      - uses: actions/upload-artifact@v4
+        if: steps.pr.outputs.number
+        with:
+          name: opinion-${{ github.run_id }}
+          path: ${{ runner.temp }}/opinion.json
+          retention-days: 7
+
+  comment:
+    needs: verify
+    # why: the job that runs the PR's code never holds a write token
+    if: needs.verify.outputs.pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ needs.verify.outputs.pr }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install .
+      - uses: actions/download-artifact@v4
+        with:
+          name: opinion-${{ github.run_id }}
+          path: opinion
+      - name: Post the opinion on the PR (advisory, changes no label)
+        run: agentintern report opinion "$PR" --from opinion/opinion.json --head "$HEAD_SHA"

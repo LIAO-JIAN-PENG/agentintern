@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from . import i18n, reports
+from . import i18n, opinion, reports
 from .alm import ALM, norm_id
 from .markers import CI_RETRY, hole_marker, marker
 from .premises import Premise
@@ -151,3 +151,7 @@ def post_usage(alm: ALM, task_id: str, usage: dict, language: str = i18n.DEFAULT
     empty = i18n.t(language, "comment.usage.empty")
     shown = {k: empty if v is None else v for k, v in usage.items()}
     alm.comment(task_id, f"{i18n.t(language, 'comment.usage', **shown)}\n{marker('usage', **attrs)}")
+
+
+def post_opinion(alm: ALM, pr: str, data: dict, head: str, language: str = i18n.DEFAULT) -> None:
+    alm.comment(pr, f"{opinion.render(data, language)}\n{marker('opinion', verdict=opinion.verdict(data), head=head)}")

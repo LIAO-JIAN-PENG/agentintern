@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-from .. import evals, i18n, reports, workflow
+from .. import evals, i18n, opinion, reports, workflow
 from ..alm import get_alm, norm_id
 from .output import err, out
 
@@ -77,7 +77,23 @@ def _usage(a, cfg) -> int:
     return 0
 
 
+def _opinion(a, cfg) -> int:
+    if len(a.files) != 1 or not a.source or not a.head:
+        err("✖ report opinion <pr> --from <file> --head <sha>")
+        return 1
+    pr = norm_id(a.files[0])
+    try:
+        workflow.post_opinion(get_alm(cfg), pr, opinion.load(Path(a.source)), a.head, cfg.language)
+    except reports.ReportError as e:
+        err(f"✖ {a.source}\n" + "".join(f"   - {p}\n" for p in e.problems))
+        return 1
+    out(f"✔ posted to #{pr}")
+    return 0
+
+
 def cmd_report(a, cfg):
+    if a.action == "opinion":
+        return _opinion(a, cfg)
     if a.action == "usage":
         return _usage(a, cfg)
     if a.action == "draft":
@@ -105,7 +121,7 @@ def cmd_report(a, cfg):
 
 def register(sub) -> None:
     s = sub.add_parser("report", help="verify report / blocked report")
-    s.add_argument("action", choices=["validate", "render", "post", "example", "extract", "draft", "usage"])
+    s.add_argument("action", choices=["validate", "render", "post", "example", "extract", "draft", "usage", "opinion"])
     s.add_argument("files", nargs="*")
     s.add_argument("--task")
     s.add_argument("--kind", choices=["blocked", "verify"], default="blocked")
@@ -114,4 +130,5 @@ def register(sub) -> None:
     s.add_argument("--run-url")
     s.add_argument("--branch", help="PR head branch (extract): agent/<N>-* requires `Closes #N` in the description")
     s.add_argument("--from", dest="source")
+    s.add_argument("--head", help="commit the verifier looked at (opinion)")
     s.set_defaults(fn=cmd_report)

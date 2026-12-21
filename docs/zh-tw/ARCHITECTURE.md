@@ -81,6 +81,21 @@ src/agentintern/
 GitHub adapter 不保存 token：本機用 `gh auth login`，Actions 用 `GITHUB_TOKEN` 或 GitHub App token。
 agent 請用專用身分（GitHub App 或 machine user），不要用個人帳號。
 
+## 獨立驗證員（只供參考）
+
+本 repo 的 `agent/*` PR 通過 `ci` 後，`verifier.yml` 會讓另一個沒寫這份改動的 agent 檢查它。它拿到 issue、PR 描述、PR
+branch 與最近的 issue 紀錄，在離線環境執行（`gh` 與 `claude` 是替身），自己跑需要的東西，回傳意見：`mergeable` 或
+`needs_changes`，每個發現標明是實際執行確認還是讀程式判斷。`agentintern report opinion` 把意見貼到 PR 上。它不改 label，
+也不擋任何東西，仍由人決定。
+
+執行 PR 程式的 job 只有讀取權限，prompt 與腳本取自 `main`；另一個有寫入權限的 job 只負責貼出驗證過格式的意見。prompt 是
+`.github/verifier/prompt.md` 加上 `plugin/agents/verifier.md` 的做法。它看不到只在 GitHub 上才會出現的問題（權限、workflow
+觸發條件）。
+
+PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 之前裝好，不安裝 PR 本身，agent 的檔案工具也只能讀寫它的工作
+資料夾。意見裡若含有模型 token 就整份丟掉。它只在一個 commit 的第一次 `ci` 執行、而且測試通過時啟動，所以改 PR
+描述或重新打開 PR 不會再觸發；重跑那第一次執行會再貼一份意見。
+
 ## 已知限制（MVP 誠實清單）
 
 - **預設的盤點是「有設定」而不是「有在運作」。** 有 feedback.yml 不代表它真的會回送成功。
@@ -91,4 +106,4 @@ agent 請用專用身分（GitHub App 或 machine user），不要用個人帳�
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:6c5dd137caa8e1cf -->
+<!-- translated-from: ARCHITECTURE.md sha256:fb09cafdfc2bacbe -->

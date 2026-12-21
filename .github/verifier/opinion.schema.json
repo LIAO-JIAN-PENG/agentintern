@@ -1,0 +1,60 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "verdict",
+    "findings",
+    "checks"
+  ],
+  "properties": {
+    "verdict": {
+      "enum": [
+        "mergeable",
+        "needs_changes"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "severity",
+          "problem",
+          "situation",
+          "confirmed_by",
+          "evidence"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "blocker",
+              "minor"
+            ]
+          },
+          "problem": {
+            "type": "string"
+          },
+          "situation": {
+            "type": "string"
+          },
+          "confirmed_by": {
+            "enum": [
+              "ran",
+              "read"
+            ]
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}
