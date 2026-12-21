@@ -232,6 +232,7 @@ MESSAGES = {
     "task.clean.reason.missing": "ALM 上找不到",
     "task.clean.reason.open": "任務還是 open",
     "task.clean.reason.dirty": "worktree 有未 commit 的改動",
+    "task.clean.reason.locked": "worktree 被 git worktree lock 鎖住",
     "task.clean.reason.not_local": "本機沒有這個任務的資料夾",
     "task.clean.nothing": "沒有可清的任務",
     "task.list.local": "💻 {where}",

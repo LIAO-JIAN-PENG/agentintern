@@ -279,6 +279,16 @@ class CleanItem:
     reason: str = ""
 
 
+def _locked_worktrees(root: Path) -> set[Path]:
+    locked, current = set(), None
+    for line in git(root, "worktree", "list", "--porcelain", check=False).splitlines():
+        if line.startswith("worktree "):
+            current = Path(line.removeprefix("worktree ")).resolve()
+        elif line.split(" ", 1)[0] == "locked" and current:
+            locked.add(current)
+    return locked
+
+
 def _clean_one(alm: ALM, cfg: Config, task_id: str, dry_run: bool) -> CleanItem:
     remote = _fetch(alm, task_id)
     if remote is None:
@@ -288,6 +298,8 @@ def _clean_one(alm: ALM, cfg: Config, task_id: str, dry_run: bool) -> CleanItem:
     local = local_task(cfg, task_id)
     if local.dirty:
         return CleanItem(task_id, remote.title, "skip", "dirty")
+    if local.worktree and local.worktree.resolve() in _locked_worktrees(cfg.root):
+        return CleanItem(task_id, remote.title, "skip", "locked")
     if not dry_run:
         if local.worktree:
             git(cfg.root, "worktree", "remove", str(local.worktree))
