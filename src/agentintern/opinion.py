@@ -43,11 +43,9 @@ def verdict(data: dict) -> str:
 
 def _inert(value: object) -> str:
     text = " ".join(str(value or "").split())
-    if len(text) > TEXT_LIMIT:
-        text = text[:TEXT_LIMIT] + "…"
     for raw, safe in (("\\", "\\\\"), ("[", "\\["), ("]", "\\]"), ("<", "<\u200b"), ("@", "@\u200b"), ("#", "#\u200b")):
         text = text.replace(raw, safe)
-    return text
+    return text[:TEXT_LIMIT] + "…" if len(text) > TEXT_LIMIT else text
 
 
 def _finding(f: dict, say) -> str:

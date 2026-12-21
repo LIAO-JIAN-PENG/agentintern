@@ -38,7 +38,7 @@ def test_text_from_the_verifier_cannot_add_links_images_or_issue_references():
 
 def test_long_text_is_cut_and_the_largest_opinion_still_fits_in_one_comment():
     assert len(opinion.render(_opinion(dict(BLOCKER, evidence="x" * 50_000)))) < 3000
-    huge = {field: "x" * 50_000 for field in ("problem", "situation", "evidence")}
+    huge = {field: "<\\" * 25_000 for field in ("problem", "situation", "evidence")}
     many = [dict(BLOCKER, **huge)] * 30 + [dict(MINOR, **huge)] * 30
     assert len(opinion.render(_opinion(*many))) < 65_536
 
