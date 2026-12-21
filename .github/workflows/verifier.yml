@@ -33,15 +33,15 @@ jobs:
     outputs:
       pr: ${{ steps.pr.outputs.number }}
     steps:
-      - name: Find the open PR whose first ci run on this commit passed the tests
+      - name: Find the open PR whose first green ci run is this one
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-        # why: editing the PR description or reopening it runs ci again on the same commit; only its first run is verified
+        # why: editing the PR description or reopening it runs ci again on the same commit; only its first green run is verified, so a first run that failed (e.g. the report was not in the body yet) does not hide the PR forever
         run: |
           first=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
-            --jq '[.workflow_runs[].id] | min')
-          [ "$first" = "$CI_RUN" ] || { echo "ci run $CI_RUN is not the first one on $HEAD_SHA"; exit 0; }
+            --jq '[.workflow_runs[] | select(.conclusion == "success") | .id] | min')
+          [ "$first" = "$CI_RUN" ] || { echo "ci run $CI_RUN is not the first green one on $HEAD_SHA"; exit 0; }
           tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/jobs" \
             --jq '[.jobs[] | select(.name == "test" and .conclusion == "success")] | length')
           [ "$tested" != 0 ] || { echo "ci run $CI_RUN did not pass the tests"; exit 0; }
