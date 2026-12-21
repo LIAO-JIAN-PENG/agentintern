@@ -39,8 +39,9 @@ def test_only_green_agent_prs_of_this_repo_are_verified():
         assert required in condition
 
 
-def test_a_ci_run_that_skipped_the_tests_does_not_start_the_verifier():
+def test_only_the_first_ci_run_on_a_commit_with_passing_tests_starts_the_verifier():
     job = _job("verify")
+    assert "workflows/ci.yml/runs?head_sha=$HEAD_SHA&event=pull_request" in job and '[ "$first" = "$CI_RUN" ]' in job
     assert "actions/runs/$CI_RUN/jobs" in job and 'select(.name == "test" and .conclusion == "success")' in job
     assert "actions: read" in job
 

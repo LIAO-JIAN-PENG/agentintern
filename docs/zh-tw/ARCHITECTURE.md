@@ -93,8 +93,8 @@ branch 與最近的 issue 紀錄，在離線環境執行（`gh` 與 `claude` 是
 觸發條件）。
 
 PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 之前裝好，不安裝 PR 本身，agent 的檔案工具也只能讀寫它的工作
-資料夾。意見裡若含有模型 token 就整份丟掉。只有在這次 `ci` 真的跑了測試時才會啟動，所以只改 PR 描述不會觸發它；同一個
-commit 重跑 `ci` 會再貼一份意見。
+資料夾。意見裡若含有模型 token 就整份丟掉。它只在一個 commit 的第一次 `ci` 執行、而且測試通過時啟動，所以改 PR
+描述或重新打開 PR 不會再觸發；重跑那第一次執行會再貼一份意見。
 
 ## 已知限制（MVP 誠實清單）
 
@@ -106,4 +106,4 @@ commit 重跑 `ci` 會再貼一份意見。
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:aad1487d015dcfa6 -->
+<!-- translated-from: ARCHITECTURE.md sha256:fb09cafdfc2bacbe -->

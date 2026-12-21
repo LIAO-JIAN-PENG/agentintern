@@ -33,15 +33,18 @@ jobs:
     outputs:
       pr: ${{ steps.pr.outputs.number }}
     steps:
-      - name: Find the open PR at this commit whose tests ran in this ci run
+      - name: Find the open PR whose first ci run on this commit passed the tests
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-        # why: ci also succeeds without running the tests when only the PR description was edited
+        # why: editing the PR description or reopening it runs ci again on the same commit; only its first run is verified
         run: |
+          first=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+            --jq '[.workflow_runs[].id] | min')
+          [ "$first" = "$CI_RUN" ] || { echo "ci run $CI_RUN is not the first one on $HEAD_SHA"; exit 0; }
           tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN/jobs" \
             --jq '[.jobs[] | select(.name == "test" and .conclusion == "success")] | length')
-          [ "$tested" != 0 ] || { echo "ci run $CI_RUN did not run the tests"; exit 0; }
+          [ "$tested" != 0 ] || { echo "ci run $CI_RUN did not pass the tests"; exit 0; }
           pr=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_REF" \
             --jq '[.[] | select(.head.sha == env.HEAD_SHA)][0].number // empty')
           [ -n "$pr" ] || { echo "no open PR at $HEAD_SHA"; exit 0; }

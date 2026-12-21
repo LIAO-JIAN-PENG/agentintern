@@ -16,10 +16,9 @@ def test_editing_the_pr_description_reruns_the_report_gate():
     assert "edited" not in _job("report-gate")
 
 
-def test_a_description_edit_skips_tests_without_replacing_the_earlier_test_result():
+def test_a_description_edit_reruns_the_tests_so_the_required_check_is_reported():
     job = _job("test")
-    assert "if: github.event.action != 'edited'" in job
-    assert "name: ${{ github.event.action == 'edited' && 'test-not-rerun' || 'test' }}" in job
+    assert "github.event.action" not in job and "\n    if:" not in job and "\n    name:" not in job
 
 
 def test_report_gate_passes_the_head_branch_so_closes_is_checked():

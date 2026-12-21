@@ -103,8 +103,8 @@ with write permission only posts the validated opinion. The prompt is `.github/v
 
 The PR's code runs only inside the agent's sandbox: every tool is installed before the PR is checked out, the PR is not
 installed, and the agent's file tools may only read and write its work folder. An opinion that contains the model
-token is dropped. It runs only when the `ci` run actually ran the tests, so editing the PR description does not start
-it; re-running `ci` on the same commit posts a second opinion.
+token is dropped. It runs only for the first `ci` run on a commit, and only if its tests passed, so editing the PR description or
+reopening the PR does not start it again; re-running that first run posts a second opinion.
 
 ## Known limitations (honest MVP list)
 
