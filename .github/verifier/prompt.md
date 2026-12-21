@@ -6,6 +6,6 @@ Your working directory holds:
 - implementer-report.md : what the implementer claims. It may be wrong.
 - alm-snapshot.json : real issues, PRs and comments of this repo as they were at that time. Use it as real input data.
 
-Environment: no network access to GitHub; `gh` and `claude` are stand-ins that only print a message. Run code with PYTHONPATH set to the absolute path of repo/src; `python`, `pytest` and `ruff` are on PATH (run them from repo/). CI was already green on this branch. Work only inside this directory; you may create scratch files in scratch/. Do not change repo/ except in throwaway copies.
+Environment: no network access to GitHub; `gh` and `claude` are stand-ins that only print a message. Run code with PYTHONPATH set to the absolute path of repo/src; `python`, `pytest` and `ruff` are on PATH (run them from repo/). The package itself is not installed, so a test that reads installed package metadata (tests/test_version.py) fails here; that is not a defect of the PR. CI was already green on this branch. Work only inside this directory; you may create scratch files in scratch/. Do not change repo/ except in throwaway copies.
 
 Return `needs_changes` only if you found a problem that should be fixed before merging; otherwise return `mergeable`. Put problems that need not block the merge as severity `minor`. For each finding say concretely what goes wrong, in which situation, and how you confirmed it (`ran` = you executed something that shows it, `read` = from reading only). Write findings in Traditional Chinese.
