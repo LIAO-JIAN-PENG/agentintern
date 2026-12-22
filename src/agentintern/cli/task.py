@@ -100,7 +100,7 @@ def _show(a, cfg, alm) -> None:
     out("\n".join(lines))
 
 
-def _clean(a, cfg, alm) -> None:
+def _clean(a, cfg, alm) -> int:
     say = partial(i18n.t, cfg.language)
     items = task.clean(alm, cfg, dry_run=a.dry_run, only=a.task or None)
     if not items:
@@ -113,6 +113,7 @@ def _clean(a, cfg, alm) -> None:
             out(say("task.clean.would_remove" if a.dry_run else "task.clean.removed", task=i.id, title=i.title))
     if all(i.action == "skip" for i in items):
         out(say("task.clean.nothing"))
+    return 1 if any(i.reason == "locked" for i in items) else 0
 
 
 ACTIONS = {"list": _list, "show": _show, "pull": _pull, "dispatch": _dispatch, "done": _done,
@@ -124,8 +125,7 @@ def cmd_task(a, cfg):
         if len(a.task) != 1:
             raise ValueError(i18n.t(cfg.language, "task.needs_task", action=a.action))
         a.task = a.task[0]
-    ACTIONS[a.action](a, cfg, get_alm(cfg))
-    return 0
+    return ACTIONS[a.action](a, cfg, get_alm(cfg)) or 0
 
 
 def register(sub) -> None:

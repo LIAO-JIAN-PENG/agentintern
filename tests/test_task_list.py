@@ -214,3 +214,30 @@ def test_clean_only_dry_run_and_cli(cfg, alm, monkeypatch, capsys):
     assert f"#{t.id}" in out and "#888" in out and r.dir.exists()
     assert main(["task", "clean", t.id]) == 0
     assert not r.dir.exists()
+
+
+def test_clean_skips_a_locked_worktree_and_cleans_the_rest(cfg, alm):
+    first, rf = _pulled(alm, cfg, "First")
+    locked, rl = _pulled(alm, cfg, "Locked")
+    last, rt = _pulled(alm, cfg, "Last")
+    task.git(cfg.root, "worktree", "lock", str(rl.worktree))
+
+    items = {i.id: i for i in task.clean(alm, cfg)}
+
+    assert (items[locked.id].action, items[locked.id].reason) == ("skip", "locked")
+    assert items[first.id].action == items[last.id].action == "remove"
+    assert rl.worktree.exists() and not rf.dir.exists() and not rt.dir.exists()
+    assert "locked" in task.git(cfg.root, "worktree", "list", "--porcelain")
+
+
+def test_clean_cli_reports_a_locked_worktree_with_a_nonzero_exit(cfg, alm, monkeypatch, capsys):
+    done, _ = _pulled(alm, cfg, "Finished")
+    locked, rl = _pulled(alm, cfg, "Locked")
+    task.git(cfg.root, "worktree", "lock", str(rl.worktree))
+    monkeypatch.chdir(cfg.root)
+
+    assert main(["task", "clean"]) == 1
+
+    out = capsys.readouterr().out
+    assert f"removed #{done.id}" in out
+    assert i18n.t("en", "task.clean.skipped", task=locked.id, reason=i18n.t("en", "task.clean.reason.locked")) in out
