@@ -193,3 +193,20 @@ def test_usage_step_skips_when_the_result_has_the_wrong_shape(tmp_path):
     assert done.returncode == 0, done.stderr
     assert not usage.read_text(encoding="utf-8").strip()
     assert "recorded" not in output.read_text(encoding="utf-8")
+
+
+def _condition(job: str) -> str:
+    return " ".join(job.split("if:", 1)[1].split("runs-on:", 1)[0].split()).removeprefix("> ")
+
+
+def test_the_comment_trigger_requires_a_trusted_author():
+    comment_branch = _condition(_job("run")).split("(github.event_name == 'issue_comment' && ", 1)[1]
+    assert "||" not in comment_branch
+    trusted = """contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)"""
+    assert trusted in comment_branch.removesuffix(")").split(" && ")
+
+
+def test_feedback_only_follows_branches_of_this_repo():
+    condition = _condition(FEEDBACK_YML)
+    assert "||" not in condition
+    assert "github.event.workflow_run.head_repository.full_name == github.repository" in condition.split(" && ")
