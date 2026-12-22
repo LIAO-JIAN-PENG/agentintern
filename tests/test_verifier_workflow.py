@@ -160,15 +160,20 @@ def test_the_agent_can_run_commands_in_its_sandbox():
     assert "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1" in (KIT / "run.sh").read_text(encoding="utf-8")
 
 
+MAINTAINER = {"login": "maintainer", "type": "User"}
+AGENT = {"login": "claude[bot]", "type": "Bot"}
+
 FAKE_GH = """
-import json, sys
+import json, os, sys
 path = sys.argv[2]
 pages = {"issues?state=all": [{"number": 12, "title": "Count files", "body": "Must count renames", "state": "open",
-                               "created_at": "2026-12-01", "user": {"login": "maintainer"}},
+                               "created_at": "2026-12-01", "user": MAINTAINER, "author_association": "OWNER"},
                               {"number": 13, "title": "the PR", "body": "done", "state": "open", "created_at": "2026-12-02",
-                               "user": {"login": "agent"}, "pull_request": {}}],
-         "issues/comments?": [{"issue_url": "https://api.github.com/repos/o/r/issues/12", "user": {"login": "maintainer"},
-                               "created_at": "2026-12-03", "body": "also deletions"}]}
+                               "user": AGENT, "author_association": "CONTRIBUTOR", "pull_request": {}}],
+         "issues/comments?": [{"issue_url": "https://api.github.com/repos/o/r/issues/12", "user": MAINTAINER,
+                               "author_association": "OWNER", "created_at": "2026-12-03", "body": "also deletions"}]}
+if "FAKE_PAGES" in os.environ:
+    pages = json.loads(os.environ["FAKE_PAGES"])
 if path == "repos/o/r/pulls/13":
     print(json.dumps({"head": {"ref": BRANCH}, "body": "I counted renames"}))
 elif path == "repos/o/r/issues/12":
@@ -179,14 +184,15 @@ else:
 """
 
 
-def _prepare(tmp_path, branch):
+def _prepare(tmp_path, branch, env=()):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     gh = bin_dir / "gh"
-    gh.write_text(f"#!{sys.executable}\nBRANCH = {branch!r}\n{FAKE_GH}")
+    header = f"BRANCH = {branch!r}\nMAINTAINER = {MAINTAINER!r}\nAGENT = {AGENT!r}"
+    gh.write_text(f"#!{sys.executable}\n{header}\n{FAKE_GH}")
     gh.chmod(0o755)
     out = tmp_path / "work"
-    p = subprocess.run([KIT / "prepare.sh", "o/r", "13", out], env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"},
+    p = subprocess.run([KIT / "prepare.sh", "o/r", "13", out], env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", **dict(env)},
                        capture_output=True, text=True, check=False)
     return p, out
 
@@ -200,6 +206,53 @@ def test_prepare_collects_the_issue_the_report_and_the_history_with_comments(tmp
     assert issue["comments"] == [{"author": "maintainer", "created_at": "2026-12-03", "body": "also deletions"}]
     assert (issue["is_pr"], pr["is_pr"], pr["comments"]) == (False, True, [])
     assert sorted(p.name for p in out.iterdir()) == ["alm-snapshot.json", "implementer-report.md", "issue.md", "scratch"]
+
+
+def _by(login, kind, association):
+    return {"user": {"login": login, "type": kind}, "author_association": association}
+
+
+TRUSTED = [_by("owner", "User", "OWNER"), _by("member", "User", "MEMBER"), _by("helper", "User", "COLLABORATOR"),
+           _by("claude[bot]", "Bot", "CONTRIBUTOR"), _by("github-actions[bot]", "Bot", "NONE")]
+UNTRUSTED = [_by("stranger", "User", "NONE"), _by("past-contributor", "User", "CONTRIBUTOR"), _by("claude", "User", "NONE"),
+             _by("github-actions", "User", "CONTRIBUTOR"), _by("other-app[bot]", "Bot", "CONTRIBUTOR"),
+             _by("claude[bot]", "User", "NONE"), {"user": None, "author_association": "NONE"}]
+
+
+def _entry(number, author):
+    return {"number": number, "title": f"title {number}", "body": f"body {number}", "state": "open",
+            "created_at": "2026-12-01", **author}
+
+
+def _comment(number, author, body):
+    return {"issue_url": f"https://api.github.com/repos/o/r/issues/{number}", "created_at": "2026-12-03", "body": body,
+            **author}
+
+
+def _snapshot(tmp_path, issues, comments):
+    pages = json.dumps({"issues?state=all": issues, "issues/comments?": comments})
+    p, out = _prepare(tmp_path, "agent/12-count-files", env={"FAKE_PAGES": pages})
+    assert p.returncode == 0, p.stderr
+    return json.loads((out / "alm-snapshot.json").read_text())
+
+
+def test_prepare_keeps_only_comments_of_repo_members_and_its_workflows(tmp_path):
+    comments = [_comment(12, author, f"kept {i}") for i, author in enumerate(TRUSTED)]
+    comments += [_comment(12, author, f"dropped {i}") for i, author in enumerate(UNTRUSTED)]
+    [issue] = _snapshot(tmp_path, [_entry(12, TRUSTED[0])], comments)
+    assert [c["body"] for c in issue["comments"]] == [f"kept {i}" for i in range(len(TRUSTED))]
+
+
+def test_prepare_drops_the_text_of_issues_opened_by_untrusted_authors(tmp_path):
+    issues = [_entry(12, TRUSTED[0]), *(_entry(20 + i, author) for i, author in enumerate(UNTRUSTED))]
+    assert [i["number"] for i in _snapshot(tmp_path, issues, [_comment(20, UNTRUSTED[0], "noise")])] == [12]
+
+
+def test_prepare_keeps_trusted_comments_on_an_untrusted_issue_without_its_text(tmp_path):
+    [issue] = _snapshot(tmp_path, [_entry(20, UNTRUSTED[0])],
+                        [_comment(20, TRUSTED[0], "triaged"), _comment(20, UNTRUSTED[0], "noise")])
+    assert (issue["number"], issue["title"], issue["body"], issue["author"]) == (20, "", None, None)
+    assert [c["body"] for c in issue["comments"]] == ["triaged"]
 
 
 @pytest.mark.parametrize("branch", ["feature/12-x", "agent/abc-x"])
