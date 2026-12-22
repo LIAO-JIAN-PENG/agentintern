@@ -1,14 +1,17 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).parents[1]
 KIT = ROOT / ".github/verifier"
+needs_jq = pytest.mark.skipif(shutil.which("jq") is None, reason="jq is not installed")
 VERIFIER_YML = (ROOT / ".github/workflows/verifier.yml").read_text(encoding="utf-8")
 
 
@@ -39,11 +42,61 @@ def test_only_green_agent_prs_of_this_repo_are_verified():
         assert required in condition
 
 
-def test_only_the_first_ci_run_on_a_commit_with_passing_tests_starts_the_verifier():
+def test_only_the_first_green_ci_run_on_a_commit_with_passing_tests_starts_the_verifier():
     job = _job("verify")
     assert "workflows/ci.yml/runs?head_sha=$HEAD_SHA&event=pull_request" in job and '[ "$first" = "$CI_RUN" ]' in job
+    assert 'select(.conclusion == "success")' in job
     assert "actions/runs/$CI_RUN/jobs" in job and 'select(.name == "test" and .conclusion == "success")' in job
     assert "actions: read" in job
+
+
+FAKE_GH_FOR_PR_STEP = """
+import json, os, subprocess, sys
+args = sys.argv[1:]
+path = next(a for a in args if a.startswith("repos/"))
+jq = args[args.index("--jq") + 1]
+state = json.load(open(os.environ["FAKE_CI_STATE"]))
+if "/workflows/ci.yml/runs" in path:
+    data = {"workflow_runs": [{"id": r["id"], "conclusion": r["conclusion"]} for r in state["runs"]]}
+elif path.endswith("/jobs"):
+    run = next(r for r in state["runs"] if str(r["id"]) == path.split("/")[-2])
+    data = {"jobs": [{"name": "test", "conclusion": run["test"]}]}
+else:
+    data = [{"number": 7, "head": {"sha": os.environ["HEAD_SHA"]}}]
+print(subprocess.run(["jq", "-r", jq], input=json.dumps(data), capture_output=True, text=True, check=True).stdout, end="")
+"""
+
+
+def _pr_step_picks_the_pr(tmp_path, runs, current):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    gh = bin_dir / "gh"
+    gh.write_text(f"#!{sys.executable}\n{FAKE_GH_FOR_PR_STEP}")
+    gh.chmod(0o755)
+    (tmp_path / "state.json").write_text(json.dumps({"runs": runs}))
+    out = tmp_path / "output"
+    out.touch()
+    step = _job("verify").split("- name: Find the open PR", 1)[1].split("run: |\n", 1)[1].split("\n      - uses:", 1)[0]
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "FAKE_CI_STATE": str(tmp_path / "state.json"),
+           "GITHUB_REPOSITORY": "o/r", "GITHUB_REPOSITORY_OWNER": "o", "GITHUB_OUTPUT": str(out),
+           "HEAD_SHA": "abc", "HEAD_REF": "agent/1-x", "CI_RUN": str(current)}
+    p = subprocess.run(["bash", "-e", "-c", textwrap.dedent(step)], env=env, capture_output=True, text=True, check=False)
+    assert p.returncode == 0, p.stderr
+    return out.read_text().strip()
+
+
+@needs_jq
+@pytest.mark.parametrize(("runs", "current", "verified"), [
+    ([(1, "failure", "success"), (2, "success", "success")], 2, True),
+    ([(1, "failure", "success"), (2, "success", "success")], 1, False),
+    ([(1, "success", "success"), (2, "success", "success")], 1, True),
+    ([(1, "success", "success"), (2, "success", "success")], 2, False),
+    ([(1, "failure", "failure"), (2, "failure", "failure"), (3, "success", "success")], 3, True),
+    ([(1, "success", "failure")], 1, False),
+])
+def test_a_commit_is_verified_once_by_its_first_green_ci_run(tmp_path, runs, current, verified):
+    state = [{"id": i, "conclusion": conclusion, "test": test} for i, conclusion, test in runs]
+    assert _pr_step_picks_the_pr(tmp_path, state, current) == ("number=7" if verified else "")
 
 
 def test_no_file_of_the_pr_is_on_disk_while_tools_are_installed():
