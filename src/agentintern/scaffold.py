@@ -73,6 +73,14 @@ body:
       description: One or two sentences on the problem and why it matters
     validations:
       required: true
+  - type: input
+    id: caused-by
+    attributes:
+      label: Caused by
+      description: "Bug fixes only: the task issue whose change caused the bug (or write `Caused by: #<n>` on its own line)"
+      placeholder: "#12"
+    validations:
+      required: false
   - type: textarea
     id: acceptance
     attributes:

@@ -90,11 +90,12 @@ class GitHubALM:
         return "branch" if any(self._ahead_of_main(repo, ref) for ref in refs.split()) else ""
 
     def reverts(self, since: str) -> dict[str, list[str]]:
-        out = self.run(["pr", "list", *self._r(), "--state", "merged", "--base", "main", "--limit", "1000",
+        repo = self.repo or "{owner}/{repo}"
+        default = self.run(["api", f"repos/{repo}", "-q", ".default_branch"], None).strip()
+        out = self.run(["pr", "list", *self._r(), "--state", "merged", "--base", default, "--limit", "1000",
                         "--json", MERGED_PR_FIELDS], None)
         prs = {p["number"]: p for p in json.loads(out or "[]")}
-        repo = self.repo or "{owner}/{repo}"
-        log = self.run(["api", "--paginate", f"repos/{repo}/commits?sha=main&since={since}&per_page=100",
+        log = self.run(["api", "--paginate", f"repos/{repo}/commits?since={since}&per_page=100",
                         "--jq", ".[].commit | [.committer.date, .message] | @json"], None)
         undone = [(p["mergedAt"], prs[n]) for p in prs.values() for n in _reverted_pr_numbers(p) if n in prs]
         for line in filter(None, log.split("\n")):

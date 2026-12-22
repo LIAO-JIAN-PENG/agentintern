@@ -69,6 +69,7 @@ class Metrics:
     accepted_by_model: dict[str, int] = field(default_factory=dict)
     defective: int = 0
     observed: int = 0
+    issues_read: int = 0
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -238,6 +239,7 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
             waits.append(wait)
 
     m.defective, m.observed = _post_accept(tasks, cfg, now, reverts)
+    m.issues_read = len(tasks)
     m.blocked_by_category = {p.value: cats.get(p.value, 0) for p in Premise if cats.get(p.value)}
     if m.accepted:
         m.first_pass_rate = round(first_pass / m.accepted, 3)
@@ -283,6 +285,9 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
         "weekly.rate_counts", rate=_pct(m.first_pass_rate), passed=m.first_pass, total=m.accepted)
     cost = "—" if m.cost_per_accepted_usd is None else say(
         "weekly.cost_coverage", cost=m.cost_per_accepted_usd, covered=m.accepted_with_cost, total=m.accepted)
+    after_accept = "—" if not m.observed else say(
+        "weekly.defect_counts", defective=m.defective, observed=m.observed, days=OBSERVATION.days,
+        read=m.issues_read)
     body = [
         say("weekly.stage", stage=stage, target=target, missing=", ".join(weakest) or "—"),
         "",
@@ -290,7 +295,7 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
             in_progress=m.in_progress),
         say("weekly.first_pass", value=first_pass),
         say("weekly.first_pass_by_model", value=by_model),
-        say("weekly.post_accept", defective=m.defective, observed=m.observed, days=OBSERVATION.days),
+        say("weekly.post_accept", value=after_accept),
         say("weekly.blocked_rate", value=_pct(m.blocked_rate)),
         say("weekly.lead_time", value=lead),
         say("weekly.touches", value=touches),

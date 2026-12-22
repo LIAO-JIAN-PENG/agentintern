@@ -11,8 +11,8 @@
    agent may not overturn a rule's ❌.
 3. **Failure must have a shape.** "I can't" is not an end state; the six blocked-report categories are the index of the
    infrastructure backlog.
-4. **The platform is replaceable.** Every ALM operation goes through `alm.base.ALM`; metrics read only labels and
-   comment markers, so switching platforms does not touch metrics.
+4. **The platform is replaceable.** Every ALM operation goes through `alm.base.ALM`; metrics read only what that
+   interface returns (labels, comment markers, issue bodies, reverts), so switching platforms does not touch metrics.
 5. **Local and remote share one set of rules.** Same CLAUDE.md, skills and hooks; local runs with a human present,
    remote runs unattended, and the only difference is `AGENTINTERN_REQUIRE_REPORT`.
 6. **Zero runtime dependencies.** Installs on air-gapped networks; the only external tools are git and gh (or the
@@ -88,6 +88,20 @@ App token. Agents should run under a dedicated identity (GitHub App or machine u
 Every transition lives in `workflow.py` and also writes a `<!-- agentintern:<event> ... -->` marker (built by
 `markers.py`) into a comment; metrics are computed from the markers. Categories are English identifiers (`knowledge`, `environment`, `verification`, `permission`, `feedback`,
 `requirement`); the parser also accepts the zh-TW names, so reports and markers written in Chinese still count.
+
+## Defects after acceptance
+
+`weekly` and `metrics --json` count the accepted tasks that had a defect in the 14 days after acceptance. A task has one
+when either of these happens in that window:
+
+- An issue naming it is opened. Put `Caused by: #<task issue>` on its own line in the issue body, or fill in the
+  `Caused by` field of the agent task template. Delete the line if the issue turns out not to be a bug: closing the
+  issue does not remove it from the count, and comments are not read.
+- Its merged pull request is reverted, with GitHub's Revert button or with `git revert` of the merge commit
+  (`alm.reverts`).
+
+Only tasks accepted at least 14 days ago are counted, in both numbers. The count covers the issues read (`--limit`,
+300 by default) and the latest 1000 merged pull requests, not the `--days` window.
 
 ## Independent verifier (advisory)
 

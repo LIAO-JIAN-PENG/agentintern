@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from agentintern import cli, config, metrics
+from agentintern import cli, metrics, scaffold
 from agentintern.alm import Comment, GitHubALM, LocalALM, Task
 from agentintern.markers import marker
 
@@ -103,11 +103,18 @@ def test_reverts_are_looked_up_once_since_the_oldest_observed_acceptance(cfg):
 
 
 @pytest.mark.parametrize(("language", "line"), [
-    ("en", "After accept  1 of 2 accepted tasks had a defect (all time, observed for 14 days)"),
-    ("zh-TW", "驗收後出問題  1 / 2（累計；已滿 14 天觀察期的 accepted 任務）"),
+    ("en", "After accept  1 of 2 accepted tasks had a defect "
+           "(observed for 14 days; across the 3 issues read, not only this period)\n"),
+    ("zh-TW", "驗收後出問題  1 / 2（已滿 14 天觀察期的 accepted 任務；範圍：讀到的 3 個 issue，不限本期）\n"),
 ])
 def test_weekly_lists_defective_and_observed_tasks(cfg, language, line):
     m = metrics.compute([accepted("1", 30), accepted("2", 30), bug("3", 20, "Caused by: #1")], cfg, now=NOW)
+    assert line in metrics.weekly(m, "S2", "S3", [], "demo", language=language)
+
+
+@pytest.mark.parametrize(("language", "line"), [("en", "After accept  —\n"), ("zh-TW", "驗收後出問題  —\n")])
+def test_weekly_shows_a_dash_when_no_task_has_been_observed_long_enough(cfg, language, line):
+    m = metrics.compute([accepted("1", 3)], cfg, now=NOW)
     assert line in metrics.weekly(m, "S2", "S3", [], "demo", language=language)
 
 
@@ -131,13 +138,15 @@ def test_metrics_json_counts_bugs_and_reverts_from_the_local_alm(cfg, capsys, mo
     assert (got["defective"], got["observed"]) == (2, 3)
 
 
-def github(prs, commits=()):
+def github(prs, commits=(), default_branch="main"):
     calls = []
 
     def run(args, stdin=None):
         calls.append(args)
         if args[:2] == ["pr", "list"]:
             return json.dumps(prs)
+        if args[1] == "repos/o/r":
+            return f"{default_branch}\n"
         return "".join(json.dumps([at, message]) + "\n" for at, message in commits)
 
     return GitHubALM("o/r", runner=run), calls
@@ -158,10 +167,15 @@ def test_github_revert_button_pull_requests_revert_the_tasks_of_the_original():
     ])
     assert alm.reverts("2026-06-01T00:00:00Z") == {
         "1": ["2026-06-03T00:00:00Z"], "2": ["2026-06-03T00:00:00Z"], "3": ["2026-06-04T00:00:00Z"]}
-    assert calls[0][:6] == ["pr", "list", "-R", "o/r", "--state", "merged"]
-    assert ["--base", "main"] == calls[0][6:8]
-    assert "repos/o/r/commits?sha=main&since=2026-06-01T00:00:00Z&per_page=100" in calls[1]
-    assert "--paginate" in calls[1]
+
+
+def test_github_revert_lookup_reads_the_default_branch_of_the_repo():
+    alm, calls = github([], default_branch="master")
+    alm.reverts("2026-06-01T00:00:00Z")
+    listed = next(c for c in calls if c[:2] == ["pr", "list"])
+    assert listed[listed.index("--base") + 1] == "master"
+    log = next(c for c in calls if "--paginate" in c)
+    assert "repos/o/r/commits?since=2026-06-01T00:00:00Z&per_page=100" in log
 
 
 def test_git_revert_of_a_merge_commit_reverts_its_task():
@@ -180,6 +194,9 @@ def test_unrelated_pull_request_bodies_revert_nothing(body):
     assert alm.reverts("2026-06-01T00:00:00Z") == {}
 
 
-def test_the_agent_task_template_has_the_caused_by_field():
-    template = Path(config.__file__).parents[2] / ".github/ISSUE_TEMPLATE/agent-task.yml"
-    assert "label: Caused by\n" in template.read_text(encoding="utf-8")
+@pytest.mark.parametrize("template", [
+    (Path(__file__).parents[1] / ".github/ISSUE_TEMPLATE/agent-task.yml").read_text(encoding="utf-8"),
+    scaffold.ISSUE_TEMPLATE,
+], ids=["this repo", "agentintern init"])
+def test_the_agent_task_templates_have_the_caused_by_field(template):
+    assert "label: Caused by\n" in template
