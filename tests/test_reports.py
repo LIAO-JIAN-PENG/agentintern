@@ -100,7 +100,7 @@ def test_cli_extract_requires_closes_on_agent_branch(tmp_path, monkeypatch, caps
 
 
 ISSUE_BODY = "### Goal\nx\n\n### Acceptance criteria\n- prints `json` output\n- returns exit code 0\n\n### Scope\n- src/a.py\n"
-NUMSTAT = "10\t2\tsrc/a.py\n3\t0\tsrc/auth/login.py\n-\t-\timg.png\n"
+NUMSTAT = "10\t2\tsrc/a.py\x003\t0\tsrc/auth/login.py\x00-\t-\timg.png\x00"
 
 
 def test_draft_matches_numstat_and_flags_sensitive_paths():
@@ -116,15 +116,35 @@ def test_draft_unverified_note_follows_language():
     assert d["criteria"][0]["note"] == "待驗證"
 
 
+def test_git_numstat_returns_raw_non_ascii_paths(tmp_path):
+    import subprocess
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                       check=True, capture_output=True)
+
+    git("init", "-q", "-b", "main")
+    git("commit", "-q", "--allow-empty", "-m", "base")
+    git("checkout", "-q", "-b", "pr")
+    (tmp_path / "auth").mkdir()
+    (tmp_path / "auth" / "登入.py").write_text("x\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "change")
+    paths, _, _ = reports.parse_numstat(reports.git_numstat(tmp_path, "main"))
+    assert paths == ["auth/登入.py"]
+    d = reports.draft("1", ISSUE_BODY, reports.git_numstat(tmp_path, "main"), ["**/auth/**"])
+    assert d["risk"] == "high"
+
+
 def test_draft_low_and_medium_risk():
-    assert reports.draft("1", ISSUE_BODY, "1\t1\ta.py\n", [])["risk"] == "low"
-    many = "".join(f"1\t0\tf{i}.py\n" for i in range(6))
+    assert reports.draft("1", ISSUE_BODY, "1\t1\ta.py\x00", [])["risk"] == "low"
+    many = "".join(f"1\t0\tf{i}.py\x00" for i in range(6))
     assert reports.draft("1", ISSUE_BODY, many, [])["risk"] == "medium"
 
 
 def test_draft_regression_from_junit():
     xml = '<testsuites><testsuite tests="10" failures="1" errors="1" skipped="1"/></testsuites>'
-    d = reports.draft("1", ISSUE_BODY, "1\t1\ta.py\n", [], xml)
+    d = reports.draft("1", ISSUE_BODY, "1\t1\ta.py\x00", [], xml)
     assert d["regression"] == {"passed": 7, "total": 10}
     single = '<testsuite tests="4" failures="0" errors="0" skipped="0"/>'
     assert reports.draft("1", ISSUE_BODY, "", [], single)["regression"] == {"passed": 4, "total": 4}

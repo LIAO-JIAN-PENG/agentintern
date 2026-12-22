@@ -179,7 +179,7 @@ def _render_verify(data: dict, say) -> str:
 MEDIUM_RISK_FILES = 5
 
 def git_numstat(root: Path, base: str) -> str:
-    p = subprocess.run(["git", "-C", str(root), "diff", "--numstat", "--no-renames", f"{base}...HEAD"],
+    p = subprocess.run(["git", "-C", str(root), "diff", "--numstat", "-z", "--no-renames", f"{base}...HEAD"],
                        capture_output=True, text=True, check=False)
     if p.returncode:
         raise RuntimeError(f"git diff --numstat {base}...HEAD: {p.stderr.strip()}")
@@ -188,7 +188,7 @@ def git_numstat(root: Path, base: str) -> str:
 
 def parse_numstat(text: str) -> tuple[list[str], int, int]:
     paths, additions, deletions = [], 0, 0
-    for line in text.splitlines():
+    for line in text.split("\0"):
         parts = line.split("\t", 2)
         if len(parts) != 3:
             continue
