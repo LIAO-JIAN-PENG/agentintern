@@ -6,11 +6,12 @@ import subprocess
 from collections.abc import Callable
 from typing import Literal
 
-from .base import Comment, Task, norm_id
+from .base import Comment, Source, Task, norm_id
 
 Runner = Callable[[list[str], str | None], str]
 
 MEMBER_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
+WORKFLOW_LOGIN = "github-actions[bot]"
 
 FIELDS = "number,title,body,labels,state,assignees,createdAt,updatedAt,closedAt,url,milestone"
 MERGED_PR_FIELDS = "number,url,body,headRefName,mergeCommit,mergedAt,closingIssuesReferences"
@@ -22,11 +23,6 @@ def default_runner(args: list[str], stdin: str | None = None) -> str:
     if p.returncode != 0:
         raise RuntimeError(f"gh {' '.join(args)} failed: {p.stderr.strip()}")
     return p.stdout
-
-
-def _comment_id(url: str) -> str:
-    m = re.search(r"#issuecomment-(\d+)$", url)
-    return m.group(1) if m else ""
 
 
 def _tasks_of(pr: dict) -> list[str]:
@@ -53,27 +49,54 @@ def _task(d: dict) -> Task:
         closed_at=d.get("closedAt") or "",
         url=d.get("url", ""),
         milestone=(d.get("milestone") or {}).get("title", ""),
-        comments=[
-            Comment(author=(c.get("author") or {}).get("login", ""), body=c.get("body", ""),
-                    created_at=c.get("createdAt", ""), id=_comment_id(c.get("url", "")))
-            for c in d.get("comments", []) or []
-        ],
     )
 
 
 class GitHubALM:
     name = "github"
 
-    def __init__(self, repo: str = "", runner: Runner = default_runner):
+    def __init__(self, repo: str = "", runner: Runner = default_runner, agent_login: str = ""):
         self.repo = repo
         self.run = runner
+        self.agent_login = agent_login
+
+    def _source(self, user: dict, association: str) -> Source:
+        if user.get("type") != "Bot":
+            return "member" if association in MEMBER_ASSOCIATIONS else "outsider"
+        name = user.get("login", "").removesuffix("[bot]")
+        if name == WORKFLOW_LOGIN.removesuffix("[bot]"):
+            return "workflow"
+        agent = self.agent_login.removeprefix("app/").removesuffix("[bot]")
+        return "agent" if name == agent else "outsider"
+
+    def _comments(self, path: str) -> list[tuple[str, Comment]]:
+        out = self.run(["api", "--paginate", path, "-q", ".[] | @json"], None)
+        found = []
+        for line in filter(None, out.split("\n")):
+            c = json.loads(line)
+            user = c.get("user") or {}
+            comment = Comment(author=user.get("login", ""), body=c.get("body") or "",
+                              created_at=c.get("created_at", ""), id=str(c.get("id", "")),
+                              author_type=user.get("type", ""),
+                              source=self._source(user, c.get("author_association", "")))
+            found.append((c.get("issue_url", "").rsplit("/", 1)[-1], comment))
+        return found
 
     def _r(self) -> list[str]:
         return ["-R", self.repo] if self.repo else []
 
     def get(self, task_id: str) -> Task:
-        out = self.run(["issue", "view", norm_id(task_id), *self._r(), "--json", FIELDS + ",comments"], None)
-        return _task(json.loads(out))
+        out = self.run(["issue", "view", norm_id(task_id), *self._r(), "--json", FIELDS], None)
+        task = _task(json.loads(out))
+        repo = self.repo or "{owner}/{repo}"
+        path = f"repos/{repo}/issues/{norm_id(task_id)}/comments?per_page=100"
+        task.comments = [c for _, c in self._comments(path)]
+        return task
+
+    def author_source(self, task_id: str) -> Source:
+        repo = self.repo or "{owner}/{repo}"
+        issue = json.loads(self.run(["api", f"repos/{repo}/issues/{norm_id(task_id)}"], None))
+        return self._source(issue.get("user") or {}, issue.get("author_association", ""))
 
     def opened_by_member(self, task_id: str) -> bool:
         repo = self.repo or "{owner}/{repo}"
@@ -114,10 +137,23 @@ class GitHubALM:
         return out.strip() != "0"
 
     def list(self, label: str | None = None, state: str = "all", limit: int = 300) -> list[Task]:
-        args = ["issue", "list", *self._r(), "--state", state, "--limit", str(limit), "--json", FIELDS + ",comments"]
+        args = ["issue", "list", *self._r(), "--state", state, "--limit", str(limit), "--json", FIELDS]
         if label:
             args += ["--label", label]
-        return [_task(d) for d in json.loads(self.run(args, None) or "[]")]
+        tasks = [_task(d) for d in json.loads(self.run(args, None) or "[]")]
+        if tasks:
+            self._attach_comments(tasks)
+        return tasks
+
+    def _attach_comments(self, tasks: list[Task]) -> None:
+        repo = self.repo or "{owner}/{repo}"
+        path = f"repos/{repo}/issues/comments?per_page=100"
+        if oldest := min(t.created_at for t in tasks):
+            path += f"&since={oldest}"
+        by_id = {t.id: t for t in tasks}
+        for issue_id, comment in self._comments(path):
+            if issue_id in by_id:
+                by_id[issue_id].comments.append(comment)
 
     def create(self, title: str, body: str, labels: list[str] | None = None, milestone: str = "") -> Task:
         args = ["issue", "create", *self._r(), "--title", title, "--body-file", "-"]

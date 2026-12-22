@@ -12,7 +12,7 @@ from . import i18n, workflow
 from .alm import ALM, Task, norm_id
 from .classify import classify
 from .config import Config
-from .markers import AGENT_REPORT, marker
+from .markers import AGENT_REPORT, find, marker
 
 SLUG_WORDS = 5
 
@@ -105,7 +105,7 @@ def pull(alm: ALM, cfg: Config, task_id: str, me: str, base: str = "main") -> Pu
             git(cfg.root, "worktree", "add", "-b", br, str(wt), f"origin/{br}")
     copied = copy_worktreeinclude(cfg.root, wt)
 
-    prior = [c for c in t.comments if AGENT_REPORT.search(c.body)]
+    prior = [c for c in t.comments if find(AGENT_REPORT, c)]
     say = partial(i18n.t, cfg.language)
     reports = "\n\n---\n\n".join(c.body for c in prior) or say("common.none")
     (d / "history.md").write_text(

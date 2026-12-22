@@ -18,7 +18,7 @@ def stamp(days_ago: float) -> str:
 def accepted(tid: str, days_ago: float) -> Task:
     at = stamp(days_ago)
     return Task(tid, "t", labels=["agent:accepted"], state="closed", created_at=at, updated_at=at, closed_at=at,
-                comments=[Comment("m", marker("accept"), at)])
+                comments=[Comment("m", marker("accept"), at, source="member")])
 
 
 def bug(tid: str, days_ago: float, body: str) -> Task:
@@ -26,8 +26,12 @@ def bug(tid: str, days_ago: float, body: str) -> Task:
     return Task(tid, "bug", body=body, created_at=at, updated_at=at)
 
 
+def by_member(task_id: str) -> str:
+    return "member"
+
+
 def observe(cfg, tasks, reverts=None, days=7):
-    m = metrics.compute(tasks, cfg, days=days, now=NOW,
+    m = metrics.compute(tasks, cfg, days=days, now=NOW, author_source=by_member,
                         reverts=None if reverts is None else lambda since: reverts)
     return m.defective, m.observed
 
@@ -80,7 +84,7 @@ def test_the_observed_cohort_is_not_limited_to_the_report_window(cfg):
 
 def test_the_first_acceptance_starts_the_observation(cfg):
     task = accepted("1", 30)
-    task.comments.append(Comment("m", marker("accept"), stamp(1)))
+    task.comments.append(Comment("m", marker("accept"), stamp(1), source="member"))
     assert observe(cfg, [task, bug("2", 20, "Caused by: #1")]) == (1, 1)
 
 
@@ -108,7 +112,8 @@ def test_reverts_are_looked_up_once_since_the_oldest_observed_acceptance(cfg):
     ("zh-TW", "驗收後出問題  1 / 2（已滿 14 天觀察期的 accepted 任務；範圍：讀到的 3 個 issue，不限本期）\n"),
 ])
 def test_weekly_lists_defective_and_observed_tasks(cfg, language, line):
-    m = metrics.compute([accepted("1", 30), accepted("2", 30), bug("3", 20, "Caused by: #1")], cfg, now=NOW)
+    tasks = [accepted("1", 30), accepted("2", 30), bug("3", 20, "Caused by: #1")]
+    m = metrics.compute(tasks, cfg, now=NOW, author_source=by_member)
     assert line in metrics.weekly(m, "S2", "S3", [], "demo", language=language)
 
 

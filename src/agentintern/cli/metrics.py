@@ -9,7 +9,8 @@ from .output import out
 
 def cmd_metrics(a, cfg):
     alm = get_alm(cfg)
-    m = metrics.compute(alm.list(state="all", limit=a.limit), cfg, days=a.days, reverts=alm.reverts)
+    m = metrics.compute(alm.list(state="all", limit=a.limit), cfg, days=a.days, reverts=alm.reverts,
+                        author_source=alm.author_source)
     if a.json:
         out(json.dumps(m.to_dict(), ensure_ascii=False, indent=2))
     else:

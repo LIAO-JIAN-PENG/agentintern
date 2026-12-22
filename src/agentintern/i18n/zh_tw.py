@@ -171,6 +171,7 @@ MESSAGES = {
     "weekly.cost_per_accepted": "每件驗收成本  {value}",
     "weekly.blocked_by": "阻塞分類      {value}",
     "weekly.stuck": "卡住          {value}",
+    "weekly.untrusted": "不可信來源    忽略 {value} 筆紀錄",
     "weekly.footer": "> 使用量是投入，不是產出。這份週報只算交付與阻塞；\n"
                      "> 每一種阻塞分類都對應一張基建 ticket。",
 

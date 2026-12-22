@@ -11,7 +11,7 @@ from .output import out
 
 
 def _upsert_classify_comment(alm, task_id: str, body: str) -> None:
-    previous = [c for c in alm.get(task_id).comments if c.id and markers.CLASSIFY.search(c.body)]
+    previous = [c for c in alm.get(task_id).comments if c.id and markers.find(markers.CLASSIFY, c)]
     if previous:
         alm.edit_comment(task_id, previous[-1].id, body)
     else:

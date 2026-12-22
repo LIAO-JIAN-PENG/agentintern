@@ -107,7 +107,7 @@ def _t(i, labels, comments=(), created=None, closed=None, updated=None):
     return Task(id=str(i), title="t", labels=list(labels),
                 created_at=iso(created or now - timedelta(days=1)), closed_at=iso(closed),
                 updated_at=iso(updated or now),
-                comments=[Comment("bot", c, "") for c in comments])
+                comments=[Comment("bot", c, "", source="member") for c in comments])
 
 
 def test_metrics_count_delivery_and_read_legacy_zh_tw_markers(cfg):
@@ -137,8 +137,9 @@ def test_github_adapter_uses_gh_cli():
         calls.append((args, stdin))
         if args[:2] == ["issue", "view"]:
             return json.dumps({"number": 7, "title": "T", "body": "b", "labels": [{"name": "agent-ready"}],
-                               "state": "OPEN", "assignees": [], "comments": [
-                                   {"author": {"login": "bot"}, "body": "hi", "createdAt": "2026-12-01T00:00:00Z"}]})
+                               "state": "OPEN", "assignees": []})
+        if args[:2] == ["api", "--paginate"]:
+            return json.dumps({"user": {"login": "bot"}, "body": "hi", "created_at": "2026-12-01T00:00:00Z"})
         if args[:2] == ["issue", "create"]:
             return "https://github.com/o/r/issues/8\n"
         return ""
@@ -180,7 +181,7 @@ def test_metrics_count_one_rework_per_marker_whatever_the_labels(cfg):
 
 def _at(minutes: int, body: str) -> Comment:
     base = datetime(2026, 1, 1, tzinfo=UTC)
-    return Comment("u", body, (base + timedelta(minutes=minutes)).isoformat())
+    return Comment("u", body, (base + timedelta(minutes=minutes)).isoformat(), source="member")
 
 
 def _intervention_task(*comments: Comment) -> Task:

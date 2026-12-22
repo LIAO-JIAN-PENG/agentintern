@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from . import i18n, opinion, reports
 from .alm import ALM, norm_id
-from .markers import CI_RETRY, hole_marker, marker
+from .markers import CI_RETRY, find, hole_marker, marker
 from .premises import Premise
 
 LABEL_COLORS = {
@@ -48,7 +48,7 @@ def open_hole(alm: ALM, task_id: str, category: str, stuck_at: str, tried: list[
     run = run_url or i18n.t(language, "common.none")
     details = i18n.t(language, "hole.details", source=source, stuck_at=stuck_at, tried=steps, run=run)
     for existing in alm.list(state="open"):
-        if tag in existing.body:
+        if tag in existing.body and alm.author_source(existing.id) != "outsider":
             alm.comment(existing.id, details)
             return existing.id
     milestone = alm.get(source).milestone
@@ -90,7 +90,7 @@ def retry_after_ci_failure(alm: ALM, labels: dict, task_id: str, run_url: str, c
     task = alm.get(tid)
     if task.state != "open" or labels["review"] not in task.labels:
         return False
-    used = sum(1 for c in task.comments if CI_RETRY.search(c.body))
+    used = sum(bool(find(CI_RETRY, c)) for c in task.comments)
     if used >= max_retries:
         exhausted = i18n.t(language, "comment.ci_retry_exhausted", max=max_retries, url=run_url)
         alm.remove_labels(tid, [labels["review"]])

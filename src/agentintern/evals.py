@@ -15,7 +15,7 @@ from . import i18n, reports
 from .alm import ALM, Task
 from .classify import acceptance_criteria, path_tokens, scope_entries
 from .config import Config
-from .markers import ACCEPT, BLOCKED, PULL, REWORK, ROUTINE_CLASSIFY, VERIFY
+from .markers import ACCEPT, BLOCKED, PULL, REWORK, ROUTINE_CLASSIFY, VERIFY, find
 
 
 @dataclass
@@ -29,18 +29,17 @@ class Case:
 
 
 def outcome_of(t: Task) -> tuple[str, str]:
-    bodies = [c.body for c in t.comments]
-    if any(ACCEPT.search(b) for b in bodies):
-        return ("rework" if any(REWORK.search(b) for b in bodies) else "accepted"), ""
-    reports = [b for b in bodies if BLOCKED.search(b) or VERIFY.search(b)]
-    if reports and (m := BLOCKED.search(reports[-1])):
+    if any(find(ACCEPT, c) for c in t.comments):
+        return ("rework" if any(find(REWORK, c) for c in t.comments) else "accepted"), ""
+    reports = [c for c in t.comments if find(BLOCKED, c) or find(VERIFY, c)]
+    if reports and (m := find(BLOCKED, reports[-1])):
         return "blocked", m.group(1)
     return "", ""
 
 
 def first_dispatch_time(t: Task) -> str:
     for c in t.comments:
-        if ROUTINE_CLASSIFY.search(c.body) or PULL.search(c.body):
+        if find(ROUTINE_CLASSIFY, c) or find(PULL, c):
             return c.created_at
     return ""
 
