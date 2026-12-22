@@ -153,3 +153,11 @@ def test_prepare_collects_the_issue_the_report_and_the_history_with_comments(tmp
 def test_prepare_refuses_a_branch_that_names_no_issue(tmp_path, branch):
     p, out = _prepare(tmp_path, branch)
     assert p.returncode != 0 and not (out / "issue.md").exists()
+
+
+def test_the_prompt_asks_for_files_changed_outside_the_issue_scope():
+    prompt = (KIT / "prompt.md").read_text(encoding="utf-8")
+    assert "git -C repo diff --name-only main...pr" in prompt
+    assert "not under the issue's `Scope` section" in prompt
+    assert "unjustified file outside Scope is a reason for `needs_changes`" in prompt
+    assert "no `Scope` section, say so in a finding" in prompt
