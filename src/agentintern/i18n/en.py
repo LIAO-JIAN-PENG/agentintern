@@ -277,6 +277,7 @@ MESSAGES = {
     "eval.fail.timeout": "agent timed out after {minutes} minutes and was terminated",
     "eval.fail.scope": "changed files outside Scope: {files}",
     "comment.auto_dispatch": "🤖 Auto-dispatched to the remote agent (risk: {risk}).",
+    "comment.auto_dispatch_failed": "🤖 Auto-dispatch could not trigger the remote agent; the issue was restored.",
     "auto_dispatch.off": "Auto-dispatch is off ([dispatch] auto_risk is empty)",
     "auto_dispatch.skip.not_routine": "not routine",
     "auto_dispatch.skip.hold": "hold",
@@ -287,6 +288,7 @@ MESSAGES = {
     "auto_dispatch.skip.wip_full": "WIP is full ({wip}/{limit})",
     "auto_dispatch.would": "would dispatch  #{id}  {title}",
     "auto_dispatch.done": "dispatched  #{id}  {title}",
+    "auto_dispatch.failed": "dispatch failed  #{id}  {title}: {error}",
     "auto_dispatch.skipped": "skipped  #{id}  {title}: {reason}",
     "auto_dispatch.none": "nothing to dispatch",
 }

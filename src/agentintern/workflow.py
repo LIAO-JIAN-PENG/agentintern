@@ -143,7 +143,12 @@ def auto_dispatch(alm: ALM, labels: dict, task_id: str, risk: str, language: str
     tid = norm_id(task_id)
     alm.add_labels(tid, [labels["in_progress"]])
     alm.comment(tid, f"{i18n.t(language, 'comment.auto_dispatch', risk=risk)}\n{marker('auto-dispatch', risk=risk)}")
-    alm.trigger_agent(tid)
+    try:
+        alm.trigger_agent(tid)
+    except Exception:
+        alm.remove_labels(tid, [labels["in_progress"]])
+        alm.comment(tid, f"{i18n.t(language, 'comment.auto_dispatch_failed')}\n{marker('auto-dispatch-failed')}")
+        raise
 
 
 def post_usage(alm: ALM, task_id: str, usage: dict, language: str = i18n.DEFAULT) -> None:

@@ -14,9 +14,11 @@ def cmd_auto_dispatch(a, cfg):
     result = autodispatch.dispatch(get_alm(cfg), cfg, repo_stage(cfg, None), dry_run=a.dry_run)
     for task_id, title, _ in result.picks:
         out(say("auto_dispatch.would" if a.dry_run else "auto_dispatch.done", id=task_id, title=title))
+    for f in result.failed:
+        out(say("auto_dispatch.failed", id=f.task_id, title=f.title, error=f.error))
     for s in result.skipped:
         out(say("auto_dispatch.skipped", id=s.task_id, title=s.title, reason=say(s.reason_key, **s.params)))
-    if not result.picks and not result.skipped:
+    if not result.picks and not result.skipped and not result.failed:
         out(say("auto_dispatch.none"))
     return 0
 

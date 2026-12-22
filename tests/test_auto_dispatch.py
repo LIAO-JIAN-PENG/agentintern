@@ -205,3 +205,45 @@ def test_filtered_issues_never_query_open_work(alm, cfg):
     alm.open_work = lambda task_id: queried.append(task_id) or ""
     autodispatch.plan(alm, cfg, "S3")
     assert queried == []
+
+
+def _failing_trigger(alm, bad):
+    def trigger(task_id, ci_run=""):
+        if task_id in bad:
+            raise RuntimeError("HTTP 422")
+        alm.triggered.append(task_id)
+    alm.trigger_agent = trigger
+
+
+def test_failed_trigger_restores_issue_and_continues_with_others(alm, cfg):
+    _enable(cfg, limit=2)
+    bad, good = _issue(alm), _issue(alm)
+    _failing_trigger(alm, {bad})
+    result = autodispatch.dispatch(alm, cfg, "S2")
+    assert [f.task_id for f in result.failed] == [bad] and "422" in result.failed[0].error
+    assert [p[0] for p in result.picks] == [good]
+    assert alm.get(bad).labels == []
+    assert cfg.labels["in_progress"] in alm.get(good).labels
+    assert alm.triggered == [good]
+
+
+def test_repeated_failures_do_not_fill_wip(alm, cfg):
+    _enable(cfg, limit=2)
+    ids = [_issue(alm) for _ in range(3)]
+    _failing_trigger(alm, set(ids))
+    for _ in range(3):
+        result = autodispatch.dispatch(alm, cfg, "S2")
+        assert len(result.failed) == 2 and result.picks == []
+    assert all(alm.get(i).labels == [] for i in ids)
+
+
+def test_cli_reports_which_issue_failed_and_why(alm, cfg, capsys, monkeypatch):
+    (cfg.root / ".agentintern/config.toml").write_text(
+        '[alm]\nprovider = "local"\nagent_login = "bot"\n[dispatch]\nauto_risk = ["low"]\n')
+    bad = _issue(alm)
+    _failing_trigger(alm, {bad})
+    monkeypatch.setattr("agentintern.cli.auto_dispatch.get_alm", lambda _cfg: alm)
+    monkeypatch.setattr("agentintern.cli.auto_dispatch.repo_stage", lambda *_: "S2")
+    assert main(["-C", str(cfg.root), "auto-dispatch"]) == 0
+    out = capsys.readouterr().out
+    assert f"#{bad}" in out and "422" in out

@@ -20,9 +20,17 @@ class Skip:
 
 
 @dataclass
+class Failure:
+    task_id: str
+    title: str
+    error: str
+
+
+@dataclass
 class Plan:
     picks: list[tuple[str, str, str]] = field(default_factory=list)
     skipped: list[Skip] = field(default_factory=list)
+    failed: list[Failure] = field(default_factory=list)
 
 
 def plan(alm: ALM, cfg: Config, stage: str) -> Plan:
@@ -59,6 +67,14 @@ def plan(alm: ALM, cfg: Config, stage: str) -> Plan:
 def dispatch(alm: ALM, cfg: Config, stage: str, dry_run: bool = False) -> Plan:
     result = plan(alm, cfg, stage)
     if not dry_run:
-        for task_id, _, risk in result.picks:
-            workflow.auto_dispatch(alm, cfg.labels, task_id, risk, cfg.language)
+        dispatched = []
+        for pick in result.picks:
+            task_id, title, risk = pick
+            try:
+                workflow.auto_dispatch(alm, cfg.labels, task_id, risk, cfg.language)
+            except Exception as e:
+                result.failed.append(Failure(task_id, title, str(e)))
+            else:
+                dispatched.append(pick)
+        result.picks = dispatched
     return result
