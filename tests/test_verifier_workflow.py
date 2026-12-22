@@ -204,6 +204,7 @@ def test_prepare_collects_the_issue_the_report_and_the_history_with_comments(tmp
     assert (out / "implementer-report.md").read_text() == "I counted renames\n"
     issue, pr = json.loads((out / "alm-snapshot.json").read_text())
     assert issue["comments"] == [{"author": "maintainer", "created_at": "2026-12-03", "body": "also deletions"}]
+    assert (issue["title"], issue["body"], issue["author"]) == ("Count files", "Must count renames", "maintainer")
     assert (issue["is_pr"], pr["is_pr"], pr["comments"]) == (False, True, [])
     assert sorted(p.name for p in out.iterdir()) == ["alm-snapshot.json", "implementer-report.md", "issue.md", "scratch"]
 
@@ -216,6 +217,7 @@ TRUSTED = [_by("owner", "User", "OWNER"), _by("member", "User", "MEMBER"), _by("
            _by("claude[bot]", "Bot", "CONTRIBUTOR"), _by("github-actions[bot]", "Bot", "NONE")]
 UNTRUSTED = [_by("stranger", "User", "NONE"), _by("past-contributor", "User", "CONTRIBUTOR"), _by("claude", "User", "NONE"),
              _by("github-actions", "User", "CONTRIBUTOR"), _by("other-app[bot]", "Bot", "CONTRIBUTOR"),
+             _by("other-app[bot]", "Bot", "COLLABORATOR"),
              _by("claude[bot]", "User", "NONE"), {"user": None, "author_association": "NONE"}]
 
 
