@@ -138,6 +138,8 @@ def _fake_gh(issues=(), ops_runs=(), weekly_run_ids=(), prs=()):
             return json.dumps(list(prs))
         if args[0] == "issue":
             return json.dumps(list(issues))
+        if args[0] == "api":
+            return "".join(json.dumps(c) + "\n" for i in issues for c in _rest_comments(i))
         if args[:2] == ["run", "list"]:
             return json.dumps(list(ops_runs))
         if args[:2] == ["run", "view"]:
@@ -145,6 +147,13 @@ def _fake_gh(issues=(), ops_runs=(), weekly_run_ids=(), prs=()):
             return json.dumps({"jobs": [{"steps": [{"name": "weekly metrics", "conclusion": "success" if ok else "skipped"}]}]})
         raise AssertionError(args)
     return runner
+
+
+def _rest_comments(issue):
+    return [{"id": n, "body": c["body"], "created_at": c["createdAt"], "author_association": "OWNER",
+             "user": {"login": "boss", "type": "User"},
+             "issue_url": f"https://api.github.com/repos/o/r/issues/{issue['number']}"}
+            for n, c in enumerate(issue["comments"], 1)]
 
 
 def _all_configured(cfg):
@@ -161,8 +170,8 @@ def _apply(cfg, runner):
 
 
 ISSUE_RETRY_THEN_VERIFY = {"number": 1, "url": "https://x/issues/1", "comments": [
-    {"body": "<!-- agentintern:ci-retry run=9 -->", "createdAt": "2026-12-15T01:00:00Z", "url": "https://x/c1"},
-    {"body": "<!-- agentintern:verify -->", "createdAt": "2026-12-15T02:00:00Z", "url": "https://x/c2"},
+    {"body": "<!-- agentintern:ci-retry run=9 -->", "createdAt": "2026-12-15T01:00:00Z"},
+    {"body": "<!-- agentintern:verify -->", "createdAt": "2026-12-15T02:00:00Z"},
 ]}
 
 
@@ -170,7 +179,7 @@ def test_execution_records_pass_when_all_present(cfg):
     run = {"databaseId": 7, "createdAt": _iso(1), "url": "https://x/runs/7", "event": "schedule"}
     checks = _apply(cfg, _fake_gh([ISSUE_RETRY_THEN_VERIFY], [run], {7}))
     assert all(c.status == audit.PASS for c in checks.values())
-    assert "https://x/c1" in checks["feedback.ci"].evidence
+    assert "https://x/issues/1#issuecomment-1" in checks["feedback.ci"].evidence
     assert "https://x/runs/7" in checks["feedback.stuck"].evidence
     assert "https://x/runs/7" in checks["scale.metrics"].evidence
 

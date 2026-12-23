@@ -50,11 +50,27 @@
 分類使用英文識別字（`knowledge`、`environment`、`verification`、`permission`、`feedback`、`requirement`）；
 解析時也接受繁中名稱，所以用中文寫的報告與 marker 仍會被計入。
 
+## 採計誰寫的紀錄
+
+紀錄依作者是誰來讀取。「repo 成員」指 owner、organization 成員與 collaborator；「workflow」指
+`github-actions[bot]`；「agent」指 `alm.agent_login` 設定的帳號。
+
+| 紀錄 | 採計來源 |
+|---|---|
+| 驗收、退回、接手、交回、`/intervention` | repo 成員 |
+| 完成（verify）報告 | repo 成員、agent |
+| 受阻（blocked）報告與受阻 marker | repo 成員、agent、workflow |
+| 分類、自動派工、用量、CI 重試與其他 marker | repo 成員、workflow |
+| `Caused by` 那一行，以及可併入的既有 hole issue（看開 issue 的人） | repo 成員、agent、workflow |
+
+`alm.agent_login` 要填，值是 GitHub 顯示的 login（例如 `claude[bot]`）：留空時沒有任何帳號算作 agent。
+填在這裡的帳號即使同時是 collaborator，也算作 agent；`github-actions[bot]` 一律算作 workflow。`weekly` 與 `metrics --json` 會列出略過幾筆紀錄。
+
 ## 驗收後的問題
 
 `weekly` 與 `metrics --json` 會計算驗收後 14 天內出問題的 accepted 任務。這段期間內發生以下任一情況就算出問題：
 
-- 有 issue 指名它。在 issue 內文單獨一行寫 `Caused by: #<任務 issue>`，或填 agent task template 的 `Caused by` 欄位。
+- 有 repo 成員、agent 或 workflow 開的 issue 指名它。在 issue 內文單獨一行寫 `Caused by: #<任務 issue>`，或填 agent task template 的 `Caused by` 欄位。
   如果該 issue 後來確認不是 bug，請刪掉那一行：關閉 issue 不會讓它從計數中移除，留言也不會被讀取。
 - 它已 merge 的 pull request 被 revert，不論是用 GitHub 的 Revert 按鈕，或是 `git revert` 該 merge commit
   （`alm.reverts`）。
@@ -119,4 +135,4 @@ PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:5d2208b595a14ebc -->
+<!-- translated-from: ARCHITECTURE.md sha256:84f4726298506506 -->

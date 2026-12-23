@@ -5,7 +5,7 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .base import Comment, Task, norm_id
+from .base import Comment, Source, Task, norm_id
 
 
 def _now() -> str:
@@ -15,9 +15,10 @@ def _now() -> str:
 class LocalALM:
     name = "local"
 
-    def __init__(self, path: Path, me: str = "local-user"):
+    def __init__(self, path: Path, me: str = "local-user", me_source: Source = "member"):
         self.path = path
         self.me = me
+        self.me_source: Source = me_source
         self.triggered: list[str] = []
         self.triggered_ci_runs: dict[str, str] = {}
         self.work: dict[str, str] = {}
@@ -28,7 +29,8 @@ class LocalALM:
         raw = json.loads(self.path.read_text(encoding="utf-8"))
         out = {}
         for k, v in raw.items():
-            v["comments"] = [Comment(**{**c, "id": c.get("id") or str(i)}) for i, c in enumerate(v.get("comments", []), 1)]
+            v["comments"] = [Comment(**{"source": "member", **c, "id": c.get("id") or str(i)})
+                             for i, c in enumerate(v.get("comments", []), 1)]
             out[k] = Task(**v)
         return out
 
@@ -49,6 +51,9 @@ class LocalALM:
 
     def opened_by_member(self, task_id: str) -> bool:
         return not self.get(task_id).external_author
+
+    def author_source(self, task_id: str) -> Source:
+        return "member" if self.opened_by_member(task_id) else "outsider"
 
     def open_work(self, task_id: str) -> str:
         return self.work.get(norm_id(task_id), "")
@@ -79,7 +84,8 @@ class LocalALM:
         return t
 
     def comment(self, task_id: str, body: str) -> None:
-        self._mut(task_id, lambda t: t.comments.append(Comment(self.me, body, _now(), str(len(t.comments) + 1))))
+        self._mut(task_id, lambda t: t.comments.append(
+            Comment(self.me, body, _now(), str(len(t.comments) + 1), source=self.me_source)))
 
     def edit_comment(self, task_id: str, comment_id: str, body: str) -> None:
         def f(t: Task):

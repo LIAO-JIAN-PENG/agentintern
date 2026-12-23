@@ -173,6 +173,7 @@ MESSAGES = {
     "weekly.cost_per_accepted": "Cost/accepted {value}",
     "weekly.blocked_by": "Blocked by    {value}",
     "weekly.stuck": "Stuck         {value}",
+    "weekly.untrusted": "Untrusted     {value} records ignored",
     "weekly.footer": "> Usage is input, not output. This report counts only delivery and blockers;\n"
                      "> every blocker category maps to an infrastructure ticket.",
 

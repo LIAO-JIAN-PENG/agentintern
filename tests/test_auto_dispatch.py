@@ -98,9 +98,9 @@ def test_github_trigger_agent_args_and_milestone():
     alm.trigger_agent("#7")
     assert calls == [["workflow", "run", "agent.yml", "-R", "o/r", "-f", "issue=7"]]
     out = json.dumps({"number": 7, "milestone": {"title": "v0.2"}, "labels": []})
-    assert GitHubALM(runner=lambda a, s: out).get("7").milestone == "v0.2"
+    assert GitHubALM(runner=lambda a, s: "" if a[0] == "api" else out).get("7").milestone == "v0.2"
     out = json.dumps({"number": 7, "milestone": None, "labels": []})
-    assert GitHubALM(runner=lambda a, s: out).get("7").milestone == ""
+    assert GitHubALM(runner=lambda a, s: "" if a[0] == "api" else out).get("7").milestone == ""
 
 
 def test_hold_skips_only_auto_dispatch(alm, cfg):

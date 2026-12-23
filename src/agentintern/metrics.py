@@ -9,9 +9,21 @@ from datetime import UTC, datetime, timedelta
 from functools import partial
 
 from . import i18n
-from .alm import Task
+from .alm import Comment, Source, Task
 from .config import Config
-from .markers import ACCEPT, BLOCKED, HANDOFF, PULL, REWORK, VERIFY, has_dispatch_signal, parse_usage
+from .markers import (
+    ACCEPT,
+    BLOCKED,
+    HANDOFF,
+    PULL,
+    REWORK,
+    VERIFY,
+    find,
+    has_dispatch_signal,
+    parse_usage,
+    trusted,
+    untrusted_markers,
+)
 from .premises import Premise
 
 INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
@@ -70,6 +82,7 @@ class Metrics:
     defective: int = 0
     observed: int = 0
     issues_read: int = 0
+    untrusted_ignored: int = 0
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -77,7 +90,7 @@ class Metrics:
 
 def _is_agent_task(t: Task, L: dict) -> bool:
     agent_labels = {L["ready"], L["in_progress"], L["review"], L["blocked"], L["accepted"], L["rejected"], L["human"]}
-    return bool(agent_labels & set(t.labels)) or any(has_dispatch_signal(c.body) for c in t.comments)
+    return bool(agent_labels & set(t.labels)) or any(has_dispatch_signal(c) for c in t.comments)
 
 
 def _handoff_minutes(t: Task) -> int:
@@ -85,16 +98,16 @@ def _handoff_minutes(t: Task) -> int:
     pulled: datetime | None = None
     for c in t.comments:
         at = _dt(c.created_at)
-        if PULL.search(c.body):
+        if find(PULL, c):
             pulled = at
-        elif HANDOFF.search(c.body) and pulled and at:
+        elif find(HANDOFF, c) and pulled and at:
             total += max((at - pulled).total_seconds(), 0) / 60
             pulled = None
     return round(total)
 
 
 def touch_count(t: Task) -> int:
-    return sum(bool(ACCEPT.search(c.body) or REWORK.search(c.body) or PULL.search(c.body)) for c in t.comments)
+    return sum(bool(find(ACCEPT, c) or find(REWORK, c) or find(PULL, c)) for c in t.comments)
 
 
 def review_wait_hours(t: Task) -> float:
@@ -102,9 +115,9 @@ def review_wait_hours(t: Task) -> float:
     reported: datetime | None = None
     for c in t.comments:
         at = _dt(c.created_at)
-        if VERIFY.search(c.body):
+        if find(VERIFY, c):
             reported = at
-        elif (ACCEPT.search(c.body) or REWORK.search(c.body)) and reported and at:
+        elif (find(ACCEPT, c) or find(REWORK, c)) and reported and at:
             total += max((at - reported).total_seconds(), 0) / 3600
             reported = None
     return total
@@ -112,11 +125,16 @@ def review_wait_hours(t: Task) -> float:
 
 def intervention_minutes(t: Task) -> int:
     total = _handoff_minutes(t)
-    for c in t.comments:
+    for c in (c for c in t.comments if trusted("intervention", c)):
         for m in INTERVENE_RE.finditer(c.body):
             n = int(m.group(1))
             total += n * 60 if (m.group(2) or "m").lower() in HOUR_UNITS else n
     return total
+
+
+def untrusted_records(c: Comment) -> int:
+    interventions = 0 if trusted("intervention", c) else len(INTERVENE_RE.findall(c.body))
+    return untrusted_markers(c) + interventions
 
 
 def _number(raw: str | None, kind: type) -> float | int | None:
@@ -133,7 +151,7 @@ def _sum(values: list) -> float | int | None:
 
 def task_usage(t: Task) -> TaskUsage | None:
     records = [(_dt(c.created_at) or datetime.min.replace(tzinfo=UTC), i, u)
-               for i, c in enumerate(t.comments) if (u := parse_usage(c.body)) is not None]
+               for i, c in enumerate(t.comments) if trusted("usage", c) and (u := parse_usage(c.body)) is not None]
     if not records:
         return None
     records.sort(key=lambda r: r[:2])
@@ -151,36 +169,49 @@ def task_usage(t: Task) -> TaskUsage | None:
 
 
 def _accepted_at(t: Task) -> datetime | None:
-    marked = [c.created_at for c in t.comments if ACCEPT.search(c.body)]
+    marked = [c.created_at for c in t.comments if find(ACCEPT, c)]
     return _dt(marked[0] if marked else t.closed_at)
 
 
-def _bugs_by_cause(tasks: list[Task]) -> defaultdict[str, list[datetime]]:
+def _unknown_author(task_id: str) -> Source:
+    return "outsider"
+
+
+def _bugs_by_cause(tasks: list[Task], observed: set[str],
+                   author_source: Callable[[str], Source]) -> tuple[defaultdict[str, list[datetime]], int]:
     opened: defaultdict[str, list[datetime]] = defaultdict(list)
+    ignored = 0
     for t in tasks:
-        for named in CAUSED_BY_RE.finditer(t.body):
-            for cause in re.findall(r"\d+", named.group(1)):
-                opened[cause].append(_dt(t.created_at))
-    return opened
+        causes = {cause for named in CAUSED_BY_RE.finditer(t.body) for cause in re.findall(r"\d+", named.group(1))}
+        if not causes & observed:
+            continue
+        if author_source(t.id) == "outsider":
+            ignored += 1
+            continue
+        for cause in causes:
+            opened[cause].append(_dt(t.created_at))
+    return opened, ignored
 
 
 def _post_accept(tasks: list[Task], cfg: Config, now: datetime,
-                 reverts: Callable[[str], dict[str, list[str]]] | None) -> tuple[int, int]:
+                 reverts: Callable[[str], dict[str, list[str]]] | None,
+                 author_source: Callable[[str], Source]) -> tuple[int, int, int]:
     accepted = {t.id: at for t in tasks if cfg.labels["accepted"] in t.labels and (at := _accepted_at(t))}
     observed = {tid: at for tid, at in accepted.items() if now - at >= OBSERVATION}
     if not observed:
-        return 0, 0
-    defects = _bugs_by_cause(tasks)
+        return 0, 0, 0
+    defects, ignored = _bugs_by_cause(tasks, set(observed), author_source)
     if reverts:
         since = min(observed.values()).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
         for tid, times in reverts(since).items():
             defects[tid] += [_dt(x) for x in times]
     defective = sum(any(at <= x <= at + OBSERVATION for x in defects[tid]) for tid, at in observed.items())
-    return defective, len(observed)
+    return defective, len(observed), ignored
 
 
 def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None = None,
-            reverts: Callable[[str], dict[str, list[str]]] | None = None) -> Metrics:
+            reverts: Callable[[str], dict[str, list[str]]] | None = None,
+            author_source: Callable[[str], Source] = _unknown_author) -> Metrics:
     now = now or datetime.now(UTC)
     since = now - timedelta(days=days)
     L = cfg.labels
@@ -196,15 +227,16 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
     accepted_costs: list[float] = []
 
     for t in tasks:
-        if not _is_agent_task(t, L):
-            continue
         upd = _dt(t.updated_at) or _dt(t.created_at)
         if upd and upd < since:
             continue
+        m.untrusted_ignored += sum(untrusted_records(c) for c in t.comments)
+        if not _is_agent_task(t, L):
+            continue
         m.dispatched += 1
-        reworks = sum(bool(REWORK.search(c.body)) for c in t.comments)
+        reworks = sum(bool(find(REWORK, c)) for c in t.comments)
         m.rework += reworks
-        blocks = [BLOCKED.search(c.body) for c in t.comments]
+        blocks = [find(BLOCKED, c) for c in t.comments]
         blocks = [_category(b.group(1)) for b in blocks if b]
         if blocks:
             m.blocked += 1
@@ -238,7 +270,8 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
         if wait:
             waits.append(wait)
 
-    m.defective, m.observed = _post_accept(tasks, cfg, now, reverts)
+    m.defective, m.observed, ignored_bugs = _post_accept(tasks, cfg, now, reverts, author_source)
+    m.untrusted_ignored += ignored_bugs
     m.issues_read = len(tasks)
     m.blocked_by_category = {p.value: cats.get(p.value, 0) for p in Premise if cats.get(p.value)}
     if m.accepted:
@@ -304,6 +337,7 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
         say("weekly.cost_per_accepted", value=cost),
         say("weekly.blocked_by", value=cats),
         say("weekly.stuck", value=", ".join("#" + s for s in m.stuck) or "—"),
+        say("weekly.untrusted", value=m.untrusted_ignored),
     ]
     return (
         f"{say('weekly.title', week=week, project=project)}\n\n```\n" + "\n".join(body) + "\n```\n\n"

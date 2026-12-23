@@ -8,7 +8,7 @@ from functools import partial
 from typing import Literal
 
 from . import i18n
-from .markers import marker
+from .markers import defuse, marker
 from .premises import stage_index
 
 AC_HEADING = re.compile(r"(?im)^#{1,6}\s*(驗收條件|驗收|acceptance criteria|acceptance|ac)\s*$")
@@ -80,8 +80,8 @@ class ClassifyResult:
             lines += ["", say("classify.prerequisites_heading"), *[f"- {p}" for p in self.prerequisites]]
         if self.suggestions:
             lines += ["", say("classify.suggestions_heading"), *[f"- {s}" for s in self.suggestions]]
-        lines.append(f"\n{marker('classify', verdict=self.verdict, risk=self.risk)}")
-        return "\n".join(lines)
+        text = defuse("\n".join(lines))
+        return f"{text}\n\n{marker('classify', verdict=self.verdict, risk=self.risk)}"
 
 
 def _section(body: str, heading: re.Pattern) -> list[str]:

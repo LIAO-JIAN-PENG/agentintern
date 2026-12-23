@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
+Source = Literal["member", "workflow", "agent", "outsider"]
+
 
 @dataclass
 class Comment:
@@ -10,6 +12,7 @@ class Comment:
     body: str
     created_at: str
     id: str = ""
+    source: Source = "outsider"
 
 
 @dataclass
@@ -35,6 +38,7 @@ class ALM(Protocol):
 
     def get(self, task_id: str) -> Task: ...
     def opened_by_member(self, task_id: str) -> bool: ...
+    def author_source(self, task_id: str) -> Source: ...
     def open_work(self, task_id: str) -> Literal["", "pr", "branch"]: ...
     def reverts(self, since: str) -> dict[str, list[str]]: ...
     def list(self, label: str | None = None, state: str = "all", limit: int = 300) -> list[Task]: ...

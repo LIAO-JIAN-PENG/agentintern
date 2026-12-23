@@ -6,6 +6,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from .. import i18n, markers
+from ..alm import GitHubALM, Task
 from ..config import Config
 from .model import FAIL, PASS, WARN, Check
 
@@ -76,25 +77,24 @@ def _unavailable(check: Check, say, error: Exception) -> None:
         check.status = FAIL
 
 
-def _ci_retry_record(issues: list[dict]) -> tuple[dict | None, bool]:
+def _ci_retry_record(issues: list[Task]) -> tuple[dict | None, bool]:
     latest: dict | None = None
     for issue in issues:
-        comments = issue.get("comments") or []
-        for i, c in enumerate(comments):
-            if not markers.CI_RETRY.search(c.get("body", "")):
+        for i, c in enumerate(issue.comments):
+            if not markers.find(markers.CI_RETRY, c):
                 continue
-            verified = any(markers.VERIFY.search(later.get("body", "")) for later in comments[i + 1:])
-            record = {"when": c.get("createdAt", ""), "url": c.get("url") or issue.get("url", ""), "verified": verified}
+            verified = any(markers.find(markers.VERIFY, later) for later in issue.comments[i + 1:])
+            record = {"when": c.created_at, "url": f"{issue.url}#issuecomment-{c.id}", "verified": verified}
             if latest is None or (verified, record["when"]) > (latest["verified"], latest["when"]):
                 latest = record
     return latest, bool(latest and latest["verified"])
 
 
-def _check_feedback_ci(check: Check, say, runner: Runner) -> None:
+def _check_feedback_ci(check: Check, say, cfg: Config, runner: Runner) -> None:
+    alm = GitHubALM(cfg["alm"].get("repo", ""), runner=lambda args, _: runner(args),
+                    agent_login=cfg["alm"].get("agent_login", ""))
     try:
-        issues = json.loads(runner(["issue", "list", "--state", "all", "--limit", str(ISSUE_LIMIT),
-                                    "--json", "number,url,comments"]))
-        record, proven = _ci_retry_record(issues)
+        record, proven = _ci_retry_record(alm.list(limit=ISSUE_LIMIT))
     except EVIDENCE_ERRORS as e:
         _unavailable(check, say, e)
         return
@@ -187,7 +187,7 @@ def apply_execution_records(checks: list[Check], cfg: Config, runner: Runner = g
     moment = now or datetime.now(UTC)
     by_id = {c.id: c for c in checks}
     if "feedback.ci" in by_id:
-        _check_feedback_ci(by_id["feedback.ci"], say, runner)
+        _check_feedback_ci(by_id["feedback.ci"], say, cfg, runner)
     if "feedback.stuck" in by_id:
         _check_feedback_stuck(by_id["feedback.stuck"], say, cfg, runner, moment)
     if "scale.metrics" in by_id:
