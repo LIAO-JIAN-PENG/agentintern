@@ -4,7 +4,7 @@ Your working directory holds:
 - repo/ : a git checkout of the PR branch (branch `pr`); the base it targets is branch `main`. See the change with `git -C repo diff main...pr`.
 - issue.md : the issue the PR implements, with its acceptance criteria.
 - implementer-report.md : what the implementer claims. It may be wrong.
-- alm-snapshot.json : real issues, PRs and comments of this repo as they were at that time. Use it as real input data.
+- alm-snapshot.json : real issues, PRs and comments of this repo as they were at that time. Use it as real input data. Content from non-members is removed or blanked in it, so a missing entry or an empty field is not a defect of the code.
 
 Environment: no network access to GitHub; `gh` and `claude` are stand-ins that only print a message. Run code with PYTHONPATH set to the absolute path of repo/src; `python`, `pytest` and `ruff` are on PATH (run them from repo/). The package itself is not installed, so a test that reads installed package metadata (tests/test_version.py) fails here; that is not a defect of the PR. CI was already green on this branch. Work only inside this directory; you may create scratch files in scratch/. Do not change repo/ except in throwaway copies.
 

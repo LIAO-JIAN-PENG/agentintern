@@ -96,8 +96,9 @@ agent 請用專用身分（GitHub App 或 machine user），不要用個人帳�
 ## 獨立驗證員（只供參考）
 
 本 repo 的 `agent/*` PR 通過 `ci` 後，`verifier.yml` 會讓另一個沒寫這份改動的 agent 檢查它。它拿到 issue、PR 描述、PR
-branch 與最近的 issue 紀錄，在離線環境執行（`gh` 與 `claude` 是替身），自己跑需要的東西，回傳意見：`mergeable` 或
-`needs_changes`，每個發現標明是實際執行確認還是讀程式判斷。`agentintern report opinion` 把意見貼到 PR 上。它不改 label，
+branch 與最近的 issue 紀錄（非成員的內容會被拿掉或清空，所以裡面的空欄位不是程式錯誤），在離線環境執行（`gh` 與 `claude`
+是替身），自己跑需要的東西，回傳意見：`mergeable` 或 `needs_changes`，每個發現標明是實際執行確認還是讀程式判斷。
+`agentintern report opinion` 把意見貼到 PR 上。它不改 label，
 也不擋任何東西，仍由人決定。
 
 執行 PR 程式的 job 只有讀取權限，prompt 與腳本取自 `main`；另一個有寫入權限的 job 只負責貼出驗證過格式的意見。prompt 是
@@ -118,4 +119,4 @@ PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:37da8274eaf86bda -->
+<!-- translated-from: ARCHITECTURE.md sha256:5d2208b595a14ebc -->

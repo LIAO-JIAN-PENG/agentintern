@@ -106,10 +106,10 @@ Only tasks accepted at least 14 days ago are counted, in both numbers. The count
 ## Independent verifier (advisory)
 
 When `ci` passes on an `agent/*` PR of this repo, `verifier.yml` runs a second agent that did not write the change. It
-gets the issue, the PR description, the PR branch and recent issue history, works offline (`gh` and `claude` are
-stand-ins), runs what it needs and returns an opinion: `mergeable` or `needs_changes`, with findings marked as confirmed
-by running or by reading. `agentintern report opinion` posts it on the PR. It changes no label and blocks nothing: a
-human still decides.
+gets the issue, the PR description, the PR branch and recent issue history (content from non-members is removed or
+blanked, so an empty field there is not a defect), works offline (`gh` and `claude` are stand-ins), runs what it needs
+and returns an opinion: `mergeable` or `needs_changes`, with findings marked as confirmed by running or by reading.
+`agentintern report opinion` posts it on the PR. It changes no label and blocks nothing: a human still decides.
 
 The job that runs the PR's code has read-only permissions and takes its prompt and scripts from `main`; a separate job
 with write permission only posts the validated opinion. The prompt is `.github/verifier/prompt.md` plus the method in
