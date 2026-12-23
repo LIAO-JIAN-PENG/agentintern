@@ -53,10 +53,16 @@ def test_render_contains_machine_marker(tmp_path):
     assert "BLOCKED" in md
 
 
+def _write_example_tests(root):
+    (root / "tests").mkdir()
+    (root / "tests" / "test_audit.py").write_text("def test_json():\n    pass\n\n\ndef test_empty():\n    pass\n")
+
+
 def test_cli_extract_from_pr_body(tmp_path, monkeypatch, capsys):
     import io
 
     from agentintern.cli import main
+    _write_example_tests(tmp_path)
     body = "Summary\n\n```json verify-report\n" + json.dumps(reports.VERIFY_EXAMPLE, ensure_ascii=False) + "\n```\n"
     monkeypatch.setattr("sys.stdin", io.StringIO(body))
     assert main(["-C", str(tmp_path), "report", "extract", str(tmp_path / "r.json")]) == 0
@@ -88,6 +94,7 @@ def test_cli_extract_requires_closes_on_agent_branch(tmp_path, monkeypatch, caps
     import io
 
     from agentintern.cli import main
+    _write_example_tests(tmp_path)
     block = "```json verify-report\n" + json.dumps(reports.VERIFY_EXAMPLE, ensure_ascii=False) + "\n```\n"
     args = ["-C", str(tmp_path), "report", "extract", str(tmp_path / "r.json"), "--branch", "agent/53-x"]
     monkeypatch.setattr("sys.stdin", io.StringIO(block))
@@ -166,3 +173,99 @@ def test_draft_cli_prints_valid_report(repo, cfg, alm, monkeypatch, capsys):
     assert cli.main(["-C", str(repo), "report", "draft", "--task", t.id, "--base", "main"]) == 0
     data = reports.validate(json.loads(capsys.readouterr().out))
     assert data["change"]["files"] >= 1 and data["change"]["additions"] >= 2
+
+
+def _repo_with_tests(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_x.py").write_text(
+        "def test_y():\n    pass\n\n\nasync def test_async():\n    pass\n\n\n"
+        "class TestBox:\n    def test_in_class(self):\n        pass\n\n\ndef test_中文():\n    pass\n",
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def _report_with_evidence(evidence, status="pass"):
+    d = copy.deepcopy(reports.VERIFY_EXAMPLE)
+    d["criteria"] = [{"text": "x", "status": status, "note": "n", "evidence": evidence}]
+    return d
+
+
+@pytest.mark.parametrize("evidence", ["trust me", {"test": "x"}, 3, None])
+@pytest.mark.parametrize("status", ["pass", "fail", "skip"])
+def test_evidence_that_is_not_a_list_is_rejected(evidence, status):
+    with pytest.raises(reports.ReportError) as e:
+        reports.validate(_report_with_evidence(evidence, status))
+    assert "criteria[0].evidence must be a list" in e.value.problems
+
+
+@pytest.mark.parametrize("evidence,missing", [
+    ("tests/test_nope.py::test_nope", "tests/test_nope.py::test_nope"),
+    ("tests/test_x.py::test_nope", "tests/test_x.py::test_nope"),
+    ("tests/test_x.py::TestNope::test_y", "tests/test_x.py::TestNope::test_y"),
+    ("tests/test_x.py::TestBox::test_nope[1]", "tests/test_x.py::TestBox::test_nope"),
+    ("tests/test_nope.py", "tests/test_nope.py"),
+    ("ran `tests/test_x.py::test_yy`, all green", "tests/test_x.py::test_yy"),
+    ("ran tests/test_x.py::test_y and tests/test_nope.py.", "tests/test_nope.py"),
+    ("見tests/test_nope.py的結果", "tests/test_nope.py"),
+    ("tests/test_x.py和tests/test_nope.py都過", "tests/test_nope.py"),
+    ("see https://example.com/a and tests/test_nope.py", "tests/test_nope.py"),
+    ("test_nope.py::test_y", "test_nope.py::test_y"),
+    ("src/nope.py::helper", "src/nope.py::helper"),
+])
+def test_evidence_naming_a_missing_test_is_rejected(tmp_path, evidence, missing):
+    with pytest.raises(reports.ReportError) as e:
+        reports.validate(_report_with_evidence([evidence]), root=_repo_with_tests(tmp_path))
+    assert e.value.problems == [f"criteria[0].evidence names a test that does not exist: {missing}"]
+
+
+@pytest.mark.parametrize("evidence", [
+    "tests/test_x.py::test_y",
+    "tests/test_x.py::test_async",
+    "tests/test_x.py::TestBox",
+    "tests/test_x.py::TestBox::test_in_class",
+    "tests/test_x.py::test_中文",
+    "tests/test_x.py::test_y[case one-tests/fixtures/nope.py]",
+    "tests/test_x.py::test_y通過",
+    "見tests/test_x.py::test_y。",
+    "tests/test_x.py:12 and ./tests/test_x.py",
+    "git show origin/main:tests/test_x.py",
+    "https://github.com/o/r/blob/main/tests/test_nope.py",
+    "trust me",
+    "pytest -q: 42 passed; src/nope.py changed; tests/test_*.py",
+    "pkg/x_test.go::TestNope",
+    "artifacts/shot.png",
+])
+def test_evidence_that_names_nothing_missing_is_accepted(tmp_path, evidence):
+    reports.validate(_report_with_evidence([evidence]), root=_repo_with_tests(tmp_path))
+
+
+def test_missing_test_message_follows_language(tmp_path):
+    with pytest.raises(reports.ReportError, match="不存在.*tests/test_nope.py"):
+        reports.validate(_report_with_evidence(["tests/test_nope.py"]), "zh-TW", tmp_path)
+
+
+def test_cli_validate_rejects_missing_test_but_render_does_not(tmp_path, capsys):
+    from agentintern.cli import main
+
+    _repo_with_tests(tmp_path)
+    (tmp_path / ".agentintern").mkdir()
+    f = tmp_path / "v.json"
+    f.write_text(json.dumps(_report_with_evidence(["tests/test_x.py::test_nope"])))
+    assert main(["-C", str(tmp_path), "report", "validate", str(f)]) == 1
+    assert "tests/test_x.py::test_nope" in capsys.readouterr().err
+    assert main(["-C", str(tmp_path), "report", "render", str(f)]) == 0
+    f.write_text(json.dumps(_report_with_evidence(["tests/test_x.py::test_y"])))
+    assert main(["-C", str(tmp_path), "report", "validate", str(f)]) == 0
+
+
+def test_cli_extract_gate_rejects_missing_test(tmp_path, monkeypatch, capsys):
+    import io
+
+    from agentintern.cli import main
+
+    _repo_with_tests(tmp_path)
+    block = "```json verify-report\n" + json.dumps(_report_with_evidence(["tests/test_nope.py::test_nope"])) + "\n```\n"
+    monkeypatch.setattr("sys.stdin", io.StringIO(block))
+    assert main(["-C", str(tmp_path), "report", "extract", str(tmp_path / "r.json")]) == 1
+    assert "tests/test_nope.py::test_nope" in capsys.readouterr().err

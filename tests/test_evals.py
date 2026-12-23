@@ -99,7 +99,7 @@ def _write_case(repo, task, outcome, base, expected=(), category=""):
 
 def _verify(*crits):
     return {"kind": "verify", "task": "1", "risk": "low", "change": {"files": 1},
-            "criteria": [{"text": t, "status": s, "evidence": "e", "note": "n"} for t, s in crits]}
+            "criteria": [{"text": t, "status": s, "evidence": ["e"], "note": "n"} for t, s in crits]}
 
 
 def _fake_agent(report_name, data, calls):

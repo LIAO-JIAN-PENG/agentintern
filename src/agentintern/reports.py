@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import json
 import re
 import subprocess
@@ -14,6 +15,9 @@ from .markers import marker
 from .premises import Premise
 
 PR_REPORT_BLOCK = re.compile(r"```json\s+(verify|blocked)-report\s*\n(.*?)\n```", re.DOTALL)
+URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[!-~]+")
+TEST_REF = re.compile(r"([\w./-]+?\.py)(?![A-Za-z0-9_]|\.[A-Za-z0-9_])((?:::\w+)*)(?:\[[^\]]*\])?")
+NON_ASCII_PREFIX = re.compile(r"^[^\x00-\x7f]+")
 EVAL_RUN_FILE = "eval-run.json"
 EVAL_RUN_DIR = "eval-run"
 RISK = ("low", "medium", "high")
@@ -37,7 +41,32 @@ def _need(d: dict, key: str, typ: type | tuple, problems: list[str], where: str 
     return v
 
 
-def validate(data: dict) -> dict:
+def _definitions(path: Path) -> set[str]:
+    try:
+        tree = ast.parse(path.read_bytes())
+    except (OSError, SyntaxError, ValueError):
+        return set()
+    return {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+
+
+def _defines(definitions: set[str], name: str) -> bool:
+    return any(name == d or (name.startswith(d) and not name[len(d)].isascii()) for d in definitions)
+
+
+def _missing_tests(evidence: list, root: Path) -> list[str]:
+    missing = []
+    for item in evidence:
+        for token, names in TEST_REF.findall(URL.sub(" ", str(item))):
+            path = token if (root / token).is_file() else NON_ASCII_PREFIX.sub("", token)
+            if not names and "tests" not in Path(path).parts[:-1]:
+                continue
+            definitions = _definitions(root / path)
+            if not (root / path).is_file() or not all(_defines(definitions, n) for n in names.split("::")[1:]):
+                missing.append(path + names)
+    return list(dict.fromkeys(missing))
+
+
+def validate(data: dict, language: str = i18n.DEFAULT, root: Path | None = None) -> dict:
     problems: list[str] = []
     kind = data.get("kind")
     if kind not in ("blocked", "verify"):
@@ -74,6 +103,12 @@ def validate(data: dict) -> dict:
                 problems.append(f"{w}evidence: a passing criterion needs evidence (screenshot / log / test name)")
             if c.get("status") in ("fail", "skip") and not c.get("note"):
                 problems.append(f"{w}note: a failed or skipped criterion needs a reason")
+            evidence = c.get("evidence", [])
+            if not isinstance(evidence, list):
+                problems.append(i18n.t(language, "report.invalid.evidence_not_list", index=i))
+            elif root is not None:
+                problems += [i18n.t(language, "report.invalid.missing_test", index=i, ref=ref)
+                             for ref in _missing_tests(evidence, root)]
         risk = data.get("risk")
         if risk not in RISK:
             problems.append(f"risk must be {'/'.join(RISK)}")
@@ -87,12 +122,12 @@ def validate(data: dict) -> dict:
     return data
 
 
-def load(path: Path) -> dict:
+def load(path: Path, language: str = i18n.DEFAULT, root: Path | None = None) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         raise ReportError([f"{path} is not valid JSON: {e}"]) from e
-    return validate(data)
+    return validate(data, language, root)
 
 
 def extract_from_pr(body: str) -> str | None:

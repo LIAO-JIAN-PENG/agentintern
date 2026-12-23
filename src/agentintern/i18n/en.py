@@ -131,6 +131,8 @@ MESSAGES = {
 
     "report.field_header": "| Field | Value |\n|---|---|",
     "report.draft.unverified": "to be verified",
+    "report.invalid.evidence_not_list": "criteria[{index}].evidence must be a list",
+    "report.invalid.missing_test": "criteria[{index}].evidence names a test that does not exist: {ref}",
     "report.blocked.title": "## 🚧 Blocked report | {task}",
     "report.blocked.status": "| Status | **BLOCKED** |",
     "report.blocked.category": "| Category | `{category}` |",
