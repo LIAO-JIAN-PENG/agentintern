@@ -82,7 +82,7 @@ def test_classify_follows_the_language_but_not_the_verdict():
     assert zh.verdict == "complex"
     assert any("模糊" in c.reason for c in zh.criteria)
     assert "分類結果" in zh.to_markdown()
-    assert markers.marker("classify", verdict="complex", risk="low") in zh.to_markdown()
+    assert markers.marker("classify", verdict="complex", risk="low", type="unknown") in zh.to_markdown()
 
 
 def test_audit_report_follows_the_config_language(cfg):
