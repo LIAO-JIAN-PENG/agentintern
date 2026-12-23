@@ -57,8 +57,8 @@ are starting points, not final. Design and reasoning:
 
 | Stop | Work | Exit condition |
 |---|---|---|
-| 1. Safety prerequisites | Close known gaps (details are held by the maintainer) | The gaps are closed |
-| 2. Results that can be checked and classified | CI produces the acceptance evidence (#160), each task records its type (#158), read-only audit of three external repos (#154, phase 1) | A report that only says "trust me" is rejected; `weekly` groups by task type; all three repos are audited |
+| 1. Safety prerequisites | Close known gaps (details are held by the maintainer) | The gaps are closed. **Reached** (#184, #187, #188) |
+| 2. Results that can be checked and classified | First step of CI-produced acceptance evidence (#189, from #160), each task records its type (#158), read-only audit of three external repos (#154, phase 1) | A report that cites a test that does not exist, or has malformed `evidence`, is rejected (rejecting a report that only says "trust me" moves to before L3, in the full version of #160); `weekly` groups by task type; all three repos are audited |
 | 3. Runs on external repos | Make the remote agent and the verifier installable in other repos, then at least 5 tasks in each of three kinds of repo (#154, phase 2) | The acceptance criteria of #154 are met (for example, at least 3 of the 5 tasks in each repo pass first time); 20 records, each one agent PR with the verifier's opinion and the human's decision |
 | 4. Automatic send-back (L2), release v0.4 | The verifier can send a PR back up to 2 times, then a human takes over; merging stays human | L2 is on, and at least one PR has gone through automatic send-back (it passes after rework, or goes back to the human after 2 rounds) |
 
