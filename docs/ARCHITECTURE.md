@@ -103,8 +103,8 @@ workflow" is `github-actions[bot]`; "the agent" is the account in `alm.agent_log
 | `Caused by` line, and an open hole issue to add to (by who opened the issue) | repo members, the agent, the workflow |
 
 Fill in `alm.agent_login` with the login as GitHub shows it (for example `claude[bot]`): while it is empty, no account
-counts as the agent. The account named there counts as the agent even when it is also a collaborator. `weekly` and
-`metrics --json` show how many records were skipped.
+counts as the agent. The account named there counts as the agent even when it is also a collaborator;
+`github-actions[bot]` always counts as the workflow. `weekly` and `metrics --json` show how many records were skipped.
 
 ## Defects after acceptance
 

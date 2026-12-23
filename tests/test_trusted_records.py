@@ -321,3 +321,33 @@ def test_classify_comment_repeats_no_marker_written_in_the_issue():
     comment = classify(body, "S3", []).to_markdown()
 
     assert markers.KIND.findall(comment) == ["classify"]
+
+
+def test_ci_retries_stay_capped_when_agent_login_names_the_workflow(cfg):
+    retries = [{**_rest_comment(n, "github-actions[bot]", "Bot", "NONE"), "body": markers.marker("ci-retry", run=str(n))}
+               for n in (1, 2)]
+    issue = {"number": 7, "title": "T", "state": "OPEN", "labels": [{"name": cfg.labels["review"]}]}
+    calls = []
+
+    def runner(args, stdin=None):
+        calls.append(args)
+        if args[:2] == ["issue", "view"]:
+            return json.dumps(issue)
+        if "--paginate" in args:
+            return "".join(json.dumps(c) + "\n" for c in retries)
+        if args[:2] == ["issue", "create"]:
+            return "https://github.com/o/r/issues/8\n"
+        return "[]" if args[:2] == ["issue", "list"] else ""
+
+    alm = GitHubALM("o/r", runner=runner, agent_login="github-actions[bot]")
+
+    assert not workflow.retry_after_ci_failure(alm, cfg.labels, "7", "u", "9", 2)
+    assert not [c for c in calls if c[:2] == ["workflow", "run"]]
+
+
+def test_classify_comment_leaves_the_rest_of_the_issue_text_as_written():
+    written = "shows `[dispatch] auto_risk` for #12, @someone, <new> and C:\\tmp"
+
+    comment = classify(f"## Acceptance criteria\n- {written}\n", "S3", []).to_markdown()
+
+    assert written in comment and "\u200b" not in comment

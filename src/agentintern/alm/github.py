@@ -62,7 +62,7 @@ class GitHubALM:
 
     def _source(self, user: dict, association: str) -> Source:
         login = user.get("login", "")
-        if self.agent_login and login == self.agent_login:
+        if self.agent_login and login == self.agent_login and login != WORKFLOW_LOGIN:
             return "agent"
         if user.get("type") != "Bot":
             return "member" if association in MEMBER_ASSOCIATIONS else "outsider"

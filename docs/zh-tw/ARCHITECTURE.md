@@ -64,7 +64,7 @@
 | `Caused by` 那一行，以及可併入的既有 hole issue（看開 issue 的人） | repo 成員、agent、workflow |
 
 `alm.agent_login` 要填，值是 GitHub 顯示的 login（例如 `claude[bot]`）：留空時沒有任何帳號算作 agent。
-填在這裡的帳號即使同時是 collaborator，也算作 agent。`weekly` 與 `metrics --json` 會列出略過幾筆紀錄。
+填在這裡的帳號即使同時是 collaborator，也算作 agent；`github-actions[bot]` 一律算作 workflow。`weekly` 與 `metrics --json` 會列出略過幾筆紀錄。
 
 ## 驗收後的問題
 
@@ -135,4 +135,4 @@ PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:db6eeb4fe11ec388 -->
+<!-- translated-from: ARCHITECTURE.md sha256:84f4726298506506 -->
