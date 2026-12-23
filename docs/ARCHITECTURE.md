@@ -89,12 +89,29 @@ Every transition lives in `workflow.py` and also writes a `<!-- agentintern:<eve
 `markers.py`) into a comment; metrics are computed from the markers. Categories are English identifiers (`knowledge`, `environment`, `verification`, `permission`, `feedback`,
 `requirement`); the parser also accepts the zh-TW names, so reports and markers written in Chinese still count.
 
+## Whose records count
+
+Records are read by who wrote them. "Repo members" are the owner, organization members and collaborators; "the
+workflow" is `github-actions[bot]`; "the agent" is the account in `alm.agent_login`.
+
+| Record | Read from |
+|---|---|
+| accept, rework, take over, hand back, `/intervention` | repo members |
+| verify report | repo members, the agent |
+| blocked report and blocked marker | repo members, the agent, the workflow |
+| classify, auto-dispatch, usage, CI retry and other markers | repo members, the workflow |
+| `Caused by` line, and an open hole issue to add to (by who opened the issue) | repo members, the agent, the workflow |
+
+Fill in `alm.agent_login` with the login as GitHub shows it (for example `claude[bot]`): while it is empty, no account
+counts as the agent. The account named there counts as the agent even when it is also a collaborator. `weekly` and
+`metrics --json` show how many records were skipped.
+
 ## Defects after acceptance
 
 `weekly` and `metrics --json` count the accepted tasks that had a defect in the 14 days after acceptance. A task has one
 when either of these happens in that window:
 
-- An issue naming it is opened. Put `Caused by: #<task issue>` on its own line in the issue body, or fill in the
+- A repo member, the agent or the workflow opens an issue naming it. Put `Caused by: #<task issue>` on its own line in the issue body, or fill in the
   `Caused by` field of the agent task template. Delete the line if the issue turns out not to be a bug: closing the
   issue does not remove it from the count, and comments are not read.
 - Its merged pull request is reverted, with GitHub's Revert button or with `git revert` of the merge commit

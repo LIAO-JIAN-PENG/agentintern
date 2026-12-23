@@ -12,7 +12,6 @@ class Comment:
     body: str
     created_at: str
     id: str = ""
-    author_type: str = "User"
     source: Source = "outsider"
 
 

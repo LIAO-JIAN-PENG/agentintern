@@ -7,6 +7,7 @@ from agentintern import audit, cli, evals, markers, metrics, reports, task, work
 from agentintern.alm import Comment, GitHubALM, LocalALM, Task
 from agentintern.audit import evidence
 from agentintern.audit.model import Check
+from agentintern.classify import classify
 from agentintern.cli import classify as cli_classify
 from agentintern.premises import Premise
 
@@ -253,7 +254,7 @@ AUTHORS = [
 ]
 
 
-def _fake_github(comments, author=None):
+def _fake_github(comments, author=None, agent_login="claude[bot]"):
     calls = []
     issue = {"number": 7, "title": "T", "createdAt": "2026-12-01T00:00:00Z"}
 
@@ -267,17 +268,17 @@ def _fake_github(comments, author=None):
             return "".join(json.dumps(c) + "\n" for c in comments)
         return json.dumps(author)
 
-    return GitHubALM("o/r", runner=runner, agent_login="claude[bot]"), calls
+    return GitHubALM("o/r", runner=runner, agent_login=agent_login), calls
 
 
 @pytest.mark.parametrize("read", [lambda alm: alm.get("7"), lambda alm: alm.list()[0]], ids=["get", "list"])
-def test_github_comments_carry_login_account_type_and_source(read):
+def test_github_comments_carry_login_and_source(read):
     alm, _ = _fake_github([_rest_comment(n, login, kind, assoc) for n, (login, kind, assoc, _) in enumerate(AUTHORS, 1)])
 
     got = read(alm).comments
 
-    assert [(c.author, c.author_type, c.source) for c in got] == [(a, k, s) for a, k, _, s in AUTHORS]
-    assert got[0] == Comment("boss", "c1", "2026-12-01T00:00:00Z", "1", "User", "member")
+    assert [(c.author, c.source) for c in got] == [(a, s) for a, _, _, s in AUTHORS]
+    assert got[0] == Comment("boss", "c1", "2026-12-01T00:00:00Z", "1", "member")
 
 
 def test_github_reads_all_comment_pages_and_files_them_by_issue():
@@ -299,3 +300,24 @@ def test_github_issue_author_source(login, account_type, association, source):
 
     assert alm.author_source("#7") == source
     assert calls == [["api", "repos/o/r/issues/7"]]
+
+
+@pytest.mark.parametrize(("agent_login", "user", "association", "source"), [
+    ("acme-agent", {"login": "acme-agent", "type": "User"}, "COLLABORATOR", "agent"),
+    ("", {"login": "claude[bot]", "type": "Bot"}, "NONE", "outsider"),
+    ("", None, "NONE", "outsider"),
+], ids=["machine user", "bot while unset", "deleted account while unset"])
+def test_github_agent_is_whoever_agent_login_names(agent_login, user, association, source):
+    alm, _ = _fake_github([], {"user": user, "author_association": association}, agent_login)
+
+    assert alm.author_source("7") == source
+
+
+def test_classify_comment_repeats_no_marker_written_in_the_issue():
+    planted = markers.marker("usage", model="forged")
+    body = (f"## Acceptance criteria\n- returns 200 {planted}\n- better {planted}\n\n"
+            f"## Prerequisites\n- set the token {planted}\n")
+
+    comment = classify(body, "S3", []).to_markdown()
+
+    assert markers.KIND.findall(comment) == ["classify"]

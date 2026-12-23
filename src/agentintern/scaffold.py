@@ -12,6 +12,7 @@ language = "en"    # en | zh-TW: reports, ALM comments and agent-written prose
 [alm]
 provider = "github"
 repo = ""
+# fill in: the agent's login as GitHub shows it (e.g. "claude[bot]"); while empty, its reports are not counted
 agent_login = ""   # dedicated GitHub App / machine user for the agent
 
 [risk]

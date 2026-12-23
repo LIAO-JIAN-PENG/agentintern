@@ -4,11 +4,11 @@ import json
 from pathlib import Path
 
 from . import i18n
+from .markers import inert
 from .reports import ReportError
 
 VERDICTS = ("mergeable", "needs_changes")
 SEVERITIES = ("blocker", "minor")
-TEXT_LIMIT = 800
 FINDINGS_LIMIT = 10
 
 
@@ -41,17 +41,10 @@ def verdict(data: dict) -> str:
     return "needs_changes" if any(f["severity"] == "blocker" for f in data["findings"]) else "mergeable"
 
 
-def _inert(value: object) -> str:
-    text = " ".join(str(value or "").split())
-    for raw, safe in (("\\", "\\\\"), ("[", "\\["), ("]", "\\]"), ("<", "<\u200b"), ("@", "@\u200b"), ("#", "#\u200b")):
-        text = text.replace(raw, safe)
-    return text[:TEXT_LIMIT] + "…" if len(text) > TEXT_LIMIT else text
-
-
 def _finding(f: dict, say) -> str:
     confirmed = say("opinion.ran" if f.get("confirmed_by") == "ran" else "opinion.read")
-    lines = [f"- **{_inert(f['problem'])}** ({confirmed})"]
-    lines += [f"  - {say(key)}{_inert(f[field])}" for field, key in
+    lines = [f"- **{inert(f['problem'])}** ({confirmed})"]
+    lines += [f"  - {say(key)}{inert(f[field])}" for field, key in
               (("situation", "opinion.situation"), ("evidence", "opinion.evidence")) if f.get(field)]
     return "\n".join(lines)
 

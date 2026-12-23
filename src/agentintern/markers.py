@@ -5,6 +5,7 @@ import re
 from .alm import Comment, Source
 
 PREFIX = "<!-- agentintern:"
+TEXT_LIMIT = 800
 KIND = re.compile(r"<!-- agentintern:([a-z-]+)")
 BLOCKED = re.compile(r"<!-- agentintern:blocked category=(\S+?) -->")
 REWORK = re.compile(r"<!-- agentintern:rework")
@@ -38,6 +39,13 @@ def trusted(kind: str, comment: Comment) -> bool:
 
 def find(pattern: re.Pattern[str], comment: Comment) -> re.Match[str] | None:
     return next((m for m in pattern.finditer(comment.body) if trusted(KIND.match(m[0])[1], comment)), None)
+
+
+def inert(value: object) -> str:
+    text = " ".join(str(value or "").split())
+    for raw, safe in (("\\", "\\\\"), ("[", "\\["), ("]", "\\]"), ("<", "<\u200b"), ("@", "@\u200b"), ("#", "#\u200b")):
+        text = text.replace(raw, safe)
+    return text[:TEXT_LIMIT] + "…" if len(text) > TEXT_LIMIT else text
 
 
 def marker(event: str, **attrs: str) -> str:

@@ -61,9 +61,12 @@ class GitHubALM:
         self.agent_login = agent_login
 
     def _source(self, user: dict, association: str) -> Source:
+        login = user.get("login", "")
+        if self.agent_login and login == self.agent_login:
+            return "agent"
         if user.get("type") != "Bot":
             return "member" if association in MEMBER_ASSOCIATIONS else "outsider"
-        name = user.get("login", "").removesuffix("[bot]")
+        name = login.removesuffix("[bot]")
         if name == WORKFLOW_LOGIN.removesuffix("[bot]"):
             return "workflow"
         agent = self.agent_login.removeprefix("app/").removesuffix("[bot]")
@@ -77,7 +80,6 @@ class GitHubALM:
             user = c.get("user") or {}
             comment = Comment(author=user.get("login", ""), body=c.get("body") or "",
                               created_at=c.get("created_at", ""), id=str(c.get("id", "")),
-                              author_type=user.get("type", ""),
                               source=self._source(user, c.get("author_association", "")))
             found.append((c.get("issue_url", "").rsplit("/", 1)[-1], comment))
         return found
