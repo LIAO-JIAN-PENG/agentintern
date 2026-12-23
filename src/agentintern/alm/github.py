@@ -13,6 +13,8 @@ Runner = Callable[[list[str], str | None], str]
 MEMBER_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
 
 FIELDS = "number,title,body,labels,state,assignees,createdAt,updatedAt,closedAt,url,milestone"
+MERGED_PR_FIELDS = "number,url,body,headRefName,mergeCommit,mergedAt,closingIssuesReferences"
+REVERTS_COMMIT = re.compile(r"This reverts commit ([0-9a-f]{7,40})")
 
 
 def default_runner(args: list[str], stdin: str | None = None) -> str:
@@ -25,6 +27,17 @@ def default_runner(args: list[str], stdin: str | None = None) -> str:
 def _comment_id(url: str) -> str:
     m = re.search(r"#issuecomment-(\d+)$", url)
     return m.group(1) if m else ""
+
+
+def _tasks_of(pr: dict) -> list[str]:
+    closed = [str(i["number"]) for i in pr.get("closingIssuesReferences") or []]
+    branch = re.match(r"agent/(\d+)(?:-|$)", pr.get("headRefName") or "")
+    return closed or ([branch.group(1)] if branch else [])
+
+
+def _reverted_pr_numbers(pr: dict) -> list[int]:
+    repo = pr["url"].split("/pull/")[0].split("/", 3)[-1]
+    return [int(n) for n in re.findall(rf"(?im)^Reverts (?:{re.escape(repo)})?#(\d+)", pr.get("body") or "")]
 
 
 def _task(d: dict) -> Task:
@@ -75,6 +88,25 @@ class GitHubALM:
         repo = self.repo or "{owner}/{repo}"
         refs = self.run(["api", f"repos/{repo}/git/matching-refs/heads/{prefix}", "-q", ".[].ref"], None)
         return "branch" if any(self._ahead_of_main(repo, ref) for ref in refs.split()) else ""
+
+    def reverts(self, since: str) -> dict[str, list[str]]:
+        repo = self.repo or "{owner}/{repo}"
+        default = self.run(["api", f"repos/{repo}", "-q", ".default_branch"], None).strip()
+        out = self.run(["pr", "list", *self._r(), "--state", "merged", "--base", default, "--limit", "1000",
+                        "--json", MERGED_PR_FIELDS], None)
+        prs = {p["number"]: p for p in json.loads(out or "[]")}
+        log = self.run(["api", "--paginate", f"repos/{repo}/commits?since={since}&per_page=100",
+                        "--jq", ".[].commit | [.committer.date, .message] | @json"], None)
+        undone = [(p["mergedAt"], prs[n]) for p in prs.values() for n in _reverted_pr_numbers(p) if n in prs]
+        for line in filter(None, log.split("\n")):
+            at, message = json.loads(line)
+            undone += [(at, p) for sha in REVERTS_COMMIT.findall(message) for p in prs.values()
+                       if (p.get("mergeCommit") or {}).get("oid", "").startswith(sha)]
+        reverted: dict[str, list[str]] = {}
+        for at, original in undone:
+            for tid in _tasks_of(original):
+                reverted.setdefault(tid, []).append(at)
+        return reverted
 
     def _ahead_of_main(self, repo: str, ref: str) -> bool:
         branch = ref.removeprefix("refs/heads/")

@@ -53,6 +53,12 @@ class LocalALM:
     def open_work(self, task_id: str) -> str:
         return self.work.get(norm_id(task_id), "")
 
+    def reverts(self, since: str) -> dict[str, list[str]]:
+        return {k: t.reverted_at for k, t in self._load().items() if t.reverted_at}
+
+    def mark_reverted(self, task_id: str, at: str = "") -> None:
+        self._mut(task_id, lambda t: t.reverted_at.append(at or _now()))
+
     def mark_external(self, task_id: str) -> None:
         self._mut(task_id, lambda t: setattr(t, "external_author", True))
 

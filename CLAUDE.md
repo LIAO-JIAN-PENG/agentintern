@@ -18,7 +18,7 @@ src/agentintern/
   opinion.py     independent verifier's advisory opinion: validate and render the comment it leaves on an agent PR
   task.py        human ⇄ agent handoff (pull / dispatch / done, branch = agent/<issue>-<slug>)
   claims.py      per-item locks so parallel local operator sessions skip what another one is handling
-  metrics.py     KPIs and weekly report (reads only ALM labels and markers)
+  metrics.py     KPIs and weekly report (ALM labels, markers, `Caused by: #<n>` in issue bodies, `alm.reverts`)
   scaffold.py    `agentintern init` templates
   hooks.py       Claude Code hook entry points (audit log, policy, Stop requires a report)
   audit_log.py   hash-chained audit log

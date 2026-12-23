@@ -157,6 +157,9 @@ MESSAGES = {
     "weekly.period": "本期          派出 {dispatched} | 接受 {accepted} | 重做 {rework} | 阻塞 {blocked} | 進行中 {in_progress}",
     "weekly.first_pass": "一次通過率    {value}",
     "weekly.first_pass_by_model": "各 model 通過率 {value}",
+    "weekly.post_accept": "驗收後出問題  {value}",
+    "weekly.defect_counts": "{defective} / {observed}（已滿 {days} 天觀察期的 accepted 任務；"
+                            "範圍：讀到的 {read} 個 issue，不限本期）",
     "weekly.rate_of": "{name} {rate}（{passed} / {total}）",
     "weekly.rate_counts": "{rate}（{passed} / {total}）",
     "weekly.cost_coverage": "${cost}（{covered} / {total} 個 accepted 任務有紀錄）",

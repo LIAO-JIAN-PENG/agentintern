@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import re
 import statistics
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -15,6 +16,10 @@ from .premises import Premise
 
 INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
 HOUR_UNITS = ("h", "hr", "小時")
+CAUSED_BY_RE = re.compile(
+    r"(?im)^(?:caused by:[ \t]*(?=#)|### caused by\s+(?=#?\d))(#?\d+(?:[ \t]*,[ \t]*#?\d+)*)"
+)
+OBSERVATION = timedelta(days=14)
 
 
 def _category(raw: str) -> str:
@@ -62,6 +67,9 @@ class Metrics:
     accepted_with_cost: int = 0
     first_pass_by_model: dict[str, int] = field(default_factory=dict)
     accepted_by_model: dict[str, int] = field(default_factory=dict)
+    defective: int = 0
+    observed: int = 0
+    issues_read: int = 0
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -142,7 +150,37 @@ def task_usage(t: Task) -> TaskUsage | None:
     )
 
 
-def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None = None) -> Metrics:
+def _accepted_at(t: Task) -> datetime | None:
+    marked = [c.created_at for c in t.comments if ACCEPT.search(c.body)]
+    return _dt(marked[0] if marked else t.closed_at)
+
+
+def _bugs_by_cause(tasks: list[Task]) -> defaultdict[str, list[datetime]]:
+    opened: defaultdict[str, list[datetime]] = defaultdict(list)
+    for t in tasks:
+        for named in CAUSED_BY_RE.finditer(t.body):
+            for cause in re.findall(r"\d+", named.group(1)):
+                opened[cause].append(_dt(t.created_at))
+    return opened
+
+
+def _post_accept(tasks: list[Task], cfg: Config, now: datetime,
+                 reverts: Callable[[str], dict[str, list[str]]] | None) -> tuple[int, int]:
+    accepted = {t.id: at for t in tasks if cfg.labels["accepted"] in t.labels and (at := _accepted_at(t))}
+    observed = {tid: at for tid, at in accepted.items() if now - at >= OBSERVATION}
+    if not observed:
+        return 0, 0
+    defects = _bugs_by_cause(tasks)
+    if reverts:
+        since = min(observed.values()).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        for tid, times in reverts(since).items():
+            defects[tid] += [_dt(x) for x in times]
+    defective = sum(any(at <= x <= at + OBSERVATION for x in defects[tid]) for tid, at in observed.items())
+    return defective, len(observed)
+
+
+def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None = None,
+            reverts: Callable[[str], dict[str, list[str]]] | None = None) -> Metrics:
     now = now or datetime.now(UTC)
     since = now - timedelta(days=days)
     L = cfg.labels
@@ -200,6 +238,8 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
         if wait:
             waits.append(wait)
 
+    m.defective, m.observed = _post_accept(tasks, cfg, now, reverts)
+    m.issues_read = len(tasks)
     m.blocked_by_category = {p.value: cats.get(p.value, 0) for p in Premise if cats.get(p.value)}
     if m.accepted:
         m.first_pass_rate = round(first_pass / m.accepted, 3)
@@ -245,6 +285,9 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
         "weekly.rate_counts", rate=_pct(m.first_pass_rate), passed=m.first_pass, total=m.accepted)
     cost = "—" if m.cost_per_accepted_usd is None else say(
         "weekly.cost_coverage", cost=m.cost_per_accepted_usd, covered=m.accepted_with_cost, total=m.accepted)
+    after_accept = "—" if not m.observed else say(
+        "weekly.defect_counts", defective=m.defective, observed=m.observed, days=OBSERVATION.days,
+        read=m.issues_read)
     body = [
         say("weekly.stage", stage=stage, target=target, missing=", ".join(weakest) or "—"),
         "",
@@ -252,6 +295,7 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
             in_progress=m.in_progress),
         say("weekly.first_pass", value=first_pass),
         say("weekly.first_pass_by_model", value=by_model),
+        say("weekly.post_accept", value=after_accept),
         say("weekly.blocked_rate", value=_pct(m.blocked_rate)),
         say("weekly.lead_time", value=lead),
         say("weekly.touches", value=touches),

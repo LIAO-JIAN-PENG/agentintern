@@ -159,6 +159,9 @@ MESSAGES = {
                      "blocked {blocked} | in progress {in_progress}",
     "weekly.first_pass": "First pass    {value}",
     "weekly.first_pass_by_model": "By model      {value}",
+    "weekly.post_accept": "After accept  {value}",
+    "weekly.defect_counts": "{defective} of {observed} accepted tasks had a defect "
+                            "(observed for {days} days; across the {read} issues read, not only this period)",
     "weekly.rate_of": "{name} {rate} ({passed} / {total})",
     "weekly.rate_counts": "{rate} ({passed} / {total})",
     "weekly.cost_coverage": "${cost} ({covered} / {total} accepted tasks with usage)",

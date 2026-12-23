@@ -8,7 +8,7 @@
 2. **確定性底線 + agent 補判。** 能用規則判斷的（檔案在不在、label、schema）先用規則，便宜、可回歸；
    需要判斷力的交給 skill，輸出同一個格式。規則的 ❌ 不能被 agent 推翻。
 3. **失敗必須有形狀。** 「做不到」不是結束狀態；阻塞報告的六個分類就是基建 backlog 的索引。
-4. **平台可替換。** 所有 ALM 操作經過 `alm.base.ALM`；指標只讀 label 與 comment marker，換平台不改指標。
+4. **平台可替換。** 所有 ALM 操作經過 `alm.base.ALM`；指標只讀這個介面回傳的資料（label、comment marker、issue 內文、revert 紀錄），換平台不改指標。
 5. **本地與遠端共用一套規則。** 同一份 CLAUDE.md、skills、hooks；本地人陪同、遠端無人值守，差別只在
    `AGENTINTERN_REQUIRE_REPORT`。
 6. **零執行期依賴。** 封閉網路也能裝；外部只需要 git 與 gh（或對應平台 CLI）。
@@ -49,6 +49,18 @@
 每個轉移都集中在 `workflow.py`，並由 `markers.py` 產生 `<!-- agentintern:<event> ... -->` marker 寫到 comment，指標從 marker 計算。
 分類使用英文識別字（`knowledge`、`environment`、`verification`、`permission`、`feedback`、`requirement`）；
 解析時也接受繁中名稱，所以用中文寫的報告與 marker 仍會被計入。
+
+## 驗收後的問題
+
+`weekly` 與 `metrics --json` 會計算驗收後 14 天內出問題的 accepted 任務。這段期間內發生以下任一情況就算出問題：
+
+- 有 issue 指名它。在 issue 內文單獨一行寫 `Caused by: #<任務 issue>`，或填 agent task template 的 `Caused by` 欄位。
+  如果該 issue 後來確認不是 bug，請刪掉那一行：關閉 issue 不會讓它從計數中移除，留言也不會被讀取。
+- 它已 merge 的 pull request 被 revert，不論是用 GitHub 的 Revert 按鈕，或是 `git revert` 該 merge commit
+  （`alm.reverts`）。
+
+分子和分母都只算驗收已滿 14 天的任務。計數範圍是讀到的 issue（`--limit`，預設 300）和最新 1000 個已 merge 的
+pull request，不受 `--days` 限制。
 
 ## 模組地圖與擴充點
 
@@ -106,4 +118,4 @@ PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:fb09cafdfc2bacbe -->
+<!-- translated-from: ARCHITECTURE.md sha256:37da8274eaf86bda -->
