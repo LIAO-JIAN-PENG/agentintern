@@ -1,6 +1,9 @@
 import json
+import subprocess
 from datetime import UTC
 from pathlib import Path
+
+import pytest
 
 from agentintern import audit, config, scaffold
 from agentintern.cli import main
@@ -288,3 +291,72 @@ def test_perm_identity_gh_unavailable_does_not_crash(cfg):
 
     c = _apply_identity(cfg, "claude[bot]", broken)
     assert c.status == audit.FAIL and "no gh" in c.evidence
+
+
+def _verify_tests(cfg, *files, ignore=""):
+    (cfg.root / ".gitignore").write_text(ignore)
+    for rel in files:
+        path = cfg.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("")
+    return _check(audit.run(cfg), "verify.tests")
+
+
+@pytest.mark.parametrize("path", [
+    "lib/foo.test.ts",
+    "app/foo.spec.jsx",
+    "pkg/foo_test.go",
+    "pkg/test_foo.py",
+    "pkg/foo_test.py",
+    "components/__tests__/foo.js",
+])
+def test_colocated_test_file_counts_as_tests(cfg, path):
+    check = _verify_tests(cfg, path)
+    assert (check.status, check.evidence) == ("pass", path)
+
+
+def test_committed_colocated_test_counts_as_tests(cfg):
+    (cfg.root / "lib").mkdir()
+    (cfg.root / "lib/foo.test.ts").write_text("")
+    subprocess.run(["git", "-C", str(cfg.root), "add", "lib"], check=True)
+    assert _check(audit.run(cfg), "verify.tests").status == "pass"
+
+
+@pytest.mark.parametrize("path", [
+    "node_modules/pkg/foo.test.js",
+    "vendor/lib/foo_test.go",
+    "web/dist/foo.spec.js",
+    "build/test_foo.py",
+    ".venv/lib/test_foo.py",
+    "venv/test_foo.py",
+])
+def test_dependency_and_output_directories_do_not_count(cfg, path):
+    assert _verify_tests(cfg, path).status == "fail"
+
+
+def test_virtualenv_under_any_name_does_not_count(cfg):
+    assert _verify_tests(cfg, "py311/pyvenv.cfg", "py311/lib/test_foo.py").status == "fail"
+
+
+def test_git_ignored_test_file_does_not_count(cfg):
+    assert _verify_tests(cfg, "out/foo.test.ts", ignore="out/\n").status == "fail"
+
+
+@pytest.mark.parametrize("path", [
+    "tsconfig.spec.json",
+    "docker-compose.test.yml",
+    ".env.test.local",
+    "docs/api.spec.md",
+    "src/latest.py",
+    "src/contest.ts",
+])
+def test_config_and_lookalike_files_are_not_tests(cfg, path):
+    assert _verify_tests(cfg, path).status == "fail"
+
+
+def test_colocated_tests_do_not_satisfy_the_test_command_check(cfg):
+    (cfg.root / "CLAUDE.md").write_text("# x\n## Architecture\n- a\n## Build\n`make`\n")
+    (cfg.root / "foo.test.ts").write_text("")
+    r = audit.run(cfg)
+    assert _check(r, "knowledge.commands").status == "fail"
+    assert r.stage == "S1"
