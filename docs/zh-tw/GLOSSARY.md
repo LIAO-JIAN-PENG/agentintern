@@ -6,7 +6,7 @@ agentintern 各處用到的詞，依任務遇到的順序排列。label 的意�
 
 ## 詞彙
 
-- **classify**：派工前對 issue 的檢查，判斷是 routine 還是 complex、風險，以及 repo 需要的階段。
+- **classify**：派工前對 issue 的檢查，判斷是 routine 還是 complex、風險、任務類型，以及 repo 需要的階段。
 - **routine / complex**：classify 的結論。routine 的驗收條件可自動驗證，可以派工；complex 要先由人拆分或決定。
 - **risk**：風險，分 `low`、`medium`、`high`，由 classify 估計。動到 `risk.high_paths` 的變更是 high。
 - **dispatch**：把分類過的 issue 標上 `agent-ready`，交給 agent。**auto-dispatch** 會定時對風險落在 `dispatch.auto_risk` 的 issue 自動做這件事，受 WIP 上限限制，並跳過 hold 的 issue。
@@ -40,4 +40,4 @@ agentintern 各處用到的詞，依任務遇到的順序排列。label 的意�
 | `risk:medium` | classify 估計為中風險 |
 | `risk:high` | classify 估計為高風險，需人工 code review |
 
-<!-- translated-from: GLOSSARY.md sha256:58e8f884da165ad7 -->
+<!-- translated-from: GLOSSARY.md sha256:d3e16f2e74e311bf -->

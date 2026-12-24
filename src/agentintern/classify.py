@@ -194,13 +194,18 @@ def _is_ci_path(path: str) -> bool:
     return path.startswith(".github/") or bool(CONFIG_FILE.search(path))
 
 
+def _scope_paths(scope: list[str]) -> list[str]:
+    per_entry = [[t.removeprefix("./") for t in path_tokens([e]) if "/" in t or "." in t] for e in scope]
+    return [p for found in per_entry for p in found] if all(per_entry) else []
+
+
 def judge_task_type(body: str, scope: list[str]) -> TaskType:
-    text = NOT_PROSE.sub("", body.replace("\r\n", "\n"))
+    text = NOT_PROSE.sub(lambda m: "code" if m[1] else "", body.replace("\r\n", "\n"))
     if declared := _declared_type(text):
         return declared
     if CAUSED_BY_RE.search(text) or _section(text, REPRO_HEADING):
         return "bug"
-    paths = [t.removeprefix("./") for t in path_tokens(scope) if "/" in t or "." in t]
+    paths = _scope_paths(scope)
     if paths and all(map(_is_docs_path, paths)):
         return "docs"
     if paths and all(map(_is_ci_path, paths)):

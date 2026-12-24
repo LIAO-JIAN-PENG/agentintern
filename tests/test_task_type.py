@@ -168,3 +168,21 @@ def test_type_record_is_read_by_its_exact_format_in_a_long_comment(cfg, alm):
 
     assert time.perf_counter() - started < 1
     assert m.accepted_by_type == {"bug": 1}
+
+
+@pytest.mark.parametrize("body", [
+    "### 重現步驟\n\n```shell\nagentintern audit\n```\n\n## Scope\n- docs/ARCHITECTURE.md\n",
+    f"### Steps to reproduce\n~~~\n# run it\n~~~\n\n{CODE_SCOPE}",
+])
+def test_reproduction_steps_given_only_as_a_code_block_mean_bug(body):
+    assert task_type(body) == "bug"
+
+
+@pytest.mark.parametrize("scope", [
+    "- README.md\n- Makefile\n",
+    "- docs/ARCHITECTURE.md\n- CLI 的 weekly 指令\n",
+    "- .github/workflows/ci.yml\n- the release script\n",
+])
+def test_scope_item_without_a_path_stops_the_path_judgement(scope):
+    assert task_type(f"## Scope\n{scope}") == "unknown"
+    assert task_type(f"### Goal\n新增 weekly 指令\n\n## Scope\n{scope}") == "feature"
