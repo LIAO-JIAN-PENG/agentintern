@@ -16,8 +16,13 @@ from .premises import Premise
 
 PR_REPORT_BLOCK = re.compile(r"```json\s+(verify|blocked)-report\s*\n(.*?)\n```", re.DOTALL)
 URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[!-~]+")
-TEST_REF = re.compile(r"([\w./-]+?\.py)(?![A-Za-z0-9_]|\.[A-Za-z0-9_])((?:::\w+)*)(?:\[[^\]]*\])?")
-NON_ASCII_PREFIX = re.compile(r"^[^\x00-\x7f]+")
+TEST_REF = re.compile(
+    r"([\w./-]+?\.py)(?![A-Za-z0-9_]|\.[A-Za-z0-9_])"
+    r"((?:::(?:(?![^\x00-\x7f][A-Za-z0-9_.-]+(?:/|\.py))\w)+)*)"
+    r"(?:\[[^\]]*\])?"
+)
+NON_ASCII = re.compile(r"[^\x00-\x7f]+")
+DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 EVAL_RUN_FILE = "eval-run.json"
 EVAL_RUN_DIR = "eval-run"
 RISK = ("low", "medium", "high")
@@ -41,27 +46,58 @@ def _need(d: dict, key: str, typ: type | tuple, problems: list[str], where: str 
     return v
 
 
-def _definitions(path: Path) -> set[str]:
+def _statements(body: list):
+    for node in body:
+        yield node
+        if not isinstance(node, DEFINITIONS):
+            yield from _statements([c for c in ast.iter_child_nodes(node)
+                                    if isinstance(c, (ast.stmt, ast.excepthandler, ast.match_case))])
+
+
+def _is_named(written: str, name: str) -> bool:
+    return written == name or (written.startswith(name) and not written[len(name)].isascii())
+
+
+def _may_import(statements: list, written: str) -> bool:
+    return any(a.name == "*" or _is_named(written, a.asname or a.name)
+               for s in statements if isinstance(s, (ast.Import, ast.ImportFrom)) for a in s.names)
+
+
+def _may_inherit(node: ast.AST) -> bool:
+    return isinstance(node, ast.ClassDef) and any(
+        not (isinstance(b, ast.Name) and b.id == "object") for b in node.bases)
+
+
+def _may_define(path: Path, names: list[str]) -> bool:
+    if not names:
+        return True
     try:
-        tree = ast.parse(path.read_bytes())
+        scopes = [ast.parse(path.read_bytes())]
     except (OSError, SyntaxError, ValueError):
-        return set()
-    return {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+        return False
+    for name in names:
+        statements = [s for scope in scopes for s in _statements(scope.body)]
+        found = [s for s in statements if isinstance(s, DEFINITIONS) and _is_named(name, s.name)]
+        if not found:
+            return _may_import(statements, name) or any(map(_may_inherit, scopes))
+        scopes = found
+    return True
 
 
-def _defines(definitions: set[str], name: str) -> bool:
-    return any(name == d or (name.startswith(d) and not name[len(d)].isascii()) for d in definitions)
+def _referenced_path(token: str, root: Path) -> str:
+    suffixes = [token, *(token[m.end():] for m in NON_ASCII.finditer(token))]
+    ascii_start = (s for s in suffixes if s.split("/")[0] and s.split("/")[0].isascii())
+    return next((s for s in suffixes if (root / s).is_file()), next(ascii_start, token))
 
 
 def _missing_tests(evidence: list, root: Path) -> list[str]:
     missing = []
     for item in evidence:
         for token, names in TEST_REF.findall(URL.sub(" ", str(item))):
-            path = token if (root / token).is_file() else NON_ASCII_PREFIX.sub("", token)
+            path = _referenced_path(token, root)
             if not names and "tests" not in Path(path).parts[:-1]:
                 continue
-            definitions = _definitions(root / path)
-            if not (root / path).is_file() or not all(_defines(definitions, n) for n in names.split("::")[1:]):
+            if not (root / path).is_file() or not _may_define(root / path, names.split("::")[1:]):
                 missing.append(path + names)
     return list(dict.fromkeys(missing))
 

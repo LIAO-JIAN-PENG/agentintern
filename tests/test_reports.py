@@ -182,6 +182,16 @@ def _repo_with_tests(tmp_path):
         "class TestBox:\n    def test_in_class(self):\n        pass\n\n\ndef test_中文():\n    pass\n",
         encoding="utf-8",
     )
+    (tmp_path / "tests" / "test_scopes.py").write_text(
+        "import sys\nfrom helpers import TestShared, test_shared\n\n\n"
+        "class TestChild(TestBase):\n    pass\n\n\n"
+        "class TestPlain(object):\n    class TestInner:\n        def test_deep(self):\n            pass\n\n\n"
+        "if sys.platform:\n    def test_conditional():\n        pass\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "tests" / "test_star.py").write_text("from helpers import *\n", encoding="utf-8")
+    (tmp_path / "tests" / "資料v2").mkdir()
+    (tmp_path / "tests" / "資料v2" / "test_z.py").write_text("def test_z():\n    pass\n", encoding="utf-8")
     return tmp_path
 
 
@@ -212,6 +222,15 @@ def test_evidence_that_is_not_a_list_is_rejected(evidence, status):
     ("see https://example.com/a and tests/test_nope.py", "tests/test_nope.py"),
     ("test_nope.py::test_y", "test_nope.py::test_y"),
     ("src/nope.py::helper", "src/nope.py::helper"),
+    ("AC2的tests/test_nope.py", "tests/test_nope.py"),
+    ("tests/test_x.py::test_nope和tests/test_x.py::test_y都過", "tests/test_x.py::test_nope"),
+    ("tests/test_x.py::test_y和tests/test_x.py::test_nope都過", "tests/test_x.py::test_nope都過"),
+    ("tests/test_x.py::test_y和test_nope.py::test_y", "test_nope.py::test_y"),
+    ("tests/test_x.py::TestBox::test_y", "tests/test_x.py::TestBox::test_y"),
+    ("tests/test_x.py::test_in_class", "tests/test_x.py::test_in_class"),
+    ("tests/test_scopes.py::TestPlain::test_nope", "tests/test_scopes.py::TestPlain::test_nope"),
+    ("tests/test_scopes.py::TestPlain::test_deep", "tests/test_scopes.py::TestPlain::test_deep"),
+    ("tests/test_scopes.py::test_nope", "tests/test_scopes.py::test_nope"),
 ])
 def test_evidence_naming_a_missing_test_is_rejected(tmp_path, evidence, missing):
     with pytest.raises(reports.ReportError) as e:
@@ -235,6 +254,18 @@ def test_evidence_naming_a_missing_test_is_rejected(tmp_path, evidence, missing)
     "pytest -q: 42 passed; src/nope.py changed; tests/test_*.py",
     "pkg/x_test.go::TestNope",
     "artifacts/shot.png",
+    "tests/test_x.py::test_y和tests/test_x.py::test_async都過",
+    "tests/test_x.py::test_中文和tests/test_x.py::TestBox::test_in_class",
+    "AC1的測試在tests/test_x.py::test_y",
+    "pytest跑tests/test_x.py::test_y",
+    "AC2的tests/test_x.py",
+    "跑tests/資料v2/test_z.py::test_z",
+    "tests/test_scopes.py::TestPlain::TestInner::test_deep",
+    "tests/test_scopes.py::test_conditional",
+    "tests/test_scopes.py::TestChild::test_inherited",
+    "tests/test_scopes.py::test_shared",
+    "tests/test_scopes.py::TestShared::test_anything",
+    "tests/test_star.py::test_from_star",
 ])
 def test_evidence_that_names_nothing_missing_is_accepted(tmp_path, evidence):
     reports.validate(_report_with_evidence([evidence]), root=_repo_with_tests(tmp_path))
