@@ -111,7 +111,7 @@ scripts/dev-up.sh                        # 在 agentintern 的 clone 裡（READM
 |---|---|
 | `knowledge.doc` | 三個都是 ❌ 對：沒有 `CLAUDE.md` 或 `AGENTS.md`。知識寫在別處（`CONTRIBUTING.md`、`README.md`、`.github/CONTRIBUTING.md`），`audit` 不讀 |
 | `knowledge.commands` | 三個都是 ❌ 對，原因同上 |
-| `env.worktree` | 三個都是 ⚠️：jev-web-analyzer 是對的（它需要 `.env.local`），hocuspocus 無害（找不到需要複製的檔），OpenUserJS.org 無法判斷 |
+| `env.worktree` | 三個都是 ⚠️：jev-web-analyzer 是對的（它需要 `.env.local`），hocuspocus 是對的（檔案確實沒有，但也找不到需要複製的檔），OpenUserJS.org 無法判斷 |
 | `req.template` | 三個都是 ❌ 對：既有範本都沒有驗收條件欄位 |
 
 ### hocuspocus
@@ -169,53 +169,71 @@ scripts/dev-up.sh                        # 在 agentintern 的 clone 裡（READM
 7. **預設的 `high_paths` 比對不到登入相關程式。** `**/auth/**` 比對的是目錄，比不到
    `packages/common/src/auth.ts`、`controllers/auth.js`、`libs/passportVerify.js`。
 8. **issue 範本的示例是 agentintern 自己的內容**（`scaffold.py:91`、`:101`）。
-9. **base branch 假設是 `main`**：`task pull --base` 的預設值（`src/agentintern/cli/task.py:135`）與驗證員 workflow
-   （`.github/workflows/verifier.yml:74`）。
+9. **base branch 假設是 `main`**：`task pull --base`（`src/agentintern/cli/task.py:135`）與 `report draft --base`
+   （`src/agentintern/cli/report.py:128`）的預設值、檢查 agent branch 是否領先（`src/agentintern/alm/github.py:138`）、
+   eval case 的 base（`src/agentintern/evals.py:48`）與驗證員 workflow（`.github/workflows/verifier.yml:74`）。在沒有
+   `main` 的 repository（例如 OpenUserJS.org），一個 routine 任務如果有 agent branch 但沒有 open PR，上述的領先檢查會
+   失敗；`auto-dispatch` 沒有接這個錯誤（`src/agentintern/autodispatch.py:57`），整次執行會以錯誤結束，什麼都不派。
+   這是讀程式得出的，沒有實際執行。
 
 ## 進入第二階段前缺什麼
 
 ### 三個都缺的
 
+- **Stage S2。** repository 低於 S2 時，`classify` 把每個任務都判為 complex；高風險任務或驗收條件需要整合驗證的任務
+  則要 S3（`src/agentintern/classify.py:178-185`）。`auto-dispatch` 與 `agent.yml` 都依這個判定。三個 repo 在
+  `init` 之後都是 S1；各自還沒過的檢查列在下面各自的表。
 - **遠端 agent 的安裝方式。** `init` 不寫任何 workflow。直接複製 `agent.yml` 也不能用：它在 Python 上跑
   `pip install -e ".[dev]"`（`:53-54`），prompt 寫死 agentintern repo、`pytest` 與 `ruff`（`:74-77`）。另需
   `CLAUDE_CODE_OAUTH_TOKEN` secret。
-- **Hooks。** 強制交報告與 deny policy 來自 agentintern 自己的 `.claude/settings.json`，`init` 不寫這個檔。
-- **驗證員的安裝方式。** `verifier.yml` 等的是名為 `ci` 的 workflow（`:5`）裡名為 `test` 的 job（`:46`），從
-  `pyproject.toml` 讀開發依賴（`:62`），並執行取自目標 repository 的腳本與 `verifier.md`（`:77`、`:82`）。
+- **Hooks 與 report skills。** agentintern 是用自己的 `.claude/settings.json` 接上強制交報告與 deny policy，
+  `init` 不寫這個檔。`plugin/` 附有同樣兩個 hook，以及 `agent.yml` prompt 要求的 `verify-report`、`blocked-report`
+  skill（`:79-82`），README 寫了用 `--plugin-dir` 載入的方式；遠端 workflow 得安裝 CLI，再載入或複製它們。
+  `permissions` 的 allow 與 deny 清單（`perm.settings` 檢查的就是它）仍要自己寫。
+- **驗證員的安裝方式。** `verifier.yml` 等的是名為 `ci` 的 workflow（`:5`）裡名為 `test` 的 job（`:46`），用檔名
+  `ci.yml` 查它的 run（`:42`），從 `pyproject.toml` 讀開發依賴（`:62`），並執行取自目標 repository 的腳本與 `verifier.md`（`:77`、`:82`）。
   `feedback.yml` 與 `ops.yml` 也是從 checkout 安裝 agentintern。
-- **維護者有寫入權限的 repository**（fork 或複本），因為不對上游做任何寫入。fork 裡的 workflow
+- **維護者有寫入權限的 repository**（fork 或複本），因為不對上游做任何寫入。fork 預設關閉 Issues，要先在
+  [repository 設定](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/disabling-issues)
+  開啟（預設值未確認：查不到寫明這一點的 GitHub 官方文件）。fork 裡的 workflow
   [啟用 Actions 之前不會跑](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)，
   public repository 的 fork
   [預設停用排程 workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)，
   而啟用 Actions 也會一併帶上該專案自己的 workflow。
 - **寫好驗收條件的任務。** fork 的 issue 是獨立的，而 `classify` 會把沒有驗收條件段落的 issue 判為 complex，不派工。
 - **填好的 `CLAUDE.md` 與 `high_paths`。**
+- **試用時用可撤銷的 token。** agent job 會安裝並執行目標專案的程式（含依賴），同時拿到 `CLAUDE_CODE_OAUTH_TOKEN`
+  與 `contents: write`（`agent.yml:26`、`:71`），有設 `AGENTINTERN_BOT_TOKEN` 時也拿到它（`:48`）。action 有沒有
+  擋住子行程讀取它們，本次沒有查證。使用可撤銷的 token，試用結束就撤銷。
 
 ### hocuspocus
 
 | 問題 | 答案 |
 |---|---|
-| 遠端 agent 與驗證員 | 裝不上。需要 Node 22 以上、指定版本的 pnpm 和 Redis service。它的 CI 是 `build.yml`、名稱 `build`，兩邊不改一邊驗證員就不會啟動；改它的 CI 會達不到 #154「原有 CI 不需修改」的標準 |
+| 遠端 agent 與驗證員 | 裝不上。需要 Node 22 以上、指定版本的 pnpm 和 Redis service。它的 CI 是 `build.yml`、名稱 `build`，workflow 名稱與檔名都對不上，兩邊不改一邊驗證員就不會啟動；改它的 CI 會達不到 #154「原有 CI 不需修改」的標準 |
 | 測試怎麼跑 | `pnpm install`、`docker compose up -d`、`pnpm test`；CI 在 Node 22 與 23 做同樣的事。本次未執行 |
 | Issue 從哪來 | 上游 17 個 open issue，都沒有驗收條件段落；範本是 Markdown，停用空白 issue |
 | 其他 | `publish.yml` 在每次 push `main` 時跑：fork 啟用 Actions 前先停用它 |
+| S2、S3 還沒過的檢查 | S2：只有 `perm.settings`（`env.devup` 報通過，但上面判定是誤判）。S3 另加：`verify.deploy`、`verify.report` |
 
 ### OpenUserJS.org
 
 | 問題 | 答案 |
 |---|---|
 | 遠端 agent 與驗證員 | 裝不上。而且沒有測試 job，驗證員要等它通過才啟動 |
-| 測試怎麼跑 | 沒有測試。沒有 lockfile（`package-lock.json` 寫在 `.gitignore:22`），Node `>=24.13.0 <25`，跑起應用程式需要 MongoDB 與 OAuth application。第一個任務得先建立測試環境 |
+| 測試怎麼跑 | 沒有測試。沒有 lockfile（`package-lock.json` 寫在 `.gitignore:22`），Node `>=24.13.0 <25`，跑起應用程式需要 MongoDB 與 OAuth application。要先由人建好測試環境：低於 S2 不會派任何任務 |
 | Issue 從哪來 | 上游 80 個 open issue，都沒有驗收條件段落 |
 | 其他 | `manage-unlabeled-issues.yml` 會關閉並鎖住沒有 label、又不是 owner 或 member 開的新 issue；`agent-task.yml` 沒設 label。default branch 是 `master` |
+| S2、S3 還沒過的檢查 | S2：`env.devup`、`verify.tests`、`perm.settings`。S3 另加：`verify.deploy`、`verify.report` |
 
 ### jev-web-analyzer
 
 | 問題 | 答案 |
 |---|---|
-| 遠端 agent 與驗證員 | 裝不上。要先寫一個有測試 job 的 CI workflow |
+| 遠端 agent 與驗證員 | 裝不上。要先寫一個 CI workflow；驗證員找的是 `ci.yml`、名稱 `ci`、job 名 `test` |
 | 測試怎麼跑 | `pnpm install`，再 `pnpm test`、`pnpm type-check`、`pnpm lint`、`pnpm build`。測試檔沒有讀 `AI_GATEWAY_API_KEY`；沒有金鑰能不能通過，本次未執行 |
 | Issue 從哪來 | 上游 2 個 open issue，其中一個有驗收條件：少於需要的 5 個任務，得由維護者自己寫 |
 | 其他 | README 已有架構與檢查指令，可直接抄進 `CLAUDE.md` |
+| S2、S3 還沒過的檢查 | S2：`env.devup`、`verify.tests`、`perm.settings`。測試其實存在，所以 `verify.tests` 要在五個固定路徑之一放檔案，或修 agentintern（問題 4）。S3 另加：`verify.ci`、`verify.deploy`、`verify.report` |
 
-<!-- translated-from: PILOT.md sha256:ae4c638d71d8f8cf -->
+<!-- translated-from: PILOT.md sha256:2b2df452504d0e70 -->

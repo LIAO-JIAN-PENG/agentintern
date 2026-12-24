@@ -116,7 +116,7 @@ The stage is S0 in all three. Four results differ from the table above:
 |---|---|
 | `knowledge.doc` | ❌ correct in all three: there is no `CLAUDE.md` or `AGENTS.md`. The knowledge sits elsewhere (`CONTRIBUTING.md`, `README.md`, `.github/CONTRIBUTING.md`), which `audit` does not read |
 | `knowledge.commands` | ❌ correct in all three, for the same reason |
-| `env.worktree` | ⚠️ in all three: correct for jev-web-analyzer (it needs `.env.local`), harmless for hocuspocus (nothing to copy was found), cannot tell for OpenUserJS.org |
+| `env.worktree` | ⚠️ in all three: correct for jev-web-analyzer (it needs `.env.local`), correct for hocuspocus (the file is missing, though nothing to copy was found), cannot tell for OpenUserJS.org |
 | `req.template` | ❌ correct in all three: no existing template has an acceptance criteria field |
 
 ### hocuspocus
@@ -176,22 +176,36 @@ Listed here only; no issue was opened and no code changed. Paths are in agentint
 7. **The default `high_paths` miss the sign-in code.** `**/auth/**` matches a directory, not
    `packages/common/src/auth.ts`, `controllers/auth.js` or `libs/passportVerify.js`.
 8. **The issue template's examples are about agentintern itself** (`scaffold.py:91`, `:101`).
-9. **`main` is assumed as the base branch** by the default of `task pull --base` (`src/agentintern/cli/task.py:135`)
-   and by the verifier workflow (`.github/workflows/verifier.yml:74`).
+9. **`main` is assumed as the base branch**: by the defaults of `task pull --base` (`src/agentintern/cli/task.py:135`)
+   and `report draft --base` (`src/agentintern/cli/report.py:128`), the check whether an agent branch is ahead
+   (`src/agentintern/alm/github.py:138`), the base of an eval case (`src/agentintern/evals.py:48`) and the verifier
+   workflow (`.github/workflows/verifier.yml:74`). In a repository without `main`, such as OpenUserJS.org, a routine
+   task with an agent branch but no open pull request would make that ahead check fail; `auto-dispatch` does not catch
+   it (`src/agentintern/autodispatch.py:57`), so the run would end with an error and dispatch nothing. This comes from
+   reading the code; it was not run.
 
 ## Before phase 2
 
 ### Needed for all three
 
+- **Stage S2.** `classify` calls every task complex while the repository is below S2, and below S3 for a high-risk
+  task or one whose criteria need integration (`src/agentintern/classify.py:178-185`); `auto-dispatch` and
+  `agent.yml` go by that verdict. All three are at S1 after `init`. What each still fails is in its table below.
 - **An install path for the remote agent.** `init` writes no workflow. Copying `agent.yml` does not work as it is: it
   runs `pip install -e ".[dev]"` on Python (`:53-54`), and its prompt names the agentintern repo, `pytest` and `ruff`
   (`:74-77`). It needs a `CLAUDE_CODE_OAUTH_TOKEN` secret.
-- **The hooks.** The required report and the deny policy come from agentintern's own `.claude/settings.json`, which
-  `init` does not write.
+- **The hooks and report skills.** In agentintern, its own `.claude/settings.json` wires in the required report and the
+  deny policy, and `init` does not write that file. `plugin/` ships the same two hooks and the `verify-report` and
+  `blocked-report` skills that the `agent.yml` prompt asks for (`:79-82`), and the README shows how to load it with
+  `--plugin-dir`; the remote workflow would have to install the CLI and load or copy them. The `permissions` allow and
+  deny lists, which `perm.settings` looks for, still have to be written.
 - **An install path for the verifier.** `verifier.yml` waits for a workflow named `ci` (`:5`) with a job named `test`
-  (`:46`), reads development dependencies from `pyproject.toml` (`:62`), and runs scripts and `verifier.md` taken from
+  (`:46`), looks up its runs by the file name `ci.yml` (`:42`), reads development dependencies from `pyproject.toml` (`:62`), and runs scripts and `verifier.md` taken from
   the target repository (`:77`, `:82`). `feedback.yml` and `ops.yml` also install agentintern from the checkout.
-- **A repository the maintainer can write to**, a fork or a copy, because nothing is written upstream. Workflows
+- **A repository the maintainer can write to**, a fork or a copy, because nothing is written upstream. A fork has Issues
+  turned off by default, so they have to be turned on first in its
+  [repository settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/disabling-issues)
+  (the default is unconfirmed: we found no GitHub documentation that states it). Workflows
   [do not run in a fork until Actions is enabled](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
   scheduled ones are
   [disabled by default in a fork of a public repository](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows),
@@ -199,30 +213,37 @@ Listed here only; no issue was opened and no code changed. Paths are in agentint
 - **Tasks written with acceptance criteria.** The fork's issues are its own, and `classify` calls an issue without an
   acceptance criteria section complex, so it is not dispatched.
 - **A filled-in `CLAUDE.md` and `high_paths`.**
+- **Revocable tokens for the trial.** The agent job would install and run the target project's code, dependencies
+  included, while it is given `CLAUDE_CODE_OAUTH_TOKEN` and `contents: write` (`agent.yml:26`, `:71`), and
+  `AGENTINTERN_BOT_TOKEN` if one is set (`:48`). Whether the action keeps them from child processes was not checked.
+  Use tokens that can be revoked, and revoke them when the trial ends.
 
 ### hocuspocus
 
 | Question | Answer |
 |---|---|
-| Remote agent and verifier | Not installable. Needs Node 22 or later, the pinned pnpm and a Redis service. Its CI is `build.yml`, named `build`, so the verifier would not start without changing either side; changing theirs would miss the #154 standard that existing CI keeps working unchanged |
+| Remote agent and verifier | Not installable. Needs Node 22 or later, the pinned pnpm and a Redis service. Its CI is `build.yml`, named `build`, so neither the workflow name nor the file name matches and the verifier would not start without changing either side; changing theirs would miss the #154 standard that existing CI keeps working unchanged |
 | How tests run | `pnpm install`, `docker compose up -d`, `pnpm test`; CI does the same on Node 22 and 23. Not run here |
 | Where issues come from | 17 open issues upstream, none with an acceptance criteria section; forms are Markdown and blank issues are disabled |
 | Also | `publish.yml` runs on every push to `main`: disable it in the fork before enabling Actions |
+| Failing for S2, S3 | S2: only `perm.settings` (`env.devup` passes, although it is judged wrong above). S3 also: `verify.deploy`, `verify.report` |
 
 ### OpenUserJS.org
 
 | Question | Answer |
 |---|---|
 | Remote agent and verifier | Not installable. There is also no test job, and the verifier only starts after one passes |
-| How tests run | There are none. No lockfile (`package-lock.json` is in `.gitignore:22`), Node `>=24.13.0 <25`, and running the app needs MongoDB and an OAuth application. The first task has to build a test harness |
+| How tests run | There are none. No lockfile (`package-lock.json` is in `.gitignore:22`), Node `>=24.13.0 <25`, and running the app needs MongoDB and an OAuth application. A person has to build a test harness first: nothing is dispatched below S2 |
 | Where issues come from | 80 open issues upstream, none with an acceptance criteria section |
 | Also | `manage-unlabeled-issues.yml` closes and locks a new issue that has no label and was not opened by an owner or member; `agent-task.yml` sets no label. Default branch is `master` |
+| Failing for S2, S3 | S2: `env.devup`, `verify.tests`, `perm.settings`. S3 also: `verify.deploy`, `verify.report` |
 
 ### jev-web-analyzer
 
 | Question | Answer |
 |---|---|
-| Remote agent and verifier | Not installable. A CI workflow with a test job has to be written first |
+| Remote agent and verifier | Not installable. A CI workflow has to be written first; the verifier looks for `ci.yml`, named `ci`, with a job `test` |
 | How tests run | `pnpm install`, then `pnpm test`, `pnpm type-check`, `pnpm lint`, `pnpm build`. No test file reads `AI_GATEWAY_API_KEY`; whether they pass without it was not run |
 | Where issues come from | 2 open issues upstream, one with acceptance criteria: fewer than the five tasks needed, so the maintainer has to write them |
 | Also | The README already has the architecture and check commands to copy into `CLAUDE.md` |
+| Failing for S2, S3 | S2: `env.devup`, `verify.tests`, `perm.settings`. The tests exist, so `verify.tests` needs a file under one of the five fixed paths or a fix in agentintern (problem 4). S3 also: `verify.ci`, `verify.deploy`, `verify.report` |
