@@ -360,3 +360,11 @@ def test_colocated_tests_do_not_satisfy_the_test_command_check(cfg):
     r = audit.run(cfg)
     assert _check(r, "knowledge.commands").status == "fail"
     assert r.stage == "S1"
+
+
+def test_deleted_but_still_tracked_test_file_does_not_count(cfg):
+    test_file = cfg.root / "foo.test.ts"
+    test_file.write_text("")
+    subprocess.run(["git", "-C", str(cfg.root), "add", "foo.test.ts"], check=True)
+    test_file.unlink()
+    assert _check(audit.run(cfg), "verify.tests").status == "fail"

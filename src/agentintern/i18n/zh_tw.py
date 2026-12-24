@@ -43,7 +43,7 @@ MESSAGES = {
     "check.env.worktree.missing": "有 .env 但沒有 .worktreeinclude，worktree 裡的 agent 拿不到設定",
     "check.verify.tests.title": "自動化測試",
     "check.verify.tests.hint": "新增自動化測試",
-    "check.verify.tests.missing": "找不到測試目錄",
+    "check.verify.tests.missing": "找不到測試目錄或測試檔",
     "check.perm.settings.title": "工具權限 allowlist",
     "check.perm.settings.hint": "在 .claude/settings.json 新增工具權限白名單",
     "check.perm.settings.missing": "沒有 .claude/settings.json（工具權限沒有收斂）",

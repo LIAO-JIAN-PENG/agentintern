@@ -43,7 +43,7 @@ MESSAGES = {
     "check.env.worktree.missing": ".env exists but there is no .worktreeinclude, so agents in a worktree cannot get the config",
     "check.verify.tests.title": "automated tests",
     "check.verify.tests.hint": "add an automated test suite",
-    "check.verify.tests.missing": "no test directory found",
+    "check.verify.tests.missing": "no test directory or test file found",
     "check.perm.settings.title": "tool permission allowlist",
     "check.perm.settings.hint": "add a tool permission allowlist in .claude/settings.json",
     "check.perm.settings.missing": "no .claude/settings.json (tool permissions are not narrowed)",

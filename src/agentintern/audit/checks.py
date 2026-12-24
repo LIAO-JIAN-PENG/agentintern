@@ -113,7 +113,7 @@ def _colocated_test(root: Path) -> str | None:
         check=False,
     )
     for name in map(os.fsdecode, listing.stdout.split(b"\0")):
-        if TEST_FILE_RE.search(name) and not _is_third_party(root, Path(name)):
+        if TEST_FILE_RE.search(name) and (root / name).is_file() and not _is_third_party(root, Path(name)):
             return name
     return None
 
