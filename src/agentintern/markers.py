@@ -15,7 +15,7 @@ ROUTINE_CLASSIFY = re.compile(r"<!-- agentintern:classify verdict=routine\b")
 PULL = re.compile(r"<!-- agentintern:pull\b")
 HANDOFF = re.compile(r"<!-- agentintern:handoff\b")
 CLASSIFY = re.compile(r"<!-- agentintern:classify[^>]*-->")
-CLASSIFY_TYPE = re.compile(r"<!-- agentintern:classify [^>]*?\btype=([a-z]+)[^>]*-->")
+CLASSIFY_TYPE = re.compile(r"<!-- agentintern:classify verdict=\w+ risk=\w+ type=([a-z]+) -->")
 USAGE = re.compile(r"<!-- agentintern:usage((?: \w+=\S*)*) -->")
 AGENT_REPORT = re.compile(r"<!-- agentintern:(blocked|verify|classify)[^>]*-->")
 

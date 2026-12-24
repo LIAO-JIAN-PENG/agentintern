@@ -1,4 +1,5 @@
 import json
+import time
 
 import pytest
 
@@ -156,3 +157,14 @@ def test_cli_comment_records_the_type(cfg, alm, monkeypatch):
 ])
 def test_crlf_bodies_from_the_web_form_are_read(body, expected):
     assert task_type(body) == expected
+
+
+def test_type_record_is_read_by_its_exact_format_in_a_long_comment(cfg, alm):
+    tid = _task(alm, cfg, _record("bug"), "<!-- agentintern:classify type=" + "a" * 200_000)
+    tasks = [alm.get(tid)]
+
+    started = time.perf_counter()
+    m = metrics.compute(tasks, cfg)
+
+    assert time.perf_counter() - started < 1
+    assert m.accepted_by_type == {"bug": 1}
