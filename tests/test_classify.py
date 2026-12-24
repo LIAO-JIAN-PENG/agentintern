@@ -65,6 +65,8 @@ def test_keyword_inside_another_word_does_not_need_s3(criterion):
     "the UI shows 10 rows",
     "the ui shows 10 rows",
     "the GUI shows 10 rows",
+    "the WebUI shows 10 rows",
+    "the webui shows 10 rows",
     "the output shows in both browsers",
     "the e2e test passes",
     "`staging_url` returns 200",

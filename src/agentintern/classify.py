@@ -32,7 +32,7 @@ OBSERVABLE = re.compile(
 MEDIUM_RISK_SCOPE = 5
 NO_CRITERIA = i18n.t(i18n.DEFAULT, "classify.reason.no_criteria")
 NEEDS_INTEGRATION = re.compile(
-    r"畫面|頁面|截圖|瀏覽器|部署|測試環境|整合|跨服務|(?<![a-z0-9])(?:g?uis?|browsers?|e2e|staging)(?![a-z0-9])",
+    r"畫面|頁面|截圖|瀏覽器|部署|測試環境|整合|跨服務|(?<![a-z0-9])(?:(?:g|web)?uis?|browsers?|e2e|staging)(?![a-z0-9])",
     re.IGNORECASE,
 )
 
