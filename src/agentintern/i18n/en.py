@@ -258,6 +258,7 @@ MESSAGES = {
     "eval.not_finished": "task #{task} is not finished (no accept marker and no blocked report); nothing captured",
     "eval.no_dispatch": "task #{task} has no dispatch signal (routine classification or pull); cannot determine base",
     "eval.no_base": "no commit on origin/main before {time}; cannot determine base",
+    "init.outside_root": "✖ {file}: not written, it resolves to a path outside the repository",
     "eval.exists": "{path} already exists (use --force to overwrite)",
     "eval.captured": "captured #{task} → {path} (outcome: {outcome}, base: {base})",
     "eval.expected.criterion": "the verify report has a criterion matching: {text}",
