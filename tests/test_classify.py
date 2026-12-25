@@ -49,6 +49,34 @@ def test_ui_criteria_need_s3():
     assert classify(body, "S2", HIGH).required_stage == "S3"
 
 
+@pytest.mark.parametrize("criterion", [
+    "`make build` returns exit code 0",
+    "the response contains the required field",
+    "the guide file lists every command",
+    "the test suite returns exit code 0",
+    "git shows no unstaging message",
+    "the `.browserslistrc` file contains a target",
+])
+def test_keyword_inside_another_word_does_not_need_s3(criterion):
+    assert classify(f"## Acceptance criteria\n- {criterion}\n", "S2", HIGH).required_stage == "S2"
+
+
+@pytest.mark.parametrize("criterion", [
+    "the UI shows 10 rows",
+    "the ui shows 10 rows",
+    "the GUI shows 10 rows",
+    "the WebUI shows 10 rows",
+    "the webui shows 10 rows",
+    "the output shows in both browsers",
+    "the e2e test passes",
+    "`staging_url` returns 200",
+    "調整UI樣式後列出 10 列",
+    "畫面顯示 10 列",
+])
+def test_integration_keyword_as_a_word_needs_s3(criterion):
+    assert classify(f"## Acceptance criteria\n- {criterion}\n", "S2", HIGH).required_stage == "S3"
+
+
 def test_issue_form_plain_text_block():
     body = "### Acceptance criteria\n\noutput contains a stage field\n\n### Scope\n\n_No response_\n"
     r = classify(body, "S2", HIGH)
