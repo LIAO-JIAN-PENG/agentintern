@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
@@ -48,6 +50,10 @@ CI_TEST_RE = re.compile(
     r"\b(pytest|mvn\b[^\n]*\b(test|verify)|gradlew?\b[^\n]*\btest|npm (run )?test|vitest|go test|cargo test|make test)\b"
 )
 ARCH_RE = re.compile(r"(?im)^#+\s*.*(架構|architecture|structure|分層|layout)")
+TEST_FILE_RE = re.compile(
+    r"(^|/)(__tests__/.+|test_[^/]*\.py|[^/]*_test\.(py|go)|[^/]*\.(test|spec)\.([cm]?[jt]sx?|vue|svelte|coffee))$"
+)
+THIRD_PARTY_DIRS = {"node_modules", "vendor", "dist", "build", ".venv", "venv"}
 
 CheckFn = Callable[[Path, Config], tuple[str, str]]
 
@@ -96,10 +102,28 @@ def c_env_worktree(root: Path, cfg: Config):
     return FAIL, say(cfg, "env.worktree.missing")
 
 
+def _is_third_party(root: Path, rel: Path) -> bool:
+    return any(d.name in THIRD_PARTY_DIRS or (root / d / "pyvenv.cfg").exists() for d in rel.parents[:-1])
+
+
+def _colocated_test(root: Path) -> str | None:
+    listing = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        capture_output=True,
+        check=False,
+    )
+    for name in map(os.fsdecode, listing.stdout.split(b"\0")):
+        if TEST_FILE_RE.search(name) and (root / name).is_file() and not _is_third_party(root, Path(name)):
+            return name
+    return None
+
+
 def c_verify_tests(root: Path, cfg: Config):
     for d in ("tests", "test", "src/test", "__tests__", "spec"):
         if (root / d).is_dir() and any((root / d).rglob("*")):
             return PASS, f"{d}/"
+    if found := _colocated_test(root):
+        return PASS, found
     return FAIL, say(cfg, "verify.tests.missing")
 
 
