@@ -74,8 +74,8 @@ agentintern auto-dispatch --dry-run  # which routine issues [dispatch] auto_risk
 
 ## Claude Code plugin
 
-`plugin/` gives the agent its side of the process. Install the CLI first (the hooks call `agentintern`), then load the
-plugin from a clone of this repo:
+`plugin/` gives the agent its side of the process. Install the CLI first, either on `PATH` or in your project's `.venv`
+(`.venv/bin/pip install /path/to/agentintern`), then load the plugin from a clone of this repo:
 
 ```bash
 claude --plugin-dir /path/to/agentintern/plugin
@@ -87,6 +87,11 @@ claude --plugin-dir /path/to/agentintern/plugin
 | Skills `verify-report`, `blocked-report` | write the report the agent has to deliver before stopping |
 | Agents `verifier`, `reviewer` | check acceptance criteria with evidence; review a change before a human does |
 | Hooks | audit log and deny policy before every tool call; report check on stop |
+
+The hooks run the `agentintern` on `PATH`. Without one they run `.venv/bin/agentintern` from the first of these that has
+it: the directory the session started in, the repository (or worktree) root, the main checkout of a git worktree. When
+none has it, each hook shows a one-line notice and lets the work continue without logging or checking anything. This
+repo's `.claude/settings.json` uses the same command.
 
 ## Commands
 
