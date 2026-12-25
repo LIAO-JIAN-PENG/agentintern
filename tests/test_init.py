@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -61,3 +62,12 @@ def test_init_command_lists_refused_files_and_fails(repo, outside, capsys):
     captured = capsys.readouterr()
     assert "+ CLAUDE.md" in captured.out
     assert ".gitignore: not written" in captured.err
+
+
+def test_init_keeps_the_local_audit_log_out_of_git(repo):
+    scaffold.init(repo)
+
+    ignored = subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", ".agentintern/audit/actions.jsonl"],
+                             check=False)
+
+    assert ignored.returncode == 0

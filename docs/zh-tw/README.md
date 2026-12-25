@@ -72,8 +72,8 @@ agentintern auto-dispatch --dry-run  # 列出 [dispatch] auto_risk 會自動派�
 
 ## Claude Code plugin
 
-`plugin/` 提供流程中 agent 那一端的能力。先安裝 CLI，裝在 `PATH` 或專案的 `.venv` 都可以
-（`.venv/bin/pip install /path/to/agentintern`），再從本 repo 的 clone 載入 plugin：
+`plugin/` 提供流程中 agent 那一端的能力。先安裝 CLI，裝在 `PATH` 或專案的 `.venv` 都可以，
+再從本 repo 的 clone 載入 plugin：
 
 ```bash
 claude --plugin-dir /path/to/agentintern/plugin
@@ -173,4 +173,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:15cafef1e77746c8 -->
+<!-- translated-from: README.md sha256:6f84fc3258b16198 -->

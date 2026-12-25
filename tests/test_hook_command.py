@@ -49,6 +49,11 @@ def test_plugin_and_project_settings_use_the_same_command(event):
     assert command(CONFIGS[0], event) == command(CONFIGS[1], event)
 
 
+@pytest.mark.parametrize("config", CONFIGS, ids=lambda p: p.name)
+def test_both_hooks_differ_only_in_their_name(config):
+    assert command(config, "PreToolUse").replace("pre-tool-use", "stop") == command(config, "Stop")
+
+
 @pytest.mark.parametrize("event", HOOKS)
 def test_finds_the_project_venv_and_passes_everything_through(project, event):
     install(project / ".venv/bin", "venv")
@@ -76,6 +81,25 @@ def test_finds_the_venv_from_a_subdirectory(project, cwd, declared):
     done = run("Stop", project / cwd, None if declared is None else project / declared)
 
     assert done.stdout.startswith("venv hook stop\n")
+
+
+def test_the_session_directory_venv_wins_over_the_repository_root_one(project):
+    install(project / ".venv/bin", "root")
+    install(project / "src/.venv/bin", "session")
+
+    done = run("Stop", project, project / "src")
+
+    assert done.stdout.startswith("session hook stop\n")
+
+
+@pytest.mark.parametrize("declared", [True, False])
+def test_finds_the_venv_of_a_directory_outside_git(tmp_path, declared):
+    plain = tmp_path / "plain project"
+    install(plain / ".venv/bin", "plain")
+
+    done = run("Stop", plain, plain if declared else None)
+
+    assert done.stdout.startswith("plain hook stop\n")
 
 
 @pytest.mark.parametrize("declared", [True, False])
@@ -109,5 +133,6 @@ def test_says_the_hook_did_not_run_and_lets_the_work_continue(project, event):
     output = json.loads(done.stdout)
     assert list(output) == ["systemMessage"]
     assert "did not run" in output["systemMessage"]
-    assert "pip install" in output["systemMessage"]
+    assert "Install it on PATH or in the project .venv" in output["systemMessage"]
+    assert "pip" not in output["systemMessage"]
     assert "\n" not in output["systemMessage"]

@@ -74,8 +74,8 @@ agentintern auto-dispatch --dry-run  # which routine issues [dispatch] auto_risk
 
 ## Claude Code plugin
 
-`plugin/` gives the agent its side of the process. Install the CLI first, either on `PATH` or in your project's `.venv`
-(`.venv/bin/pip install /path/to/agentintern`), then load the plugin from a clone of this repo:
+`plugin/` gives the agent its side of the process. Install the CLI first, either on `PATH` or in your project's `.venv`,
+then load the plugin from a clone of this repo:
 
 ```bash
 claude --plugin-dir /path/to/agentintern/plugin

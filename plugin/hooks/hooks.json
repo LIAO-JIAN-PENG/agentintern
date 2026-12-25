@@ -1,10 +1,10 @@
 {
   "hooks": {
     "PreToolUse": [
-      { "matcher": "*", "hooks": [ { "type": "command", "command": "a=$(command -v agentintern) || { p=${CLAUDE_PROJECT_DIR:-.}; for a in \"$p\"/.venv/bin/agentintern \"$(git -C \"$p\" rev-parse --show-toplevel 2>/dev/null)\"/.venv/bin/agentintern \"$(git -C \"$p\" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/..\"/.venv/bin/agentintern; do [ -x \"$a\" ] && break; done; }; [ -x \"$a\" ] && exec \"$a\" hook pre-tool-use; echo '{\"systemMessage\": \"agentintern not found on PATH or in .venv/bin, so this hook did not run. Install it with: .venv/bin/pip install <path to agentintern>\"}'" } ] }
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "a=$(command -v agentintern) || { p=${CLAUDE_PROJECT_DIR:-.}; for a in \"$p\"/.venv/bin/agentintern \"$(git -C \"$p\" rev-parse --show-toplevel 2>/dev/null)\"/.venv/bin/agentintern \"$(git -C \"$p\" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/..\"/.venv/bin/agentintern; do [ -x \"$a\" ] && break; done; }; [ -x \"$a\" ] && exec \"$a\" hook pre-tool-use; echo '{\"systemMessage\": \"agentintern not found on PATH or in .venv/bin, so this hook did not run. Install it on PATH or in the project .venv\"}'" } ] }
     ],
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "a=$(command -v agentintern) || { p=${CLAUDE_PROJECT_DIR:-.}; for a in \"$p\"/.venv/bin/agentintern \"$(git -C \"$p\" rev-parse --show-toplevel 2>/dev/null)\"/.venv/bin/agentintern \"$(git -C \"$p\" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/..\"/.venv/bin/agentintern; do [ -x \"$a\" ] && break; done; }; [ -x \"$a\" ] && exec \"$a\" hook stop; echo '{\"systemMessage\": \"agentintern not found on PATH or in .venv/bin, so this hook did not run. Install it with: .venv/bin/pip install <path to agentintern>\"}'" } ] }
+      { "hooks": [ { "type": "command", "command": "a=$(command -v agentintern) || { p=${CLAUDE_PROJECT_DIR:-.}; for a in \"$p\"/.venv/bin/agentintern \"$(git -C \"$p\" rev-parse --show-toplevel 2>/dev/null)\"/.venv/bin/agentintern \"$(git -C \"$p\" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/..\"/.venv/bin/agentintern; do [ -x \"$a\" ] && break; done; }; [ -x \"$a\" ] && exec \"$a\" hook stop; echo '{\"systemMessage\": \"agentintern not found on PATH or in .venv/bin, so this hook did not run. Install it on PATH or in the project .venv\"}'" } ] }
     ]
   }
 }
