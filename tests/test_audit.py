@@ -41,9 +41,9 @@ def test_warn_blocks_stage_only_when_asked(cfg):
 
 
 def test_init_scaffold_does_not_overwrite_and_reaches_s1(repo):
-    written = scaffold.init(repo)
+    written = scaffold.init(repo).written
     assert "CLAUDE.md" in written and ".gitignore" in written
-    assert scaffold.init(repo) == []
+    assert scaffold.init(repo).written == []
     assert audit.run(config.load(repo)).stage == "S1"
 
 

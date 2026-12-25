@@ -1,14 +1,17 @@
 from __future__ import annotations
 
-from .. import scaffold
-from .output import out
+from .. import i18n, scaffold
+from .output import err, out
 
 
 def cmd_init(a, cfg):
-    for f in scaffold.init(cfg.root, force=a.force):
+    result = scaffold.init(cfg.root, force=a.force)
+    for f in result.written:
         out(f"  + {f}")
+    for f in result.outside:
+        err(i18n.t(cfg.language, "init.outside_root", file=f))
     out("Next: fill in the architecture and build/test commands in CLAUDE.md, then run `agentintern audit`")
-    return 0
+    return 1 if result.outside else 0
 
 
 def register(sub) -> None:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import NamedTuple
 
 CONFIG = """\
 [project]
@@ -113,19 +114,34 @@ FILES = {
 GITIGNORE_LINES = [".agentintern/tasks/", ".agentintern/out/", ".agentintern/local-alm.json", ".claude/settings.local.json"]
 
 
-def init(root: Path, force: bool = False) -> list[str]:
-    written = []
+class InitResult(NamedTuple):
+    written: list[str]
+    outside: list[str]
+
+
+def _inside(root: Path, f: Path) -> bool:
+    return f.resolve().is_relative_to(root.resolve())
+
+
+def init(root: Path, force: bool = False) -> InitResult:
+    result = InitResult(written=[], outside=[])
     for rel, tpl in FILES.items():
         f = root / rel
         if f.exists() and not force:
             continue
+        if not _inside(root, f):
+            result.outside.append(rel)
+            continue
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(tpl.format(name=root.name), encoding="utf-8")
-        written.append(rel)
+        result.written.append(rel)
     gi = root / ".gitignore"
+    if not _inside(root, gi):
+        result.outside.append(".gitignore")
+        return result
     cur = gi.read_text().splitlines() if gi.exists() else []
     add = [ln for ln in GITIGNORE_LINES if ln not in cur]
     if add:
         gi.write_text("\n".join(cur + ["# agentintern", *add]) + "\n")
-        written.append(".gitignore")
-    return written
+        result.written.append(".gitignore")
+    return result
