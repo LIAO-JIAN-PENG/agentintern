@@ -72,7 +72,8 @@ agentintern auto-dispatch --dry-run  # 列出 [dispatch] auto_risk 會自動派�
 
 ## Claude Code plugin
 
-`plugin/` 提供流程中 agent 那一端的能力。先安裝 CLI（hooks 會呼叫 `agentintern`），再從本 repo 的 clone 載入 plugin：
+`plugin/` 提供流程中 agent 那一端的能力。先安裝 CLI，裝在 `PATH` 或專案的 `.venv` 都可以，
+再從本 repo 的 clone 載入 plugin：
 
 ```bash
 claude --plugin-dir /path/to/agentintern/plugin
@@ -84,6 +85,10 @@ claude --plugin-dir /path/to/agentintern/plugin
 | Skills `verify-report`、`blocked-report` | 產出 agent 結束前必須交的報告 |
 | Agents `verifier`、`reviewer` | 逐條以證據驗證驗收條件；在人之前先 review 變更 |
 | Hooks | 每次 tool call 前做稽核紀錄與 deny policy；停止時檢查報告 |
+
+hooks 會執行 `PATH` 上的 `agentintern`。`PATH` 上沒有時，依下列順序找第一個有 `.venv/bin/agentintern` 的位置：
+session 啟動時的目錄、repo（或 worktree）根目錄、git worktree 的主 checkout。都沒有時，每個 hook 顯示一行提示，
+讓工作繼續進行，不做紀錄也不做檢查。本 repo 的 `.claude/settings.json` 用同一行指令。
 
 ## 指令一覽
 
@@ -168,4 +173,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:2c7db7130bddcce9 -->
+<!-- translated-from: README.md sha256:6f84fc3258b16198 -->

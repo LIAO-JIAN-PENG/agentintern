@@ -111,7 +111,10 @@ FILES = {
     ".github/ISSUE_TEMPLATE/agent-task.yml": ISSUE_TEMPLATE,
 }
 
-GITIGNORE_LINES = [".agentintern/tasks/", ".agentintern/out/", ".agentintern/local-alm.json", ".claude/settings.local.json"]
+GITIGNORE_LINES = [
+    ".agentintern/tasks/", ".agentintern/out/", ".agentintern/audit/", ".agentintern/local-alm.json",
+    ".claude/settings.local.json",
+]
 
 
 class InitResult(NamedTuple):
