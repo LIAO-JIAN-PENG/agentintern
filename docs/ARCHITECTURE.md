@@ -134,7 +134,8 @@ one, and the classify comment lists a value that is not accepted. After editing 
 Without a declared type, the first of these that applies decides:
 
 - a `Caused by` line or a section with reproduction steps: `bug`
-- every scope item names a path, and all are documentation paths: `docs`; all are CI or config paths: `ci`
+- every scope item names a path, and all are documentation paths: `docs`; all are CI or config paths: `ci`. In an item
+  that already names a file, end a directory with `/`
 - the `Goal` section starts with a verb such as "Add" (`feature`) or "Fix" (`bug`)
 
 `weekly` and `metrics --json` count accepted and first-pass tasks per type, read from the latest classify record (see

@@ -122,7 +122,7 @@ marker。
 沒有指定時，依下列順序取第一個符合的：
 
 - 有 `Caused by` 那一行，或有重現步驟的段落：`bug`
-- 每個 scope 項目都寫了路徑，而且全是文件路徑：`docs`；全是 CI 或設定檔路徑：`ci`
+- 每個 scope 項目都寫了路徑，而且全是文件路徑：`docs`；全是 CI 或設定檔路徑：`ci`。同一項目已寫檔案時，目錄要以 `/` 結尾
 - `Goal` 段落以「新增」這類動詞開頭（`feature`），或以「修正」這類動詞開頭（`bug`）
 
 `weekly` 與 `metrics --json` 依類型計算 accepted 數和一次通過數，取自最新一筆 classify 紀錄（採計哪些來源見上文）。沒有紀錄的
@@ -154,4 +154,4 @@ PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:613655bae6005227 -->
+<!-- translated-from: ARCHITECTURE.md sha256:7fbf1394c793e213 -->

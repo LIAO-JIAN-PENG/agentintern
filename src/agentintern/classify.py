@@ -51,7 +51,7 @@ BUG_VERB = re.compile(r"(?i)^(?:修正|修復|修掉|修好|修\s*bug|fix\b)")
 FEATURE_VERB = re.compile(r"(?i)^(?:新增|加入|支援|(?:add|support|introduce|implement)\b)")
 CONFIG_FILE = re.compile(r"(?:^|/)[^/]*\.(?:toml|ya?ml|cfg|ini)$")
 FILE_EXTENSION = re.compile(r"\.[A-Za-z][A-Za-z0-9_]*$")
-DOTTED_ABBREVIATION = re.compile(r"(?:[A-Za-z]\.)+[A-Za-z]")
+DOTTED_PROSE = re.compile(r"(?:[A-Za-z]\.)+[A-Za-z]|[vV]?\d+(?:\.\d+)*\.[xX]")
 REJECTED_TYPE_LENGTH = 40
 REJECTED_TYPES_SHOWN = 3
 MEDIUM_RISK_SCOPE = 5
@@ -193,8 +193,10 @@ def _declared_types(body: str) -> tuple[TaskType | None, list[str]]:
     values = [m.group("value") for m in TYPE_LINE.finditer(text)] + _section(text, TYPE_HEADING)[:1]
     names = [" ".join(v.replace("`", "").strip(" \t*_.。").split()) for v in values]
     accepted = next((TYPE_ALIASES[n.lower()] for n in names if n.lower() in TYPE_ALIASES), None)
-    rejected = dict.fromkeys(n[:REJECTED_TYPE_LENGTH] for n in names if n and n.lower() not in TYPE_ALIASES)
-    return accepted, list(rejected)[:REJECTED_TYPES_SHOWN]
+    if accepted:
+        return accepted, []
+    rejected = dict.fromkeys(n[:REJECTED_TYPE_LENGTH] for n in names if n)
+    return None, list(rejected)[:REJECTED_TYPES_SHOWN]
 
 
 def _is_docs_path(path: str) -> bool:
@@ -206,11 +208,12 @@ def _is_ci_path(path: str) -> bool:
 
 
 def _is_file_or_directory(token: str) -> bool:
-    return token.endswith("/") or bool(FILE_EXTENSION.search(token) and not DOTTED_ABBREVIATION.fullmatch(token))
+    return token.endswith("/") or bool(FILE_EXTENSION.search(token) and not DOTTED_PROSE.fullmatch(token))
 
 
 def _entry_paths(entry: str) -> list[str]:
-    tokens = [t.removeprefix("./").rstrip(".。") for t in path_tokens([entry])]
+    words = (t.removeprefix("./").rstrip(".。") for t in path_tokens([entry]))
+    tokens = [t for t in words if t.strip("/")]
     return [t for t in tokens if _is_file_or_directory(t)] or [t for t in tokens if "/" in t]
 
 
@@ -221,8 +224,6 @@ def _scope_paths(scope: list[str]) -> list[str]:
 
 def judge_task_type(body: str, scope: list[str]) -> TaskType:
     text = NOT_PROSE.sub(lambda m: "code" if m[1] else "", body.replace("\r\n", "\n"))
-    if declared := _declared_types(body)[0]:
-        return declared
     if CAUSED_BY_RE.search(text) or _section(text, REPRO_HEADING):
         return "bug"
     paths = _scope_paths(scope)
@@ -242,6 +243,7 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
     crits = [judge_criterion(t, language) for t in _section(body, AC_HEADING)]
     scope = paths if paths is not None else _section(body, SCOPE_HEADING)
     scope = [s.strip("` ") for s in scope]
+    declared_type, rejected_types = _declared_types(body)
     risky = match_risk(scope, high_globs)
     reasons: list[str] = []
     sugg: list[str] = []
@@ -296,6 +298,6 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
         suggestions=sugg,
         prerequisites=prereqs,
         language=language,
-        task_type=judge_task_type(body, scope),
-        rejected_types=_declared_types(body)[1],
+        task_type=declared_type or judge_task_type(body, scope),
+        rejected_types=rejected_types,
     )

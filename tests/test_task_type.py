@@ -271,3 +271,33 @@ def test_unaccepted_types_are_capped_in_length_and_number():
 ])
 def test_type_hint_names_the_command_to_rerun(language, command):
     assert command in classify(CRITERIA, "S3", [], language=language).to_markdown()
+
+
+@pytest.mark.parametrize(("entry", "expected"), [
+    ("docs/ARCHITECTURE.md、src/auth", "docs"),
+    ("docs/README.md, docker/Dockerfile", "docs"),
+    ("docs/ARCHITECTURE.md、src/auth/", "unknown"),
+])
+def test_directory_beside_a_file_in_one_item_counts_only_with_a_trailing_slash(entry, expected):
+    assert task_type(f"## Scope\n- {entry}\n") == expected
+
+
+@pytest.mark.parametrize("body", [
+    "Type: docs\n\ntype: string\n",
+    "type: string\n\nType: docs\n",
+    "### Type\n\nType: docs\n",
+])
+def test_unaccepted_value_is_not_reported_beside_an_accepted_one(body):
+    result = classify(body, "S3", [])
+
+    assert result.task_type == "docs"
+    assert result.rejected_types == []
+
+
+@pytest.mark.parametrize("entry", [
+    "docs/ROADMAP.md（v0.4.x 段落）",
+    "docs/ROADMAP.md (1.x notes)",
+    "docs/ARCHITECTURE.md / docs/zh-tw/ARCHITECTURE.md",
+])
+def test_version_series_and_a_lone_slash_are_not_paths(entry):
+    assert task_type(f"### Goal\n新增一段\n\n## Scope\n- {entry}\n") == "docs"
