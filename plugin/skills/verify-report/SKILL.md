@@ -30,6 +30,7 @@ Write `.agentintern/out/verify.json`:
 
 - `criteria` map one-to-one to the issue's acceptance criteria, **copied verbatim**; never add, drop or reword them.
 - `pass` always needs evidence (test name, screenshot, log excerpt path).
+- `evidence` is always a list. `report validate` fails when a `*.py::name` or `tests/….py` in it does not exist; it does not run the test or check other text.
 - `fail` / `skip` always need a note. Never hide failures; putting them first is fine.
 - Compute `change` with `git diff --stat origin/main...HEAD`; check `sensitive_paths` against `risk.high_paths` in `.agentintern/config.toml`.
 - Risk: touches a sensitive path → high; more than 5 files → medium; otherwise → low.

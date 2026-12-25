@@ -130,6 +130,8 @@ MESSAGES = {
 
     "report.field_header": "| 欄位 | 內容 |\n|---|---|",
     "report.draft.unverified": "待驗證",
+    "report.invalid.evidence_not_list": "criteria[{index}].evidence 必須是 list",
+    "report.invalid.missing_test": "criteria[{index}].evidence 引用的測試不存在：{ref}",
     "report.blocked.title": "## 🚧 阻塞報告 | {task}",
     "report.blocked.status": "| 狀態 | **阻塞（BLOCKED）** |",
     "report.blocked.category": "| 分類 | `{category}` |",

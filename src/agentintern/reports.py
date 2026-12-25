@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import json
 import re
 import subprocess
@@ -14,6 +15,14 @@ from .markers import marker
 from .premises import Premise
 
 PR_REPORT_BLOCK = re.compile(r"```json\s+(verify|blocked)-report\s*\n(.*?)\n```", re.DOTALL)
+URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[!-~]+")
+TEST_REF = re.compile(
+    r"([\w./-]+?\.py)(?![A-Za-z0-9_]|\.[A-Za-z0-9_])"
+    r"((?:::(?:(?![^\x00-\x7f][A-Za-z0-9_.-]+(?:/|\.py))\w)+)*)"
+    r"(?:\[[^\]]*\])?"
+)
+NON_ASCII = re.compile(r"[^\x00-\x7f]+")
+DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 EVAL_RUN_FILE = "eval-run.json"
 EVAL_RUN_DIR = "eval-run"
 RISK = ("low", "medium", "high")
@@ -37,7 +46,63 @@ def _need(d: dict, key: str, typ: type | tuple, problems: list[str], where: str 
     return v
 
 
-def validate(data: dict) -> dict:
+def _statements(body: list):
+    for node in body:
+        yield node
+        if not isinstance(node, DEFINITIONS):
+            yield from _statements([c for c in ast.iter_child_nodes(node)
+                                    if isinstance(c, (ast.stmt, ast.excepthandler, ast.match_case))])
+
+
+def _is_named(written: str, name: str) -> bool:
+    return written == name or (written.startswith(name) and not written[len(name)].isascii())
+
+
+def _may_import(statements: list, written: str) -> bool:
+    return any(a.name == "*" or _is_named(written, a.asname or a.name)
+               for s in statements if isinstance(s, (ast.Import, ast.ImportFrom)) for a in s.names)
+
+
+def _may_inherit(node: ast.AST) -> bool:
+    return isinstance(node, ast.ClassDef) and any(
+        not (isinstance(b, ast.Name) and b.id == "object") for b in node.bases)
+
+
+def _may_define(path: Path, names: list[str]) -> bool:
+    if not names:
+        return True
+    try:
+        scopes = [ast.parse(path.read_bytes())]
+    except (OSError, SyntaxError, ValueError):
+        return False
+    for name in names:
+        statements = [s for scope in scopes for s in _statements(scope.body)]
+        found = [s for s in statements if isinstance(s, DEFINITIONS) and _is_named(name, s.name)]
+        if not found:
+            return _may_import(statements, name) or any(map(_may_inherit, scopes))
+        scopes = found
+    return True
+
+
+def _referenced_path(token: str, root: Path) -> str:
+    suffixes = [token, *(token[m.end():] for m in NON_ASCII.finditer(token))]
+    ascii_start = (s for s in suffixes if s.split("/")[0] and s.split("/")[0].isascii())
+    return next((s for s in suffixes if (root / s).is_file()), next(ascii_start, token))
+
+
+def _missing_tests(evidence: list, root: Path) -> list[str]:
+    missing = []
+    for item in evidence:
+        for token, names in TEST_REF.findall(URL.sub(" ", str(item))):
+            path = _referenced_path(token, root)
+            if not names and "tests" not in Path(path).parts[:-1]:
+                continue
+            if not (root / path).is_file() or not _may_define(root / path, names.split("::")[1:]):
+                missing.append(path + names)
+    return list(dict.fromkeys(missing))
+
+
+def validate(data: dict, language: str = i18n.DEFAULT, root: Path | None = None) -> dict:
     problems: list[str] = []
     kind = data.get("kind")
     if kind not in ("blocked", "verify"):
@@ -74,6 +139,12 @@ def validate(data: dict) -> dict:
                 problems.append(f"{w}evidence: a passing criterion needs evidence (screenshot / log / test name)")
             if c.get("status") in ("fail", "skip") and not c.get("note"):
                 problems.append(f"{w}note: a failed or skipped criterion needs a reason")
+            evidence = c.get("evidence", [])
+            if not isinstance(evidence, list):
+                problems.append(i18n.t(language, "report.invalid.evidence_not_list", index=i))
+            elif root is not None:
+                problems += [i18n.t(language, "report.invalid.missing_test", index=i, ref=ref)
+                             for ref in _missing_tests(evidence, root)]
         risk = data.get("risk")
         if risk not in RISK:
             problems.append(f"risk must be {'/'.join(RISK)}")
@@ -87,12 +158,12 @@ def validate(data: dict) -> dict:
     return data
 
 
-def load(path: Path) -> dict:
+def load(path: Path, language: str = i18n.DEFAULT, root: Path | None = None) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
         raise ReportError([f"{path} is not valid JSON: {e}"]) from e
-    return validate(data)
+    return validate(data, language, root)
 
 
 def extract_from_pr(body: str) -> str | None:

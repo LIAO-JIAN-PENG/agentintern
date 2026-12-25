@@ -110,7 +110,7 @@ def cmd_report(a, cfg):
     rc = 0
     for f in files:
         try:
-            data = reports.load(f)
+            data = reports.load(f, cfg.language, cfg.root if a.action == "validate" else None)
         except reports.ReportError as e:
             rc = 1
             err(f"✖ {f}\n" + "".join(f"   - {p}\n" for p in e.problems))
