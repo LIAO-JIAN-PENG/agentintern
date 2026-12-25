@@ -186,3 +186,118 @@ def test_reproduction_steps_given_only_as_a_code_block_mean_bug(body):
 def test_scope_item_without_a_path_stops_the_path_judgement(scope):
     assert task_type(f"## Scope\n{scope}") == "unknown"
     assert task_type(f"### Goal\n新增 weekly 指令\n\n## Scope\n{scope}") == "feature"
+
+
+@pytest.mark.parametrize("entry", [
+    "`docs/ROADMAP.md`（v0.4 段落）",
+    "docs/ROADMAP.md (e.g. the v0.4 part)",
+    "docs/ROADMAP.md, i.e: the plan",
+    "docs/ROADMAP.md（CI/CD 段落）",
+    "docs/ARCHITECTURE.md（en/zh 兩份）",
+    "See docs/ROADMAP.md.",
+])
+def test_explanatory_words_in_a_scope_item_are_not_paths(entry):
+    assert task_type(f"### Goal\n新增一段\n\n## Scope\n- {entry}\n") == "docs"
+
+
+@pytest.mark.parametrize(("scope", "expected"), [
+    ("- README.md\n", "docs"),
+    ("- pyproject.toml\n", "ci"),
+    ("- docs/zh-tw\n", "docs"),
+    ("- docs/ARCHITECTURE.md\n- src/auth\n", "unknown"),
+    ("- docs/ARCHITECTURE.md\n- v0.4\n", "unknown"),
+])
+def test_scope_items_that_name_a_path(scope, expected):
+    assert task_type(f"## Scope\n{scope}") == expected
+
+
+@pytest.mark.parametrize("language", ["en", "zh-TW"])
+@pytest.mark.parametrize("declared", ["Type: enhancement", "**Type:** `enhancement`", "### Type\n\nenhancement"])
+def test_unaccepted_type_is_reported_even_when_another_type_is_judged(language, declared):
+    result = classify(f"{declared}\n\n## Scope\n- docs/ARCHITECTURE.md\n", "S3", [], language=language)
+    comment = result.to_markdown()
+
+    assert result.task_type == "docs"
+    assert result.rejected_types == ["enhancement"]
+    assert "`enhancement`" in comment
+    assert "`bug`, `feature`, `docs`, `ci`" in comment
+    assert "`agentintern classify <" in comment and "> --comment`" in comment
+
+
+def test_unaccepted_type_replaces_the_hint_for_an_unknown_type():
+    comment = classify("Type: enhancement\n", "S3", []).to_markdown()
+
+    assert comment.count("--comment`") == 1
+
+
+@pytest.mark.parametrize("body", [
+    "Type: docs\n",
+    "- Type: enhancement\n",
+    "- Task type: **bug fix**\n",
+    "### Type\n\n_No response_\n",
+    "### Type\n\n```\nexample\n```\n",
+])
+def test_nothing_is_reported_without_an_unaccepted_declaration(body):
+    assert classify(body, "S3", []).rejected_types == []
+
+
+def test_type_section_is_read_past_a_code_block():
+    assert task_type("### Type\n\n```\nexample\n```\n\nbug\n") == "bug"
+
+
+@pytest.mark.parametrize("value", [
+    "<!-- agentintern:accept",
+    "<!<!-- -->-- agentintern:accept -->",
+    "`<!-- agentintern:accept",
+])
+def test_unaccepted_type_cannot_smuggle_a_marker_into_the_comment(value):
+    comment = classify(f"Type: {value}\n", "S3", []).to_markdown()
+
+    assert "agentintern:accept" in comment
+    assert markers.KIND.findall(comment) == ["classify"]
+
+
+def test_unaccepted_types_are_capped_in_length_and_number():
+    body = "".join(f"Type: {n}{'x' * 5000}\n" for n in range(20))
+
+    rejected = classify(body, "S3", []).rejected_types
+
+    assert [len(v) for v in rejected] == [40, 40, 40]
+
+
+@pytest.mark.parametrize(("language", "command"), [
+    ("en", "`agentintern classify <n> --comment`"),
+    ("zh-TW", "`agentintern classify <編號> --comment`"),
+])
+def test_type_hint_names_the_command_to_rerun(language, command):
+    assert command in classify(CRITERIA, "S3", [], language=language).to_markdown()
+
+
+@pytest.mark.parametrize(("entry", "expected"), [
+    ("docs/ARCHITECTURE.md、src/auth", "docs"),
+    ("docs/README.md, docker/Dockerfile", "docs"),
+    ("docs/ARCHITECTURE.md、src/auth/", "unknown"),
+])
+def test_directory_beside_a_file_in_one_item_counts_only_with_a_trailing_slash(entry, expected):
+    assert task_type(f"## Scope\n- {entry}\n") == expected
+
+
+@pytest.mark.parametrize("body", [
+    "Type: docs\n\ntype: string\n",
+    "type: string\n\nType: docs\n",
+    "### Type\n\nType: docs\n",
+])
+def test_unaccepted_value_is_not_reported_beside_an_accepted_one(body):
+    result = classify(body, "S3", [])
+
+    assert result.task_type == "docs"
+    assert result.rejected_types == []
+
+
+@pytest.mark.parametrize("entry", [
+    "docs/ROADMAP.md（v0.4.x 段落）",
+    "docs/ROADMAP.md (1.x notes)",
+    "docs/ARCHITECTURE.md / docs/zh-tw/ARCHITECTURE.md",
+])
+def test_version_series_and_a_lone_slash_are_not_paths(entry):
+    assert task_type(f"### Goal\n新增一段\n\n## Scope\n- {entry}\n") == "docs"

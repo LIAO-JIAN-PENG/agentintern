@@ -112,11 +112,17 @@ agent 請用專用身分（GitHub App 或 machine user），不要用個人帳�
 ## 任務類型
 
 `classify` 會給每個任務一個類型（`bug`、`feature`、`docs`、`ci` 或 `unknown`），`classify --comment` 會把它記在 classify
-marker。要自己指定，就在 issue 內文寫一行 `Type: docs`（`類型：文件` 也可以），或加一個 `### Type` 段落；指定的類型優先於
-自動判斷。沒有指定時，依下列順序取第一個符合的：
+marker。
+
+要自己指定，就在 issue 內文獨立寫一行 `Type: <值>`（`類型：<值>` 也可以），前面不加清單符號（`- Type: docs` 不會被讀取），
+或加一個內容是該值的 `### Type` 段落。可用的值是 `bug`、`feature`、`docs`、`ci`；`bug fix`、`documentation`、`ci and config`、
+`修 bug`、`新功能`、`文件`、`CI 與設定` 意思相同。指定的類型優先於自動判斷；不接受的值會列在分類留言。改完 issue 要重跑
+`agentintern classify <編號> --comment`：`weekly` 讀的是紀錄，不是 issue。
+
+沒有指定時，依下列順序取第一個符合的：
 
 - 有 `Caused by` 那一行，或有重現步驟的段落：`bug`
-- 每個 scope 項目都是文件路徑：`docs`；每個項目都是 CI 或設定檔路徑：`ci`
+- 每個 scope 項目都寫了路徑，而且全是文件路徑：`docs`；全是 CI 或設定檔路徑：`ci`。同一項目已寫檔案時，目錄要以 `/` 結尾
 - `Goal` 段落以「新增」這類動詞開頭（`feature`），或以「修正」這類動詞開頭（`bug`）
 
 `weekly` 與 `metrics --json` 依類型計算 accepted 數和一次通過數，取自最新一筆 classify 紀錄（採計哪些來源見上文）。沒有紀錄的
@@ -148,4 +154,4 @@ PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:78162ff37ed84fa2 -->
+<!-- translated-from: ARCHITECTURE.md sha256:7fbf1394c793e213 -->

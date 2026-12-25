@@ -123,11 +123,19 @@ Only tasks accepted at least 14 days ago are counted, in both numbers. The count
 ## Task type
 
 `classify` gives every task a type (`bug`, `feature`, `docs`, `ci` or `unknown`), and `classify --comment` records it in
-the classify marker. To set it yourself, put a line such as `Type: docs` in the issue body, or add a `### Type` section;
-a declared type wins over the judged one. Otherwise the first of these that applies decides:
+the classify marker.
+
+To set it yourself, write `Type: <value>` on its own line in the issue body, without a list marker (`- Type: docs` is not
+read), or add a `### Type` section holding the value. The accepted values are `bug`, `feature`, `docs` and `ci`; `bug fix`,
+`documentation`, `ci and config`, `修 bug`, `新功能`, `文件` and `CI 與設定` mean the same. A declared type wins over the judged
+one, and the classify comment lists a value that is not accepted. After editing the issue, run
+`agentintern classify <n> --comment` again: `weekly` reads the record, not the issue.
+
+Without a declared type, the first of these that applies decides:
 
 - a `Caused by` line or a section with reproduction steps: `bug`
-- every scope item is a documentation path: `docs`; every item is a CI or config path: `ci`
+- every scope item names a path, and all are documentation paths: `docs`; all are CI or config paths: `ci`. In an item
+  that already names a file, end a directory with `/`
 - the `Goal` section starts with a verb such as "Add" (`feature`) or "Fix" (`bug`)
 
 `weekly` and `metrics --json` count accepted and first-pass tasks per type, read from the latest classify record (see
