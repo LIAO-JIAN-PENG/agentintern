@@ -120,6 +120,19 @@ when either of these happens in that window:
 Only tasks accepted at least 14 days ago are counted, in both numbers. The count covers the issues read (`--limit`,
 300 by default) and the latest 1000 merged pull requests, not the `--days` window.
 
+## Task type
+
+`classify` gives every task a type (`bug`, `feature`, `docs`, `ci` or `unknown`), and `classify --comment` records it in
+the classify marker. To set it yourself, put a line such as `Type: docs` in the issue body, or add a `### Type` section;
+a declared type wins over the judged one. Otherwise the first of these that applies decides:
+
+- a `Caused by` line or a section with reproduction steps: `bug`
+- every scope item is a documentation path: `docs`; every item is a CI or config path: `ci`
+- the `Goal` section starts with a verb such as "Add" (`feature`) or "Fix" (`bug`)
+
+`weekly` and `metrics --json` count accepted and first-pass tasks per type, read from the latest classify record (see
+"Whose records count"). A task without a record is `unknown`, even when its issue declares a type.
+
 ## Independent verifier (advisory)
 
 When `ci` passes on an `agent/*` PR of this repo, `verifier.yml` runs a second agent that did not write the change. It

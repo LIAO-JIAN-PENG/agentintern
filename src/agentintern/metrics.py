@@ -10,10 +10,12 @@ from functools import partial
 
 from . import i18n
 from .alm import Comment, Source, Task
+from .classify import CAUSED_BY_RE, TASK_TYPES, UNKNOWN_TYPE
 from .config import Config
 from .markers import (
     ACCEPT,
     BLOCKED,
+    CLASSIFY_TYPE,
     HANDOFF,
     PULL,
     REWORK,
@@ -28,9 +30,6 @@ from .premises import Premise
 
 INTERVENE_RE = re.compile(r"(?im)^/(?:intervention|介入)\s+(\d+)\s*(m|min|分|分鐘|h|hr|小時)?")
 HOUR_UNITS = ("h", "hr", "小時")
-CAUSED_BY_RE = re.compile(
-    r"(?im)^(?:caused by:[ \t]*(?=#)|### caused by\s+(?=#?\d))(#?\d+(?:[ \t]*,[ \t]*#?\d+)*)"
-)
 OBSERVATION = timedelta(days=14)
 
 
@@ -83,6 +82,8 @@ class Metrics:
     observed: int = 0
     issues_read: int = 0
     untrusted_ignored: int = 0
+    first_pass_by_type: dict[str, int] = field(default_factory=dict)
+    accepted_by_type: dict[str, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -91,6 +92,11 @@ class Metrics:
 def _is_agent_task(t: Task, L: dict) -> bool:
     agent_labels = {L["ready"], L["in_progress"], L["review"], L["blocked"], L["accepted"], L["rejected"], L["human"]}
     return bool(agent_labels & set(t.labels)) or any(has_dispatch_signal(c) for c in t.comments)
+
+
+def task_type(t: Task) -> str:
+    recorded = next((found[1] for c in reversed(t.comments) if (found := find(CLASSIFY_TYPE, c))), UNKNOWN_TYPE)
+    return recorded if recorded in TASK_TYPES else UNKNOWN_TYPE
 
 
 def _handoff_minutes(t: Task) -> int:
@@ -220,6 +226,8 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
     first_pass = 0
     accepted_by_model: Counter = Counter()
     first_pass_by_model: Counter = Counter()
+    accepted_by_type: Counter = Counter()
+    first_pass_by_type: Counter = Counter()
     leads: list[float] = []
     interventions: list[int] = []
     touches: list[int] = []
@@ -252,6 +260,9 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
             passed = reworks == 0 and not blocks
             if passed:
                 first_pass += 1
+            kind = task_type(t)
+            accepted_by_type[kind] += 1
+            first_pass_by_type[kind] += passed
             if model:
                 accepted_by_model[model] += 1
                 first_pass_by_model[model] += passed
@@ -283,6 +294,9 @@ def compute(tasks: list[Task], cfg: Config, days: int = 7, now: datetime | None 
     m.first_pass_rate_by_model = {
         k: round(first_pass_by_model[k] / n, 3) for k, n in sorted(accepted_by_model.items())
     }
+    kinds = [k for k in (*TASK_TYPES, UNKNOWN_TYPE) if k in accepted_by_type]
+    m.accepted_by_type = {k: accepted_by_type[k] for k in kinds}
+    m.first_pass_by_type = {k: first_pass_by_type[k] for k in kinds}
     if m.dispatched:
         m.blocked_rate = round(m.blocked / m.dispatched, 3)
     if leads:
@@ -314,6 +328,10 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
     by_model = " | ".join(
         say("weekly.rate_of", rate=_pct(v), name=k, passed=m.first_pass_by_model[k], total=m.accepted_by_model[k])
         for k, v in m.first_pass_rate_by_model.items()) or "—"
+    by_type = " | ".join(
+        say("weekly.rate_of", rate=_pct(m.first_pass_by_type[k] / n), name=say(f"task_type.{k}"),
+            passed=m.first_pass_by_type[k], total=n)
+        for k, n in m.accepted_by_type.items()) or "—"
     first_pass = "—" if m.first_pass_rate is None else say(
         "weekly.rate_counts", rate=_pct(m.first_pass_rate), passed=m.first_pass, total=m.accepted)
     cost = "—" if m.cost_per_accepted_usd is None else say(
@@ -328,6 +346,7 @@ def weekly(m: Metrics, stage: str, target: str, weakest: list[str], project: str
             in_progress=m.in_progress),
         say("weekly.first_pass", value=first_pass),
         say("weekly.first_pass_by_model", value=by_model),
+        say("weekly.first_pass_by_type", value=by_type),
         say("weekly.post_accept", value=after_accept),
         say("weekly.blocked_rate", value=_pct(m.blocked_rate)),
         say("weekly.lead_time", value=lead),

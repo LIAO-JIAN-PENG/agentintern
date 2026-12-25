@@ -29,6 +29,27 @@ OBSERVABLE = re.compile(
     r"label|comment|檔案|file|指令|command|ms\b|秒|狀態|列出|`[^`]+`)",
     re.IGNORECASE,
 )
+TaskType = Literal["bug", "feature", "docs", "ci", "unknown"]
+TASK_TYPES: tuple[TaskType, ...] = ("bug", "feature", "docs", "ci")
+UNKNOWN_TYPE: TaskType = "unknown"
+TYPE_ALIASES: dict[str, TaskType] = {
+    "bug": "bug", "bug fix": "bug", "修 bug": "bug", "修bug": "bug",
+    "feature": "feature", "新功能": "feature",
+    "docs": "docs", "documentation": "docs", "文件": "docs",
+    "ci": "ci", "ci and config": "ci", "ci 與設定": "ci", "ci與設定": "ci",
+}
+TYPE_NAME = r"(?:task type|type|任務類型|類型)"
+TYPE_LINE = re.compile(rf"(?im)^(?:\*\*)?{TYPE_NAME}(?:\*\*)?[ \t]*[:：](?:\*\*)?[ \t]*(?P<value>.+)$")
+TYPE_HEADING = re.compile(rf"(?im)^#{{1,6}}[ \t]*{TYPE_NAME}[ \t]*$")
+NOT_PROSE = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$|<!--.*?-->")
+CAUSED_BY_RE = re.compile(
+    r"(?im)^(?:caused by:[ \t]*(?=#)|### caused by\s+(?=#?\d))(#?\d+(?:[ \t]*,[ \t]*#?\d+)*)"
+)
+REPRO_HEADING = re.compile(r"(?im)^#{1,6}[ \t]*(?:steps to reproduce|reproduction|重現步驟|重現方式)[ \t]*$")
+GOAL_HEADING = re.compile(r"(?im)^#{1,6}[ \t]*(?:goal|目標)[ \t]*$")
+BUG_VERB = re.compile(r"(?i)^(?:修正|修復|修掉|修好|修\s*bug|fix\b)")
+FEATURE_VERB = re.compile(r"(?i)^(?:新增|加入|支援|(?:add|support|introduce|implement)\b)")
+CONFIG_FILE = re.compile(r"(?:^|/)[^/]*\.(?:toml|ya?ml|cfg|ini)$")
 MEDIUM_RISK_SCOPE = 5
 NO_CRITERIA = i18n.t(i18n.DEFAULT, "classify.reason.no_criteria")
 NEEDS_INTEGRATION = re.compile(
@@ -56,6 +77,7 @@ class ClassifyResult:
     suggestions: list[str] = field(default_factory=list)
     prerequisites: list[str] = field(default_factory=list)
     language: str = i18n.DEFAULT
+    task_type: TaskType = UNKNOWN_TYPE
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -67,11 +89,13 @@ class ClassifyResult:
         say = partial(i18n.t, self.language)
         icon = {"yes": "✅", "no": "❌", "unsure": "⚠️"}
         review = say("classify.needs_review") if self.human_code_review else ""
+        hint = say("classify.type_hint") if self.task_type == UNKNOWN_TYPE else ""
         lines = [
             say("classify.heading", verdict=say(f"classify.verdict.{self.verdict}")),
             "",
             say("classify.risk", risk=say(f"risk.{self.risk}"), review=review),
             say("classify.stage", required=self.required_stage, repo=self.repo_stage),
+            say("classify.type", task_type=say(f"task_type.{self.task_type}"), hint=hint),
             "",
             say("classify.table_header"),
             "|---|---|---|",
@@ -84,7 +108,8 @@ class ClassifyResult:
         if self.suggestions:
             lines += ["", say("classify.suggestions_heading"), *[f"- {s}" for s in self.suggestions]]
         text = defuse("\n".join(lines))
-        return f"{text}\n\n{marker('classify', verdict=self.verdict, risk=self.risk)}"
+        record = marker("classify", verdict=self.verdict, risk=self.risk, type=self.task_type)
+        return f"{text}\n\n{record}"
 
 
 def _section(body: str, heading: re.Pattern) -> list[str]:
@@ -155,6 +180,42 @@ def match_risk(paths: list[str], high_globs: list[str]) -> list[str]:
     return hits
 
 
+def _declared_type(text: str) -> TaskType | None:
+    values = [m.group("value") for m in TYPE_LINE.finditer(text)] + _section(text, TYPE_HEADING)[:1]
+    names = (" ".join(v.strip(" \t*`_.。").split()).lower() for v in values)
+    return next((TYPE_ALIASES[n] for n in names if n in TYPE_ALIASES), None)
+
+
+def _is_docs_path(path: str) -> bool:
+    return path.startswith("docs/") or path.endswith("README.md") or ("/" not in path and path.endswith(".md"))
+
+
+def _is_ci_path(path: str) -> bool:
+    return path.startswith(".github/") or bool(CONFIG_FILE.search(path))
+
+
+def _scope_paths(scope: list[str]) -> list[str]:
+    per_entry = [[t.removeprefix("./") for t in path_tokens([e]) if "/" in t or "." in t] for e in scope]
+    return [p for found in per_entry for p in found] if all(per_entry) else []
+
+
+def judge_task_type(body: str, scope: list[str]) -> TaskType:
+    text = NOT_PROSE.sub(lambda m: "code" if m[1] else "", body.replace("\r\n", "\n"))
+    if declared := _declared_type(text):
+        return declared
+    if CAUSED_BY_RE.search(text) or _section(text, REPRO_HEADING):
+        return "bug"
+    paths = _scope_paths(scope)
+    if paths and all(map(_is_docs_path, paths)):
+        return "docs"
+    if paths and all(map(_is_ci_path, paths)):
+        return "ci"
+    goal = next(iter(_section(text, GOAL_HEADING)), "")
+    if BUG_VERB.match(goal):
+        return "bug"
+    return "feature" if FEATURE_VERB.match(goal) else UNKNOWN_TYPE
+
+
 def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str] | None = None,
              new_dependency: bool = False, language: str = i18n.DEFAULT) -> ClassifyResult:
     say = partial(i18n.t, language)
@@ -215,4 +276,5 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
         suggestions=sugg,
         prerequisites=prereqs,
         language=language,
+        task_type=judge_task_type(body, scope),
     )

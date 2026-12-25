@@ -6,7 +6,7 @@ Terms used across agentintern, in the order a task meets them. Label meanings ma
 
 ## Terms
 
-- **classify**: pre-dispatch check of an issue. It decides routine or complex, the risk, and the stage the repo needs.
+- **classify**: pre-dispatch check of an issue. It decides routine or complex, the risk, the task type, and the stage the repo needs.
 - **routine / complex**: the classify verdict. A routine issue has acceptance criteria that can be verified automatically and can be dispatched; a complex one needs a human to split or decide first.
 - **risk**: `low`, `medium` or `high`, estimated by classify. Changes touching `risk.high_paths` are high.
 - **dispatch**: handing a classified issue to an agent by labelling it `agent-ready`. **auto-dispatch** does this on a schedule for issues whose risk is in `dispatch.auto_risk`, within the WIP limit and skipping issues on hold.

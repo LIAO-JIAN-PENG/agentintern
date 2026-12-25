@@ -13,7 +13,7 @@ src/agentintern/
   markers.py     the <!-- agentintern:... --> comment-marker contract: the only place that writes or parses one
   workflow.py    label state machine: every ALM label transition (report post, accept, rework, take over, hand back)
   audit/         readiness audit: model (Check, AuditResult) · checks (CHECKS registry) · engine (stage) · evidence (--evidence) · agent (--agent)
-  classify.py    pre-dispatch classification (routine / complex, risk, required stage)
+  classify.py    pre-dispatch classification (routine / complex, risk, required stage, task type)
   reports.py     verify report / blocked report: schema validation, render, extract from a PR body
   opinion.py     independent verifier's advisory opinion: validate and render the comment it leaves on an agent PR
   task.py        human ⇄ agent handoff (pull / dispatch / done, branch = agent/<issue>-<slug>)

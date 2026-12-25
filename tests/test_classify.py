@@ -180,6 +180,7 @@ GOOD_MARKDOWN_EN = """\
 
 - Risk: **low**
 - Required stage: S2; repo is at: S3
+- Task type: **feature**
 
 | Acceptance criterion | Automatable | Reason |
 |---|---|---|
@@ -189,7 +190,7 @@ GOOD_MARKDOWN_EN = """\
 **Reasons**
 - all acceptance criteria are automatable and the repo stage is sufficient
 
-<!-- agentintern:classify verdict=routine risk=low -->"""
+<!-- agentintern:classify verdict=routine risk=low type=feature -->"""
 
 
 def test_prerequisites_block_routine_verdict():
