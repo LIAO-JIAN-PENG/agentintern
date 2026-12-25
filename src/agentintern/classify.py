@@ -50,6 +50,10 @@ GOAL_HEADING = re.compile(r"(?im)^#{1,6}[ \t]*(?:goal|目標)[ \t]*$")
 BUG_VERB = re.compile(r"(?i)^(?:修正|修復|修掉|修好|修\s*bug|fix\b)")
 FEATURE_VERB = re.compile(r"(?i)^(?:新增|加入|支援|(?:add|support|introduce|implement)\b)")
 CONFIG_FILE = re.compile(r"(?:^|/)[^/]*\.(?:toml|ya?ml|cfg|ini)$")
+FILE_EXTENSION = re.compile(r"\.[A-Za-z][A-Za-z0-9_]*$")
+DOTTED_ABBREVIATION = re.compile(r"(?:[A-Za-z]\.)+[A-Za-z]")
+REJECTED_TYPE_LENGTH = 40
+REJECTED_TYPES_SHOWN = 3
 MEDIUM_RISK_SCOPE = 5
 NO_CRITERIA = i18n.t(i18n.DEFAULT, "classify.reason.no_criteria")
 NEEDS_INTEGRATION = re.compile(
@@ -78,6 +82,7 @@ class ClassifyResult:
     prerequisites: list[str] = field(default_factory=list)
     language: str = i18n.DEFAULT
     task_type: TaskType = UNKNOWN_TYPE
+    rejected_types: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -89,13 +94,16 @@ class ClassifyResult:
         say = partial(i18n.t, self.language)
         icon = {"yes": "✅", "no": "❌", "unsure": "⚠️"}
         review = say("classify.needs_review") if self.human_code_review else ""
-        hint = say("classify.type_hint") if self.task_type == UNKNOWN_TYPE else ""
+        hint = say("classify.type_hint") if self.task_type == UNKNOWN_TYPE and not self.rejected_types else ""
+        rejected = ", ".join(f"`{v}`" for v in self.rejected_types)
+        warning = [say("classify.type_rejected", values=rejected)] if rejected else []
         lines = [
             say("classify.heading", verdict=say(f"classify.verdict.{self.verdict}")),
             "",
             say("classify.risk", risk=say(f"risk.{self.risk}"), review=review),
             say("classify.stage", required=self.required_stage, repo=self.repo_stage),
             say("classify.type", task_type=say(f"task_type.{self.task_type}"), hint=hint),
+            *warning,
             "",
             say("classify.table_header"),
             "|---|---|---|",
@@ -180,10 +188,13 @@ def match_risk(paths: list[str], high_globs: list[str]) -> list[str]:
     return hits
 
 
-def _declared_type(text: str) -> TaskType | None:
+def _declared_types(body: str) -> tuple[TaskType | None, list[str]]:
+    text = NOT_PROSE.sub("", body.replace("\r\n", "\n"))
     values = [m.group("value") for m in TYPE_LINE.finditer(text)] + _section(text, TYPE_HEADING)[:1]
-    names = (" ".join(v.strip(" \t*`_.。").split()).lower() for v in values)
-    return next((TYPE_ALIASES[n] for n in names if n in TYPE_ALIASES), None)
+    names = [" ".join(v.replace("`", "").strip(" \t*_.。").split()) for v in values]
+    accepted = next((TYPE_ALIASES[n.lower()] for n in names if n.lower() in TYPE_ALIASES), None)
+    rejected = dict.fromkeys(n[:REJECTED_TYPE_LENGTH] for n in names if n and n.lower() not in TYPE_ALIASES)
+    return accepted, list(rejected)[:REJECTED_TYPES_SHOWN]
 
 
 def _is_docs_path(path: str) -> bool:
@@ -194,14 +205,23 @@ def _is_ci_path(path: str) -> bool:
     return path.startswith(".github/") or bool(CONFIG_FILE.search(path))
 
 
+def _is_file_or_directory(token: str) -> bool:
+    return token.endswith("/") or bool(FILE_EXTENSION.search(token) and not DOTTED_ABBREVIATION.fullmatch(token))
+
+
+def _entry_paths(entry: str) -> list[str]:
+    tokens = [t.removeprefix("./").rstrip(".。") for t in path_tokens([entry])]
+    return [t for t in tokens if _is_file_or_directory(t)] or [t for t in tokens if "/" in t]
+
+
 def _scope_paths(scope: list[str]) -> list[str]:
-    per_entry = [[t.removeprefix("./") for t in path_tokens([e]) if "/" in t or "." in t] for e in scope]
+    per_entry = [_entry_paths(e) for e in scope]
     return [p for found in per_entry for p in found] if all(per_entry) else []
 
 
 def judge_task_type(body: str, scope: list[str]) -> TaskType:
     text = NOT_PROSE.sub(lambda m: "code" if m[1] else "", body.replace("\r\n", "\n"))
-    if declared := _declared_type(text):
+    if declared := _declared_types(body)[0]:
         return declared
     if CAUSED_BY_RE.search(text) or _section(text, REPRO_HEADING):
         return "bug"
@@ -277,4 +297,5 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
         prerequisites=prereqs,
         language=language,
         task_type=judge_task_type(body, scope),
+        rejected_types=_declared_types(body)[1],
     )

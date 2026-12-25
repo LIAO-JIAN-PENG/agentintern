@@ -112,7 +112,9 @@ MESSAGES = {
     "classify.needs_review": "（需要人工 code review）",
     "classify.stage": "- 需要的階段：{required}；repo 目前在：{repo}",
     "classify.type": "- 任務類型：**{task_type}**{hint}",
-    "classify.type_hint": "（在 issue 加一行 `Type: bug | feature | docs | ci` 可指定）",
+    "classify.type_hint": "（在 issue 加一行 `Type: bug | feature | docs | ci`，再重跑 `agentintern classify <編號> --comment`）",
+    "classify.type_rejected": "- ⚠️ 不接受的類型：{values}。可用的值：`bug`, `feature`, `docs`, `ci`，"
+                              "寫成獨立一行 `Type: <值>`；改完重跑 `agentintern classify <編號> --comment`",
     "task_type.bug": "修 bug",
     "task_type.feature": "新功能",
     "task_type.docs": "文件",

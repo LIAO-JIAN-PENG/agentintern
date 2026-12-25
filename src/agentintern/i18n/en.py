@@ -112,7 +112,10 @@ MESSAGES = {
     "classify.needs_review": " (needs human code review)",
     "classify.stage": "- Required stage: {required}; repo is at: {repo}",
     "classify.type": "- Task type: **{task_type}**{hint}",
-    "classify.type_hint": " (add a `Type: bug | feature | docs | ci` line to the issue to set it)",
+    "classify.type_hint": " (add a `Type: bug | feature | docs | ci` line to the issue, "
+                          "then re-run `agentintern classify <n> --comment`)",
+    "classify.type_rejected": "- ⚠️ Type not accepted: {values}. Accepted: `bug`, `feature`, `docs`, `ci`, "
+                              "as `Type: <value>` on its own line; then re-run `agentintern classify <n> --comment`",
     "task_type.bug": "bug fix",
     "task_type.feature": "feature",
     "task_type.docs": "docs",
