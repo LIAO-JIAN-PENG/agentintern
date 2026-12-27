@@ -1,0 +1,26 @@
+# Values to fill in before copying this file to .github/workflows/report-gate.yml:
+#   __FILL_AGENTINTERN_SHA__  full commit SHA of github.com/LIAO-JIAN-PENG/agentintern to install;
+#                             it must be a commit that has `report --no-checkout`
+# The report-gate check only advises until the repository makes it required.
+name: report-gate
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  report-gate:
+    if: startsWith(github.head_ref, 'agent/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "git+https://github.com/LIAO-JIAN-PENG/agentintern@__FILL_AGENTINTERN_SHA__"
+      - name: Extract and validate the report from the pull request description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body -q .body | agentintern report extract --branch "$HEAD_REF" --no-checkout

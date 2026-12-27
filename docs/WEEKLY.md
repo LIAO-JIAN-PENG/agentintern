@@ -6,6 +6,67 @@ Key points of each `agentintern weekly` report, kept by hand as evidence of whet
 ([DOGFOODING.md](DOGFOODING.md), rule 5). Newest week first. Every hole becomes an infrastructure issue within a week,
 or gets a note on why it won't be fixed (rule 4).
 
+## 2026-W52: an independent verifier, and a report that missed the week's work
+
+Taken on 2026-12-27, the last day of the week.
+
+```
+Stage         S5 → target S4 (missing: —)
+
+This period   dispatched 1 | accepted 1 | rework 0 | blocked 0 | in progress 0
+First pass    100% (1 / 1)
+By model      claude-sonnet-5-5 100% (1 / 1)
+By type       unknown 100% (1 / 1)
+After accept  0 of 29 accepted tasks had a defect (observed for 14 days; across the 103 issues read, not only this period)
+Blocked rate  0%
+Lead time     median 114.1 h
+Touches       avg 1.0 / task
+Review wait   median 107.8 h
+Takeover time avg — min / task
+Cost/accepted $0.1469 (1 / 1 accepted tasks with usage)
+Blocked by    —
+Stuck         —
+Untrusted     0 records ignored
+```
+
+Read with care: the one task is #156. The other issues finished this week were done by agents on the maintainer's machine
+and never went through dispatch and accept, so the report does not see them (hole 1). Counted by hand from
+2026-12-21 to 2026-12-27 (UTC+8): 26 PRs merged, 15 of them from `agent/*` branches, and 15 issues completed. Lead time and
+review wait also come from #156 alone, and most of that is waiting for a human review; one task says nothing about
+reviews in general. The stage is S3 with `audit --evidence`; S5 rests on configuration alone (hole 3).
+
+### Direction
+
+- **Independent verification comes first.** The verifier passed its exam and now leaves an advisory opinion on agent PRs
+  (#168, [0006](blueprints/0006-verification-loop.md)).
+- **Records before automation.** Records count by who wrote them (#188), a report that names a missing test is rejected
+  (#191), and defects after accept and task types are recorded (#185, #199).
+- **Four stops lead to v0.4**, with the external-repo runs before automatic rework ([ROADMAP.md](ROADMAP.md)). v0.2.0 was
+  released on 2026-12-22.
+- **Installing into other repos is designed** ([0009](blueprints/0009-external-install.md)) and split into #206–#210.
+
+### What worked
+
+- **The read-only pilot found real errors in the product.** 10 of 45 audit results on three external repos were wrong
+  ([PILOT.md](PILOT.md)); tests kept next to the source are now found (#198).
+- **Asking before leaving the Scope.** While working on #208 the agent found that the fix needed a file outside the
+  issue's Scope and asked first; the issue was updated before the code.
+
+### Holes found
+
+| # | Hole | Evidence | Premise | Fix |
+|---|---|---|---|---|
+| 1 | Work done by local agents is missing from `weekly` | none of the 15 completed issues is counted (#156 closed on 2026-12-20 and is not one of them); 8 of them carry `agent:hold`, the other 7 no label at all, and none has a dispatch or accept label | feedback | no issue yet: decide first whether local work should go through dispatch and accept |
+| 2 | The maintainer's answer to the verifier's opinions is not kept up to date | 12 merged PRs have an opinion, 5 answers are logged; automatic rework needs 20 | feedback | no issue: a habit, not a product gap; log the missing 7 by hand |
+| 3 | `weekly` shows the stage from configuration only | S5 in the report, S3 with `audit --evidence` | verification | no issue: #150 already added `--evidence`, which gives the real stage; read that one |
+
+### Next
+
+- Finish #206–#210, then try the installation on a throwaway repo before the first external one.
+- Decide whether local work goes through dispatch and accept, then open an issue for hole 1 or note why not.
+- Log the 7 missing answers.
+- Check whether stop 2 of the roadmap is reached.
+
 ## 2026-W51: auto-dispatch, and numbers that look better than they are
 
 Taken on 2026-12-15, so the week is not over. The report covers the last 7 days and therefore includes the end of W50.
