@@ -1,0 +1,423 @@
+# 0009：外部 repo 怎麼裝得上（v0.4 第 3 站之前）
+
+狀態：2026-12-27 批准（待決定都已定案，事實更新到 `main` `5519f72`）｜版本：v0.4｜相關：[0001](0001-external-repo-v0.4-entry.md)、[0006](0006-verification-loop.md)、[0007](0007-safety-premise.md)、[0008](0008-ci-evidence.md)、#154
+
+## 摘要
+
+別人的 repo 現在裝不上遠端 agent、驗證員與紀錄。做法是提供可複製的 workflow 範本，一次裝一個 repo。順序是拋棄式 repo → hocuspocus → 一位外部開發者照文件裝 → jev → OpenUserJS.org。
+
+OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測試，派工門檻不改；#154 只對沒有測試的 repo 放寬。
+
+必要項目剩 39 件。20 筆紀錄在保守估計下剛好 20，沒有餘裕。
+
+## 痛點
+
+| 誰 | 卡在哪 |
+|---|---|
+| 想試用的人 | `init` 只寫設定檔，沒有 workflow，文件也沒說怎麼裝 |
+| 沒有測試的專案 | S2 以下一律不派工，agent 沒辦法自己生第一個測試；#154 卻要求 agent 補測試 |
+| 維護者 | 升 L2 要 20 筆紀錄，只靠自己的 repo 累積很慢；也不知道換一個 codebase 還靈不靈 |
+
+## 證據
+
+基準：`main` `5519f72`。樣本：第一階段的 3 個公開 repo（`docs/PILOT.md`，PR #193，已 merge；盤點時的版本是 `54dd34f`）。三個都沒有實際執行過它們的程式。
+
+- 三個 repo 在 `init` 後都是 S1。S2 以下 `classify` 一律判複雜，不會派工。
+- 三個都是 JavaScript／TypeScript 專案。現在的 workflow 與驗證員指示寫死了 Python 和本 repo 的東西。
+- 另發現的 `classify` 字串比對誤判已修（#194，PR #197）。
+- **遠端 agent 最近一次真的執行是 2026-12-16**（12-27 再查仍是；12-13 起共 51 次）；`agent.yml` 在 12-21、12-22 改過。之後的 `agent/*` PR 是本機開的。
+- 遠端 agent 裡 `.claude/settings.json` 的 hooks **有生效**：抽查 3 份 audit log（12-15、12-16 的執行），每份都有 PreToolUse 紀錄和一筆 `stop`、報告有效。這是舊版 hook 指令；#202 之後的新指令**還沒在遠端跑過**。
+- 紀錄：GitHub 上有驗證員意見且已 merge 的 agent PR 是 **12 張**（#175、#176、#180、#183、#185、#191、#193、#197、#198、#199、#201、#203）。維護者的決定手記（L1 紀錄）只登記到前 **5 筆**（到 12-23），後 7 筆還沒補登。
+
+### 第 2 版之後 `main` 的變化
+
+| 合併 | 對本文的影響 |
+|---|---|
+| #189（PR #191） | 前置完成。查「引用的測試存不存在」只認 Python；三個外部 repo 是 JS／TS，只有「`evidence` 要是 list」有作用（[0008](0008-ci-evidence.md)） |
+| #158（PR #199）、#200（PR #201） | 分類會記任務類型（bug／feature／docs／ci），週報依類型分組。寫任務時加一行「類型：…」（T11）；「補測試」沒有自己的類型 |
+| #202（PR #203） | hook 指令改了：先找 `PATH`、再找專案的 `.venv`，都沒有就只提示、照常繼續（README）。T6 要抄新版；A1 要看 audit log 確認 hooks 真的有跑 |
+| #194、#195（PR #197、#198） | A4、A5 完成 |
+| PR #190、#193、#196 | 0007、0008、盤點進 `main`；`init` 只寫在目標 repo 裡面。件數不變 |
+
+`.github/**` 在 `54dd34f` 之後沒改，下面「寫死的地方」仍適用。
+
+## 安裝方式
+
+### 和「不做」與更省的做法比
+
+| 做法 | 能算進 20 筆？ | 回答「別人裝得起來嗎」 | 回答「敢用嗎」 | 代價與風險 |
+|---|---|---|---|---|
+| 不做 | 沒有外部紀錄 | 不能 | 不能 | 零工；第 3 站過不了 |
+| 本機派小弟、本機驗證員、手記 | 不算（已決定） | 不能 | 只能看產出品質 | 最省事；第三方程式在維護者的電腦上跑 |
+| **手動複製 workflow 範本（已決定）** | 可以 | 部分：維護者自己裝；外部開發者照文件裝一次 | 可以 | 本文剩下的 39 件；三份複製品要手動同步 |
+| reusable workflow（0001 原建議） | 可以 | 最接近產品該有的樣子 | 同上 | 更多工作；和 Claude GitHub App 能否並用**未確認** |
+
+### reusable workflow 為什麼延後
+
+- [anthropics/claude-code-action#443](https://github.com/anthropics/claude-code-action/issues/443) 仍是 open：有人回報從 reusable workflow 呼叫時，換 App token 失敗（`Workflow validation failed`），也有人回報後來可以。查過的官方文件沒寫這個情況。
+- 改用 `github_token` 可以避開，但 agent 開的 PR 上 CI 會[等人核准](https://docs.github.com/en/actions/concepts/security/github_token)，repo 還要開「[允許 Actions 建立 PR](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)」（預設關）。
+- 還沒裝過任何外部 repo，不知道哪些值要做成參數。
+
+之後若要做：被呼叫的 workflow [只能縮小 caller 給的權限](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)；`secrets: inherit` 只寫明同 organization／enterprise 可用，否則[逐一傳](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)；要取自己的檔案可用 [`job.workflow_sha`](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)。
+
+### 寫死的地方（範本要逐一處理）
+
+| 檔案 | 寫死什麼 | 範本怎麼辦 |
+|---|---|---|
+| `verifier.yml` | `workflows: [ci]` | 填目標 repo 的 CI 名稱 |
+| | `ci.yml/runs?head_sha=` | 改用觸發那次 run 的 workflow id |
+| | job 名稱要是 `test` | 改成參數 |
+| | 讀 `trusted/pyproject.toml` 裝開發依賴、Python 3.12 | 改成下一節的安裝步驟與 runtime |
+| | `git branch -f main …origin/main` | 讀 default branch（本機分支仍叫 `main`） |
+| | `trusted/` 是本 repo，裡面才有驗證員檔案 | 改 checkout agentintern 固定的 SHA |
+| | `comment` job 從 checkout `pip install .` | 改裝固定 SHA 的 agentintern |
+| 驗證員 `prompt.md` | `PYTHONPATH=repo/src`、`python`／`pytest`／`ruff`、`tests/test_version.py` | 環境段落改由各 repo 提供（A3） |
+| `run.sh` | 讀 `plugin/agents/verifier.md` | 不用改，checkout 整個 agentintern 就讀得到 |
+| `agent.yml` | 三處從 checkout 安裝 agentintern、Python 3.12 | 改裝固定 SHA；runtime 改參數 |
+| | prompt 寫 agentintern、`pytest`、`ruff` | 改讀 `CLAUDE.md` 的指令 |
+| `ci.yml` 的 `report-gate` | `pip install -e .` | 另開一個 `report-gate.yml`，不動目標 repo 的 CI |
+
+agent 的 hooks 放在目標 repo 的 `.claude/settings.json`（和本 repo 相同、已知有生效）。`verify-report`、`blocked-report` skills 要從 agentintern 帶入（`--plugin-dir`，**未實測**）。
+
+### 依賴怎麼進到驗證員的工作目錄
+
+事實：
+
+- `run.sh` 沒有設定任何網路限制；`prompt.md` 寫的是「連不到 GitHub」，做法是 `gh`、`claude` 換成假的、移除 `origin`。
+- `run.sh` 設了 `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`。PR #168 實測：這會讓指令在 runner 上進沙箱，少裝沙箱工具時一個指令都跑不了。
+- 官方文件說[沙箱預設不開](https://code.claude.com/docs/en/sandboxing)，沒寫這個變數會開它，和實測不一致。所以**沙箱裡能不能連外、能不能連本機服務：未確認**。
+
+因此不靠驗證員自己安裝。`verifier.yml` 範本加一個獨立步驟，放在 checkout PR **之後**、拿模型 token **之前**：
+
+1. 在 container 裡執行，只掛 `work/repo`（`.git` 唯讀），不給任何 secret。
+2. 有 lockfile 用 `pnpm install --frozen-lockfile --ignore-scripts`；OpenUserJS.org 沒有 lockfile，用 `npm install --ignore-scripts`。
+
+風險：`--ignore-scripts` 擋不住全部，PR 改過的套件管理器設定檔仍可能在安裝時執行程式。這就是要放進 container 的原因：直接在 runner 上跑的話，它可以改掉下一步（有 token）要用的檔案或環境。需要 install script 才能跑測試的套件，只在 container 裡開。agent job 用同一個安裝步驟。
+
+### 副本用私有的（已決定）
+
+用[不經 fork 的複製](https://docs.github.com/en/repositories/creating-and-managing-repositories/duplicating-a-repository)。外人看不到，也沒有上游關聯可以誤送 PR。代價：Actions 有[每月額度](https://docs.github.com/en/billing/concepts/product-billing/github-actions)，沒綁付款方式時用完就停；結果要寫進 `docs/PILOT.md` 別人才看得到。私有副本能不能設必過檢查（看方案）：**未確認**。
+
+### 身分限制
+
+- 驗證員只保留 `claude[bot]`、`github-actions[bot]` 和 repo 成員的留言，其他 bot 的內容會被清空。所以 agent 用 Claude GitHub App，`agent_login` 填 `claude[bot]`。
+- 若改用 machine user 當 agent、並用它的 token 發留言，`classify` 與用量紀錄不會被採計。試跑不用 machine user、不放 PAT。
+
+## 沒有測試的專案怎麼開始（OpenUserJS.org）
+
+### 問題在哪
+
+門檻本身有道理：沒有測試，agent 無法自己驗證，驗證員也沒有東西可跑。矛盾在於沒有任何流程說「第一個測試誰寫、怎麼算數」，而 #154 又要求 agent 補上它。
+
+### 做法比較
+
+| 做法 | 改 agentintern | 回答「agent 能不能先安全地補測試」 | 代價與風險 |
+|---|---|---|---|
+| 0 不做，只記「停在 S1」 | 不改 | 不能 | 零工；第三類沒有任何實跑 |
+| 甲 維護者手寫最小測試 | 不改 | 不能，最難的一步是人做的 | 快；等於叫使用者「先自己寫測試再來」 |
+| **乙 人在本機帶 agent 補（`task pull`，已決定）** | 只補文件 | 能，在人看著的情況下 | 要人全程在場；第三方程式在本機跑，要放進容器或 VM |
+| 丙 「補缺口」任務在 S1 就能派，一定要人看程式碼 | 改 `classify`、標籤、workflow 範本、測試 | 能，agent 自己做 | 放寬信任門檻；agent 可能寫出永遠會過的測試 |
+
+**採用乙，不改派工門檻**（user 2026-12-25 決定）。門檻的意思是「沒有自動驗證時要有人在場」，乙正好符合，用的也是現有功能。依讀程式，`task pull` 不檢查 stage、`--base master` 可指定分支、`agent/*` 上的 PR 會觸發驗證員（**未實測**）。之後要不要重談丙，看乙的結果：人從頭到尾只按同意、沒修任何東西，丙才值得談。
+
+丙如果之後要做，至少要：只有維護者能貼的標籤；只准改測試與環境檔；一定人看程式碼；repo 到 S2 之後失效。
+
+### 第一個測試環境的最小範圍
+
+| 東西 | 第一個測試要不要 |
+|---|---|
+| Node 24、`npm install --ignore-scripts` | 要 |
+| `.git`（`libs/debug.js` 用它讀版本） | 要 |
+| MongoDB、GitHub OAuth app、`keys/` 憑證 | **不要** |
+| 把整個網站跑起來 | 不做 |
+
+- 目標是 `libs/helpers.js` 的純函式（網址、編碼、數值範圍、檔名）；`libs/markdown.js` 的 `renderMd` 也不碰資料庫。
+- 用 Node 內建的 `node:test`，不加新依賴。
+- 起步 PR 只准動：`test/`、`package.json` 的 `scripts.test`、環境 script。
+- CI 由維護者先寫好，跑 `npm test`（不加 `--if-present`，免得沒有測試也算通過）。
+- 環境 script 只準備測試環境，不啟動網站，並在 `CLAUDE.md` 寫清楚。
+- **未確認**：這個 repo 故意不留 lockfile，有幾個依賴直接抓 git；Node 24 上裝不裝得起來沒試過。
+
+### 驗證員沒有測試可跑時怎麼判
+
+| 情況 | 驗證員要做的 | 判定 |
+|---|---|---|
+| 起步 PR | 從乾淨的 checkout 跑測試指令；在拋棄副本裡把被測的行為改壞；確認沒動產品程式 | 跑不起來，或改壞了測試仍通過：退回 |
+| 之後的 PR 改到沒有測試的程式 | 在 `scratch/` 寫探針呼叫那段程式 | 探針跑得起來就照結果 |
+| 模組要有資料庫才載得進來 | 不猜 | 退回，寫明「無法驗證」 |
+
+不用改輸出格式，加進驗證員指示（A3）。「無法驗證」和「找到真的問題」在外部紀錄裡分開記，免得混進 L2 的退回同意率。
+
+起步 PR 不能只靠驗證員：**維護者親手把 2–3 處行為改壞，確認測試失敗，結果記在 PR。**
+
+## token 和第三方程式在同一個 job
+
+官方說得很直接：agent 跑的安裝與測試指令，是在[帶著 workflow token 的 job](https://github.com/anthropics/claude-code-action/blob/main/docs/security.md) 裡執行，而且這不是沙箱。這個風險**消不掉**，只能限制損失。
+
+1. 試跑專用的 Claude token，跑完撤銷（撤銷方式**未確認**）；不放任何 PAT。
+2. 私有副本，只有維護者能觸發。
+3. 驗證員沿用 [`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`](https://code.claude.com/docs/en/env-vars)（保留 GitHub token）。agent job **預設不加**：它可能讓指令進沙箱，擋掉 `git push` 或本機服務；A1 試過能用才加。
+4. 安裝依賴放進不帶 secret 的 container；checkout 不留憑證。
+5. job 只給需要的權限；驗證員維持唯讀，寫留言的是另一個 job。
+
+剩下的風險：第三方依賴若有惡意，仍可能拿到該次 run 的 token。損失上限是那個副本 repo 與一支可撤銷的 token。
+
+## 件數
+
+目標：三個 repo 都能派出第一個任務、驗證員能留意見、紀錄能算進 20 筆。
+
+**前置（本文不新增）都完成了**：第 1 站安全前提（#184、#187、#188）、#189（PR #191）、#158（PR #199）、盤點（PR #193）。#154 寫的第二階段前置（v0.2 發版、#189、#158、#159）也都完成。
+
+### agentintern（一次性，原 8 件，剩 6 件）
+
+| # | 事 | 狀態／改哪 |
+|---|---|---|
+| A1 | 在拋棄式 repo 試跑一次完整流程 | 不改程式 |
+| A2a | `agent.yml` 範本（3 個 job） | 放在 `.github/workflows/` 以外 |
+| A2b | `verifier.yml` 範本（2 個 job，含安裝步驟） | 同上 |
+| A2c | `report-gate.yml` 範本 | 同上 |
+| A3 | 驗證員：環境段落各 repo 可換；沒有測試時的判法 | `.github/verifier/` 的 `prompt.md`、`run.sh` |
+| A4 | `classify` 誤判 | 完成（#194，PR #197） |
+| A5 | 找不到放在原始碼旁的測試 | 完成（#195，PR #198） |
+| A6 | 寫安裝步驟與起步路徑 | README、MAINTAINER（中英） |
+
+agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員的行為，改完照 #151 手動考一次。
+
+### 目標 repo
+
+每個 repo 都要的 10 件：
+
+| # | 事 |
+|---|---|
+| T1 | 建私有副本，固定在盤點的 commit |
+| T2 | 開 Issues 與 Actions；停掉會發版或自動關 issue 的既有 workflow |
+| T3 | 安裝 Claude GitHub App |
+| T4 | 放 `CLAUDE_CODE_OAUTH_TOKEN` |
+| T5 | `init`，填 `CLAUDE.md` 與 `config.toml`（`agent_login = "claude[bot]"`、`high_paths`） |
+| T6 | `.claude/settings.json` 的 permissions **與 hooks**（抄 #202 之後的指令） |
+| T7 | 一鍵準備環境的 script |
+| T8 | `agentintern labels sync` |
+| T9 | 放 `agent.yml`、`verifier.yml`、`report-gate.yml`（目標 repo 的 `.github/workflows/**`） |
+| T11 | 寫任務（5 個有驗收條件；沒有測試的 repo 3 到 5 個）。上游 issue 的文字不直接貼進來，由維護者改寫成自己的驗收條件，避免夾帶指示。每個任務加一行「類型：…」 |
+
+額外：T10 寫 CI（jev、OpenUserJS.org，也在 `.github/workflows/**`）；T0 起步任務（OpenUserJS.org）。
+
+| | hocuspocus | jev | OpenUserJS.org | 合計 |
+|---|---|---|---|---|
+| 目標 repo 件數 | 10 | 11 | 12 | 33 |
+
+加上 agentintern 剩下的 6 件，**合計剩 39 件**（原 41 件，A4、A5 已完成）。
+
+**可省**：reusable workflow、`feedback.yml`、`ops.yml`、`pages.yml`、kind、auto-dispatch。
+
+### 「每個任務都有 report」靠什麼
+
+| 層 | 做什麼 | 限制 |
+|---|---|---|
+| Stop hook | 結束前沒有合格的報告檔就擋 | 只擋一次；只看檔案在不在、格式對不對 |
+| `block-without-report` | 執行結束仍在進行中，標成 blocked | 留的是失敗紀錄，不是報告 |
+| `report-gate` | PR 說明沒有合格報告就亮紅燈 | 沒有 PR 就不會跑；沒設必過檢查時只是提示 |
+
+三層都留著，不改標準。算法：issue 上有 verify 或 blocked report 才算有；只有「執行失敗」留言的算沒有。
+
+### PILOT 的 9 個問題
+
+| 問題 | 處理 |
+|---|---|
+| 4 測試放在原始碼旁找不到 | 已修（#195，PR #198；沒在 jev 副本上重跑 `audit`） |
+| 7 `high_paths` 漏掉登入程式 | 每個 repo 手填（T5） |
+| 9 寫死 `main` | 不用改程式：範本自己讀 default branch，本機指令用 `--base` |
+| 1、2、3、5、6、8 | 不修。試跑時 `CLAUDE.md` 與環境 script 都是人填的 |
+
+## 各 repo 跑得到 5 個任務嗎
+
+判準：(1) 已經有一個不需要外部帳號或 secret 的測試指令；(2) 湊得到 5 個可自動驗收、不碰高風險路徑、不需要瀏覽器或部署的任務（三個都沒過 `verify.deploy`，到不了 S3）；(3) 升到 S2 只新增設定、文件與環境 script。
+
+| repo | 1 | 2 | 3 | 結論 |
+|---|---|---|---|---|
+| hocuspocus | 有指令（未執行） | 候選 #1181、#1168、#1167、#1234、#1259 | 預期可以 | 直接做 |
+| jev | 有指令（未執行） | 上游只有 2 個 open issue（#4、#12），要自己寫至少 3 個 | #195 已修，依讀程式預期可以 | 直接做，任務多是自己寫的 |
+| OpenUserJS.org | 沒有 | 上游很難湊到 5 個 | 起步任務之後才行 | 先走起步路徑；湊不到 5 個照放寬標準（至少 3 個） |
+
+- hocuspocus 只讀了標題與內文開頭；#1167 要 Redis。
+- OpenUserJS.org 抽看的候選：#735（不碰資料庫，但做法仍在討論）；#803、#1958 的程式多半會連帶載入資料庫模型，能不能測**未確認**；#819 要資料庫 migration、#1971 要瀏覽器、#2036 要跑起整個網站，排除。
+- 自己寫的任務只能驗證流程，不能拿來推估效益。
+
+## OpenUserJS.org 的成功標準
+
+**起步任務（單獨計數，不算在 5 個裡）**
+
+- 乾淨的 checkout 跑 `npm test` 通過，CI 也通過。
+- 沒有改產品程式。
+- 維護者親手改壞 2–3 處，測試都會失敗，記在 PR。
+- 人看過每一行才 merge。
+- 記下人介入幾次、改了什麼、花多久。
+- 「一個工作天內完成第一個 accepted 任務」從 `init` 算到起步任務；第一個一般任務的時間另外記。
+- 不算進 20 筆：人參與了實作，事後的判斷不獨立。
+
+**之後的任務**（放寬標準，user 2026-12-27 決定）
+
+- 至少 3 個可驗收的任務，最多 5 個。上游 issue 優先，不夠才自己寫「補測試」任務；自己寫的也算，和上游 issue 分開列（user 2026-12-25 決定）。
+- 過半一次通過：
+
+| 任務數 | 至少幾個一次通過 |
+|---|---|
+| 3 | 2 |
+| 4 | 3 |
+| 5 | 3 |
+
+- 分母是派出去的任務，受阻的算在分母、不算通過。`weekly` 的一次通過率只算已驗收的任務，所以 `docs/PILOT.md` 要另外寫分子與分母。
+- 共同標準另外兩條（維護者不必自己修改 agent 的程式；只看摘要與關鍵修改能決定 merge）照同一張表（user 2026-12-27 決定）。分母是派出的任務，受阻或沒有 PR 的不算達到。
+- 沒做成的每個寫明原因（要 MongoDB／OAuth／瀏覽器／做法未定／裝不起來），記進 `docs/PILOT.md`。不用沒意義的任務湊。
+- 起步任務沒通過，或可驗收的任務不到 3 個：這一類未達標，不進 v0.4。
+
+**#154 舊系統那條怎麼改寫**
+
+把「各類另外的標準」裡舊系統那一條，整條換成下面這段（可直接貼進 issue）：
+
+```markdown
+- 舊系統：audit 列出的缺口至少有 1 項由 agent 補上測試並通過 review，且沒有改變既有行為
+  - 沒有任何測試的 repo（到不了 S2、派不出任務）適用下面的放寬標準；穩定系統與 MVP 不適用
+  - 起步任務（第一個測試）由人在本機帶著 agent 完成（`task pull`），人看過每一行。上面「由 agent 補上測試」可由起步任務達成。起步任務單獨記錄，不算在下面的任務內
+  - 起步任務通過的條件：乾淨的 checkout 跑測試指令通過、CI 通過、沒改產品程式、維護者親手改壞 2–3 處行為時測試都會失敗
+  - 起步任務之後至少 3 個可驗收的任務（最多 5 個），取代「各跑至少 5 個任務」。自己寫的任務也算，和上游 issue 分開列
+  - 過半一次通過（3 個任務至少 2 個、4 個至少 3 個、5 個至少 3 個），取代共同標準「5 個任務中至少 3 個一次通過」。分母是派出的任務，受阻的不算通過
+  - 任務少於 5 個時，共同標準另外兩條（維護者不必自己修改 agent 的程式；只看摘要與關鍵修改能決定 merge）也用過半：3 個任務至少 2 個、4 個至少 3 個、5 個至少 3 個。分母是派出的任務，受阻或沒有 PR 的不算達到
+  - 沒做成的任務每個寫明原因，記進 `docs/PILOT.md`
+```
+
+issue 本文由維護者或 orch 改，本文不動它。`docs/ROADMAP.md` 第 3 站與 [0006](0006-verification-loop.md) 已和本文同一張 PR 改好。
+
+## 分步順序
+
+一次只跑一個 repo。
+
+| 步 | 做什麼 | 停損 |
+|---|---|---|
+| 0 | 前置與方向（已完成） | — |
+| 1 | A2、A3、A6 | 驗證員重考不及格就退回原指示 |
+| 2 | A1：拋棄式 repo（下面的規格） | 一個工作天跑不通，改試 `github_token`；仍不通就停下來重寫本文 |
+| 3 | hocuspocus | 一個工作天內沒有第一個 accepted 任務，或 5 個任務一次通過不到 3 個：停下來修 |
+| 4 | 一位外部開發者照文件，用自己的 repo 或拋棄式 repo 與自己的 token 裝一次 | 要讀原始碼才裝得起來：回到 A6，過了才往下 |
+| 5 | jev | 同步 3；另量 `init` 到第一次派出是否 2 小時內 |
+| 6a | OpenUserJS.org 起步任務（判準照「成功標準」，看到結果後不改） | 一個工作天內 CI 的 `npm test` 沒通過：記下原因，不做 6b，這一類未達標 |
+| 6b | OpenUserJS.org 一般任務（3 到 5 個） | 前 3 個一次通過不到 2 個：停下來修 |
+
+步 3 之後回頭看範本在不同 repo 的差異，再決定要不要做 reusable workflow。
+
+### A1 的拋棄式 repo
+
+極小的 pnpm 專案（有一個依賴、幾個測試），default branch 是 `master`，CI 檔名不是 `ci.yml`、job 名不是 `test`。用 Python 或沿用本 repo 的命名會測不到真正的風險。npm（OpenUserJS.org 用的）這一輪沒測到。
+
+要確認：
+
+- 「派工 → PR → CI → 驗證員意見 → report-gate」走完。
+- 目前版本的 `agent.yml` 能跑、skills 找得到、hooks 有生效（看 audit log，沒報錯不算）。
+- 驗證員的沙箱裡跑得了測試、改得壞再跑；能否連外、能否連本機服務（hocuspocus 要 Redis）。
+- agent job 加 `ENV_SCRUB` 後還能不能 `git push`。
+- 量每張 PR 的 Actions 分鐘與模型花費。
+
+## 20 筆夠不夠
+
+只有開在 `agent/*`、CI 通過、拿到驗證員意見、維護者做了決定的 PR 才算。被擋住的任務沒有 PR，不算。
+
+| 來源 | 保守 | 樂觀 |
+|---|---|---|
+| 現在（有驗證員意見、已 merge） | 12 | 12 |
+| 本 repo：A2、A3、A6 的 PR | 0 | 5 |
+| 外部 | 8（hocuspocus 4、jev 4、OpenUserJS.org 0） | 12（5、5、2） |
+| 合計 | **20** | **29** |
+
+保守估計剛好 20，沒有餘裕。外部保守值假設要 Redis 的 #1167 不成、OpenUserJS.org 起步後沒有做成任何任務（這時第三類也未達標）。
+
+「現在」的 12 筆裡有 7 筆手記還沒登記。升 L2 時要逐筆對回（[0007](0007-safety-premise.md)）；有不採計的就從兩欄扣掉，全部不採計是 13／22。要留餘裕就讓 A2、A3、A6 的 PR 走 `agent/*`，或外部 repo 多排任務。
+
+## 維護者要親手做的事
+
+1. OpenUserJS.org 起步任務開始前，把放寬後的文字貼進 #154。
+2. 授權建立拋棄式 repo 與副本（會在 GitHub 寫入）。
+3. 在每個副本安裝 Claude GitHub App（需要 repo admin）。
+4. 產生試跑專用 token（`claude setup-token`）、放 secret、結束後撤銷。
+5. 停掉副本裡的發版與自動關 issue workflow。
+6. 看過範本與每個副本的 workflow（code review）。
+7. 做 OpenUserJS.org 的起步任務：本機帶 agent、看每一行、親手改壞 2–3 處。
+8. 改寫任務的驗收條件；每張 PR 先記自己的判斷，再看驗證員意見，然後決定 merge。
+9. 找 3 位開發者回答「為什麼不敢用」，其中 1 位在步 4 試裝。
+
+## 不做什麼
+
+- reusable workflow、自動升級、自動派工、CI 失敗自動重試。
+- 把 OpenUserJS.org 整個網站跑起來、替它建 MongoDB 或 OAuth 環境。
+- ADO、GitLab、離線模式。
+- 對上游 repo 做任何寫入。
+- 自動退回（L2）。
+
+## 怎樣算成功
+
+沿用 #154，加上安裝本身：
+
+- 三個 repo 都派出第一個任務，每張 CI 通過的 agent PR 都有驗證員意見。
+- 只照 README 與 MAINTAINER 操作，一個工作天內完成第一個 accepted 任務。
+- 外部開發者照文件裝成功一次。
+- 每個任務都有 verify report 或 blocked report。
+- hocuspocus、jev 各 5 個任務至少 3 個一次通過（標準不變）。
+- OpenUserJS.org：起步任務通過；之後至少 3 個可驗收的任務、過半一次通過；「維護者不必自己修改 agent 的程式」「只看摘要與關鍵修改能決定 merge」也要過半（受阻或沒有 PR 的不算達到）；沒做成的每個寫明原因，記進 `docs/PILOT.md`。
+- hocuspocus 原有的 CI 一行不改。
+- 外部紀錄和本 repo 的分開列出。
+- 沒有未經同意的 merge、沒有寫到上游、沒有 token 外流。
+
+數字是起點；5 個任務只看得出明顯失敗。
+
+## 已決定
+
+| # | 決定 | 日期 |
+|---|---|---|
+| 1 | 安裝方式：先用可複製的範本，跑通一個再決定要不要 reusable workflow | 2026-12-24（維護者） |
+| 2 | OpenUserJS.org 不換掉：沒有測試也是一種真實情況 | 2026-12-24（維護者） |
+| 3 | 副本用私有的 | 2026-12-24（維護者） |
+| 4 | 本機驗證員的紀錄不算進 20 筆，分開列 | 2026-12-24（維護者） |
+| 5 | 沒有測試的 repo：人在本機帶 agent 補第一個測試，不改派工門檻 | 2026-12-25（user） |
+| 6 | 自己寫的「補測試」任務算在 5 個裡，和上游 issue 分開列 | 2026-12-25（user） |
+| 7 | 只對沒有測試的 repo 放寬 #154：起步任務通過；之後至少 3 個可驗收的任務；過半一次通過；沒做成的每個寫明原因，記進 PILOT。另外兩類標準不變 | 2026-12-27（user） |
+| 8 | 任務少於 5 個時，#154 另外兩條（維護者不必自己修改 agent 的程式；只看摘要與關鍵修改能決定 merge）也用過半：3 個任務至少 2 個、4 個至少 3 個、5 個至少 3 個。分母是派出的任務，受阻或沒有 PR 的不算達到。只適用沒有測試的 repo | 2026-12-27（user） |
+
+## 待決定
+
+沒有。
+
+## 審查紀錄
+
+第 1 輪（2026-12-24，維護者）：
+
+| 意見 | 處理 |
+|---|---|
+| 安裝方式、副本、紀錄三題照建議 | 採用，列入「已決定」 |
+| 不換掉 OpenUserJS.org | 採用：改列為第三類的正題 |
+
+第 2 輪（2026-12-24，獨立審查：實作者、外部使用者、反對者；結論「先改再給」）：
+
+| 意見 | 處理 |
+|---|---|
+| 1 驗證員沒有裝依賴的路徑 | 採用，加 container 安裝步驟。「無網路」查證：只限 GitHub、寫在指示裡；沙箱是否另外擋網路未確認 |
+| 2 A1 要用 npm／pnpm、`master`、CI 不叫 `ci.yml` | 採用 |
+| 3 寫死的地方沒列全 | 採用，逐一列表；另補上兩個 workflow 從 checkout 安裝 agentintern。A2 拆成三件 |
+| 4 report-gate 列可省，卻要每個任務有 report | 採用「範本帶上」。Stop hook 查證：遠端有生效 |
+| 5 外部 15 筆太樂觀 | 採用，改列保守與樂觀 |
+| 6 外部開發者放太晚 | 採用，移到 hocuspocus 之後 |
+| 7 起步測試不能只靠驗證員判斷 | 採用，維護者親手改壞 2–3 處 |
+| 8 第 3 題 A 是放寬標準 | 採用，改寫題目 |
+| 9 沒證據的句子要標；紀錄依據要寫清楚 | 採用 |
+| 11 上游 issue 文字不直接貼進任務 | 採用（T11） |
+| 12 A1 量分鐘與花費 | 採用 |
+| 13 身分限制 | 採用，新增「身分限制」 |
+
+第 3 輪（user 決定與事實更新）：
+
+| 意見 | 處理 |
+|---|---|
+| 沒有測試的 repo 起步選 A（2026-12-25） | 列入「已決定」 |
+| 自己寫的任務算在 5 個裡（2026-12-25） | 列入「已決定」 |
+| 只對沒有測試的 repo 放寬 #154（2026-12-27） | 列入「已決定」；改成功標準、分步順序、#154 貼上用的全文 |
+| #154 另外兩條共同標準在任務少於 5 個時怎麼算：也用過半（2026-12-27） | 列入「已決定」第 8 列；成功標準與貼上用的全文同步 |
+| 對照 `main` `5519f72` 與 `gh` 更新事實（2026-12-27） | 前置完成；剩 39 件；紀錄 5 → 12 筆（手記登記 5）；20 筆估算改 20／29；補上 #189、#200、#202 的影響 |
+| 批准整份（2026-12-27，user） | 狀態改為已批准；同一張 PR 更新 ROADMAP 第 3 站與 0006 |
