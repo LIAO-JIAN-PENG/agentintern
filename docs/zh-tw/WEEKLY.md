@@ -5,6 +5,64 @@
 每份 `agentintern weekly` 週報的重點，手動整理，作為 intern model 是否有效的證據（[DOGFOODING.md](DOGFOODING.md)
 規則 5）。最新的一週放最上面。每個漏洞在一週內變成基建 issue，或寫明為什麼不修（規則 4）。
 
+## 2026-W52：獨立驗證員上線，以及沒看到這週工作的週報
+
+2026-12-27 取得，是這一週的最後一天。
+
+```
+Stage         S5 → target S4 (missing: —)
+
+This period   dispatched 1 | accepted 1 | rework 0 | blocked 0 | in progress 0
+First pass    100% (1 / 1)
+By model      claude-sonnet-5-5 100% (1 / 1)
+By type       unknown 100% (1 / 1)
+After accept  0 of 29 accepted tasks had a defect (observed for 14 days; across the 103 issues read, not only this period)
+Blocked rate  0%
+Lead time     median 114.1 h
+Touches       avg 1.0 / task
+Review wait   median 107.8 h
+Takeover time avg — min / task
+Cost/accepted $0.1469 (1 / 1 accepted tasks with usage)
+Blocked by    —
+Stuck         —
+Untrusted     0 records ignored
+```
+
+解讀時注意：這 1 個任務是 #156。這週完成的其他 issue 由維護者本機的 agent 完成，沒有走派工與 accept，所以週報看不到
+（漏洞 1）。人工統計 2026-12-21 到 2026-12-27（UTC+8）：merge 26 個 PR，其中 15 個來自 `agent/*` 分支；完成 15 個
+issue。Lead time 與 review wait 也只來自 #156，大部分是等人 review；一個任務看不出整體快慢。用 `audit --evidence` 看，
+階段是 S3；S5 只根據設定（漏洞 3）。
+
+### 方向
+
+- **以獨立驗證為先。** 驗證員考試及格，現在會在 agent PR 留下只供參考的意見（#168，
+  [0006](../blueprints/0006-verification-loop.md)）。
+- **先有可信的紀錄，再談自動化。** 紀錄依作者採計（#188）；引用不存在測試的報告會被擋下（#191）；accept 後的問題與任務
+  類型都有紀錄（#185、#199）。
+- **分四站走到 v0.4**，外部 repo 實跑排在自動退回之前（[ROADMAP.md](ROADMAP.md)）。v0.2.0 已在 2026-12-22 發佈。
+- **裝進別的 repo 的設計已完成**（[0009](../blueprints/0009-external-install.md)），拆成 #206–#210。
+
+### 有效的部分
+
+- **只讀盤點找到產品真的有錯。** 三個外部 repo 的 45 項 audit 結果有 10 項是錯的（[PILOT.md](PILOT.md)）；放在原始碼旁邊
+  的測試現在找得到了（#198）。
+- **超出 Scope 前先問。** agent 做 #208 時發現要改 issue Scope 以外的檔案，先提出來；issue 更新後才改程式。
+
+### 發現的漏洞
+
+| # | 漏洞 | 證據 | 前提 | 修法 |
+|---|---|---|---|---|
+| 1 | 本機 agent 做的工作不在 `weekly` 裡 | 完成的 15 個 issue 一個都沒算到（#156 在 2026-12-20 關閉，不在這 15 個裡）；其中 8 個掛 `agent:hold`、7 個沒有標籤，都沒有派工或 accept 的標籤 | feedback | 還沒開 issue：先決定本機的工作要不要走派工與 accept |
+| 2 | 維護者對驗證員意見的回覆沒有跟上 | 12 個已 merge 的 PR 有意見，只登記 5 筆回覆；自動退回需要 20 筆 | feedback | 不開 issue：是習慣問題，不是產品缺口；手動補登缺的 7 筆 |
+| 3 | `weekly` 的階段只根據設定 | 週報寫 S5，`audit --evidence` 是 S3 | verification | 不開 issue：#150 已加上 `--evidence`，看那個結果就是實際階段 |
+
+### 接下來
+
+- 完成 #206–#210，再用拋棄式 repo 試裝，之後才裝第一個外部 repo。
+- 決定本機的工作要不要走派工與 accept，再為漏洞 1 開 issue，或寫明不修的原因。
+- 補登缺的 7 筆回覆。
+- 確認 roadmap 第 2 站是否已到站。
+
 ## 2026-W51：自動派工，以及看起來比實際好的數字
 
 2026-12-15 取得，這一週還沒結束。週報涵蓋最近 7 天，所以也包含 W50 的後段。
@@ -101,4 +159,4 @@ Intervention  avg — min / task
 - 改寫 #16 的驗收標準，重新 classify。
 - 觀察 Pro 訂閱能不能撐一天跑超過一次 agent。
 
-<!-- translated-from: WEEKLY.md sha256:50458fcb0669ae90 -->
+<!-- translated-from: WEEKLY.md sha256:0dc91dfee7e5fe09 -->
