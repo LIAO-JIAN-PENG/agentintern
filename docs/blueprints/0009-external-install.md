@@ -64,8 +64,8 @@ OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測�
 
 | 檔案 | 寫死什麼 | 範本怎麼辦 |
 |---|---|---|
-| `verifier.yml` | `workflows: [ci]` | 填目標 repo 的 CI 名稱 |
-| | `ci.yml/runs?head_sha=` | 改用觸發那次 run 的 workflow id |
+| `verifier.yml` | `workflows: [ci]` | 填目標 repo 的 CI 名稱，加上 `report-gate` |
+| | `ci.yml/runs?head_sha=` | 改用觸發那次 run 的 workflow id；由 `report-gate` 觸發時，用同一個 commit 另外查 CI 的 run，測試 job 也在那裡找 |
 | | job 名稱要是 `test` | 改成參數 |
 | | 讀 `trusted/pyproject.toml` 裝開發依賴、Python 3.12 | 改成下一節的安裝步驟與 runtime |
 | | `git branch -f main …origin/main` | 讀 default branch（本機分支仍叫 `main`） |
@@ -175,8 +175,8 @@ agent 的 hooks 放在目標 repo 的 `.claude/settings.json`（和本 repo 相�
 | # | 事 | 狀態／改哪 |
 |---|---|---|
 | A1 | 在拋棄式 repo 試跑一次完整流程 | 不改程式 |
-| A2a | `agent.yml` 範本（3 個 job） | 放在 `.github/workflows/` 以外 |
-| A2b | `verifier.yml` 範本（2 個 job，含安裝步驟） | 同上 |
+| A2a | `agent.yml` 範本（3 個 job）；`verify-report` skill 改讀 default branch | 放在 `.github/workflows/` 以外；`plugin/skills/verify-report/` |
+| A2b | `verifier.yml` 範本（2 個 job，含安裝步驟；CI 與報告都合格才審） | 同上 |
 | A2c | `report-gate.yml` 範本 | 同上 |
 | A3 | 驗證員：環境段落各 repo 可換；沒有測試時的判法 | `.github/verifier/` 的 `prompt.md`、`run.sh` |
 | A4 | `classify` 誤判 | 完成（#194，PR #197） |
@@ -305,7 +305,7 @@ issue 本文由維護者或 orch 改，本文不動它。`docs/ROADMAP.md` 第 3
 | 4 | 一位外部開發者照文件，用自己的 repo 或拋棄式 repo 與自己的 token 裝一次 | 要讀原始碼才裝得起來：回到 A6，過了才往下 |
 | 5 | jev | 同步 3；另量 `init` 到第一次派出是否 2 小時內 |
 | 6a | OpenUserJS.org 起步任務（判準照「成功標準」，看到結果後不改） | 一個工作天內 CI 的 `npm test` 沒通過：記下原因，不做 6b，這一類未達標 |
-| 6b | OpenUserJS.org 一般任務（3 到 5 個） | 前 3 個一次通過不到 2 個：停下來修，修好再繼續；這不等於未達標，達標與否看全部派出的任務 |
+| 6b | OpenUserJS.org 一般任務（3 到 5 個） | 前 3 個一次通過不到 2 個：停下來修，修好再繼續；這不等於未達標，達標與否看全部派出的任務。例外：前 3 個都沒通過時，5 個最多只剩 2 個，已經未達標 |
 
 步 3 之後回頭看範本在不同 repo 的差異，再決定要不要做 reusable workflow。
 
@@ -346,7 +346,7 @@ issue 本文由維護者或 orch 改，本文不動它。`docs/ROADMAP.md` 第 3
 4. 產生試跑專用 token（`claude setup-token`）、放 secret、結束後撤銷。
 5. 停掉副本裡的發版與自動關 issue workflow。
 6. 看過範本與每個副本的 workflow（code review）。
-7. 做 OpenUserJS.org 的起步任務：在容器或 VM 裡帶 agent（不放個人的 `gh` 登入）、看每一行、親手改壞 2–3 處。
+7. 做 OpenUserJS.org 的起步任務：在容器或 VM 裡帶 agent（不放個人的 `gh` 登入；`task pull`、push、開 PR 在容器外做）、看每一行、親手改壞 2–3 處。
 8. 改寫任務的驗收條件；每張 PR 先記自己的判斷，再看驗證員意見，然後決定 merge。
 9. 找 3 位開發者回答「為什麼不敢用」，其中 1 位在步 4 試裝。
 
@@ -442,3 +442,12 @@ issue 本文由維護者或 orch 改，本文不動它。`docs/ROADMAP.md` 第 3
 | 第 2 輪少了第 10 點；0001 仍建議 reusable workflow | 第 10 點的內容沒有留在本文，查不到就不補寫；0001 加註 |
 | 本機跑第三方程式的防護沒寫進步驟 | 採用，寫進維護者的事與 #154 的文字 |
 | token 能否撤銷還沒確認 | 採用，A1 確認 |
+
+第 5 輪（2026-12-27，PR #204 的複查；都通過，發現皆低）：
+
+| 意見 | 處理 |
+|---|---|
+| 新的啟動條件和同表的 run 查法對不上 | 採用 |
+| 6b「不等於未達標」有例外 | 採用 |
+| 件數表沒提新加的兩件事 | 採用，件數不變 |
+| 沒說 `task pull` 和開 PR 在哪裡做 | 採用 |
