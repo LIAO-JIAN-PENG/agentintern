@@ -1,7 +1,7 @@
 # Values to fill in before copying this file to .github/workflows/report-gate.yml:
-#   __FILL_AGENTINTERN_SHA__  full commit SHA of github.com/LIAO-JIAN-PENG/agentintern to install
-# Fails an agent/* pull request whose description has no valid report.
-# It only advises until the repository makes the report-gate check required.
+#   __FILL_AGENTINTERN_SHA__  full commit SHA of github.com/LIAO-JIAN-PENG/agentintern to install;
+#                             it must be a commit that has `report --no-checkout`
+# The report-gate check only advises until the repository makes it required.
 name: report-gate
 on:
   pull_request:

@@ -3,7 +3,6 @@ import re
 import shlex
 import subprocess
 import sys
-import textwrap
 from pathlib import Path
 
 import pytest
@@ -21,10 +20,7 @@ def _header_and_body(template: str) -> tuple[str, str]:
 
 
 def _run_scripts(workflow: str) -> list[str]:
-    scripts = []
-    for _, inline, block in re.findall(r"^( *)(?:- )?run: (.*)\n((?:\1 {2,}.*\n)*)", workflow, re.MULTILINE):
-        scripts.append(textwrap.dedent(block) if inline == "|" else inline)
-    return scripts
+    return re.findall(r"^ *(?:- )?run: (.*)$", workflow, re.MULTILINE)
 
 
 def test_templates_are_found():
@@ -76,7 +72,8 @@ def _check_description(tmp_path: Path, body: str, branch: str = "agent/7-thing")
     bin_dir.mkdir()
     workspace.mkdir()
     (tmp_path / "body.md").write_text(body, encoding="utf-8")
-    _executable(bin_dir / "gh", f"cat {shlex.quote(str(tmp_path / 'body.md'))}")
+    _executable(bin_dir / "gh", f'printf "%s\\n" "$@" > {shlex.quote(str(tmp_path / "gh-args"))}\n'
+                                f"cat {shlex.quote(str(tmp_path / 'body.md'))}")
     main = "import sys; from agentintern.cli import main; sys.exit(main())"
     _executable(bin_dir / "agentintern",
                 f'PYTHONPATH={shlex.quote(str(ROOT / "src"))} exec {shlex.quote(sys.executable)} -c {shlex.quote(main)} "$@"')
@@ -94,6 +91,13 @@ def _description(evidence: str = "log", closes: str = "Closes #7") -> str:
 def test_report_gate_passes_a_description_with_a_valid_report(tmp_path):
     done = _check_description(tmp_path, _description())
     assert done.returncode == 0, done.stderr
+
+
+def test_report_gate_asks_for_the_description_of_this_pull_request_in_this_repository(tmp_path):
+    done = _check_description(tmp_path, _description())
+    assert done.returncode == 0, done.stderr
+    asked = (tmp_path / "gh-args").read_text(encoding="utf-8").splitlines()
+    assert asked == ["pr", "view", "3", "--repo", "o/r", "--json", "body", "-q", ".body"]
 
 
 def test_report_gate_passes_a_report_citing_tests_it_has_not_checked_out(tmp_path):
