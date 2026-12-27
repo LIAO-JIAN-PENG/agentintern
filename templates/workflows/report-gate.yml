@@ -23,4 +23,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.head_ref }}
-        run: gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body -q .body | agentintern report extract --branch "$HEAD_REF"
+        run: gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body -q .body | agentintern report extract --branch "$HEAD_REF" --no-checkout

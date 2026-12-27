@@ -110,7 +110,8 @@ def cmd_report(a, cfg):
     rc = 0
     for f in files:
         try:
-            data = reports.load(f, cfg.language, cfg.root if a.action == "validate" else None)
+            checkout = cfg.root if a.action == "validate" and not a.no_checkout else None
+            data = reports.load(f, cfg.language, checkout)
         except reports.ReportError as e:
             rc = 1
             err(f"✖ {f}\n" + "".join(f"   - {p}\n" for p in e.problems))
@@ -131,4 +132,6 @@ def register(sub) -> None:
     s.add_argument("--branch", help="PR head branch (extract): agent/<N>-* requires `Closes #N` in the description")
     s.add_argument("--from", dest="source")
     s.add_argument("--head", help="commit the verifier looked at (opinion)")
+    s.add_argument("--no-checkout", action="store_true",
+                   help="the code under review is not checked out: skip checking that cited tests exist (extract, validate)")
     s.set_defaults(fn=cmd_report)

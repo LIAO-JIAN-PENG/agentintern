@@ -96,6 +96,11 @@ def test_report_gate_passes_a_description_with_a_valid_report(tmp_path):
     assert done.returncode == 0, done.stderr
 
 
+def test_report_gate_passes_a_report_citing_tests_it_has_not_checked_out(tmp_path):
+    done = _check_description(tmp_path, _description(evidence="tests/test_thing.py::test_it_works"))
+    assert done.returncode == 0, done.stderr
+
+
 @pytest.mark.parametrize("body", [
     "Closes #7\n\nno report here\n",
     _description(closes="Part of #7"),

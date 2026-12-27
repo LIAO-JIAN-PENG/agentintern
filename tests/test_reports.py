@@ -300,3 +300,44 @@ def test_cli_extract_gate_rejects_missing_test(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO(block))
     assert main(["-C", str(tmp_path), "report", "extract", str(tmp_path / "r.json")]) == 1
     assert "tests/test_nope.py::test_nope" in capsys.readouterr().err
+
+
+def _fenced(report: dict) -> str:
+    return "```json verify-report\n" + json.dumps(report) + "\n```\n"
+
+
+def _run_check(root, monkeypatch, capsys, action: str, report: dict, *flags: str) -> tuple[int, str]:
+    import io
+
+    from agentintern.cli import main
+
+    saved = root / "v.json"
+    saved.write_text(json.dumps(report))
+    monkeypatch.setattr("sys.stdin", io.StringIO(_fenced(report)))
+    code = main(["-C", str(root), "report", action, str(saved), *flags])
+    return code, capsys.readouterr().err
+
+
+@pytest.mark.parametrize("action", ["extract", "validate"])
+def test_no_checkout_skips_only_the_missing_test_check(tmp_path, monkeypatch, capsys, action):
+    report = _report_with_evidence(["tests/test_nope.py::test_nope"])
+    report["risk"] = "huge"
+    (tmp_path / ".agentintern").mkdir()
+    code, without_flag = _run_check(tmp_path, monkeypatch, capsys, action, report)
+    assert code == 1
+    assert without_flag == (f"✖ {tmp_path / 'v.json'}\n"
+                            "   - criteria[0].evidence names a test that does not exist: tests/test_nope.py::test_nope\n"
+                            "   - risk must be low/medium/high\n")
+    code, with_flag = _run_check(tmp_path, monkeypatch, capsys, action, report, "--no-checkout")
+    assert code == 1
+    assert with_flag == f"✖ {tmp_path / 'v.json'}\n   - risk must be low/medium/high\n"
+    report["risk"] = "low"
+    assert _run_check(tmp_path, monkeypatch, capsys, action, report, "--no-checkout") == (0, "")
+    assert _run_check(tmp_path, monkeypatch, capsys, action, report)[0] == 1
+
+
+def test_no_checkout_still_requires_closes_on_an_agent_branch(tmp_path, monkeypatch, capsys):
+    report = _report_with_evidence(["tests/test_nope.py"])
+    code, err = _run_check(tmp_path, monkeypatch, capsys, "extract", report, "--branch", "agent/53-x", "--no-checkout")
+    assert code == 1
+    assert "Closes #53" in err
