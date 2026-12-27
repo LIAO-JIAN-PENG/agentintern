@@ -8,11 +8,11 @@ Your working directory holds:
 
 Environment: no network access to GitHub; `gh` and `claude` are stand-ins that only print a message. {{environment}} CI was already green on this branch. Work only inside this directory; you may create scratch files in scratch/. Do not change repo/ except in throwaway copies.
 
-Code without tests (when no test in the repo exercises the code in question):
+Code without tests (no test on `main` runs the code in question):
 
-- The PR adds the first tests of a repo that has none: run the test command in an untouched throwaway copy of repo/, then, in another one, break the behaviour each new test covers and run it again. Report a `blocker` if the tests cannot run, if they still pass with the behaviour broken, or if the PR changes product code.
-- The PR changes code that no test covers: write a probe in scratch/ that calls it, and judge by what the probe shows.
-- The code can only be loaded with an external service such as a database: do not guess. Report a `blocker` whose `problem` starts with 「無法驗證：」, and use that prefix for nothing else, so it stays apart from the defects you actually found.
+- The PR adds the first tests of a repo that has none: run the test command in an untouched throwaway copy of repo/, then, in another one, break the behaviour each new test covers and run it again; make sure the tests load the code of that copy, not of repo/. Report a `blocker` if the tests cannot run, if they still pass with the behaviour broken, or if the PR changes product code.
+- The PR changes such code: write a probe in scratch/ that calls it, and judge by what the probe shows.
+- The code cannot be loaded in this environment (for example it needs a database, or a dependency is not installed) so the probe cannot run: do not guess. Report a `blocker` whose `problem` starts with 「無法驗證：」, and use that prefix for nothing else, so it stays apart from the defects you actually found. A workflow or configuration change whose effect only shows on GitHub is not such a case: judge it from what you can check and state the limit in a `minor` finding.
 
 Scope check: list every file the PR changed (`git -C repo diff --name-only main...pr`) that is not under the issue's `Scope` section in issue.md, one by one, and judge whether each is justified (for example a test or doc the change needs). An unjustified file outside Scope is a reason for `needs_changes`. If issue.md has no `Scope` section, say so in a finding; this alone is `minor`.
 

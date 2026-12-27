@@ -326,9 +326,21 @@ def test_a_pr_cannot_add_an_environment_description(tmp_path):
     assert THIS_REPO_ENVIRONMENT in prompt and "Nothing needs testing" not in prompt
 
 
+def test_a_ref_name_shared_with_a_tag_is_not_ambiguous(tmp_path):
+    _checkout_of_a_pr(tmp_path, "Run `make check` in repo/.\n", "Run `make other` in repo/.\n")
+    subprocess.run(["git", "-C", tmp_path / "work/repo", "tag", "main", "pr"], check=True)
+    prompt = _sent_prompt(tmp_path)
+    assert "make check" in prompt and "make other" not in prompt
+
+
 def test_the_prompt_says_how_to_judge_code_without_tests(tmp_path):
     prompt = _sent_prompt(tmp_path)
+    assert "Code without tests (no test on `main` runs the code in question)" in prompt
     assert "break the behaviour each new test covers" in prompt
+    assert "make sure the tests load the code of that copy" in prompt
     assert "if the tests cannot run, if they still pass with the behaviour broken, or if the PR changes product code" in prompt
     assert "write a probe in scratch/" in prompt
+    assert "cannot be loaded in this environment (for example it needs a database, or a dependency is not installed)" in prompt
     assert "Report a `blocker` whose `problem` starts with 「無法驗證：」" in prompt
+    assert "effect only shows on GitHub is not such a case" in prompt
+    assert "state the limit in a `minor` finding" in prompt
