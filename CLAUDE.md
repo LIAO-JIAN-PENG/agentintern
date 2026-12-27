@@ -26,6 +26,8 @@ src/agentintern/
   cli/           one module per command group, each exposes register(sub); parsing and output only
 plugin/          Claude Code team plugin (skills, agents, hooks)
 .github/         CI, remote agent, independent verifier, feedback loop, ops, status page deploy
+templates/workflows/  workflows to copy into another repo; values to fill are written __FILL_<NAME>__
+                      and listed at the top of each file
 ```
 
 Layering rules:
