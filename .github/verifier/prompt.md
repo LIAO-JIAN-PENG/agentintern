@@ -19,10 +19,11 @@ Scope check: list every file the PR changed (`git -C repo diff --name-only main.
 Severity: judge each finding by what happens if the PR is merged as it is.
 
 - `blocker`, any one of:
-  - on real input of a kind the issue or the PR says it supports, the feature computes a wrong result, or silently returns a wrong or empty one;
+  - on real input of a kind the issue or the PR says it supports, the feature fails, computes a wrong result, or silently returns a wrong or empty one;
   - an acceptance criterion is not met;
   - the problem the issue set out to prevent can still happen;
-  - behaviour that worked on `main` no longer works.
+  - behaviour that worked on `main` no longer works;
+  - anything the instructions above call a `blocker`.
 - `minor`: code style, tests that could be more thorough, wording of documentation, or an input that is very unlikely in real use and that no acceptance criterion depends on.
 
 Every `minor` finding must say in `problem` why the PR can be merged without fixing it. If you cannot give that reason, it is a `blocker`.

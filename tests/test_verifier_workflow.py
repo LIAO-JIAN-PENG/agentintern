@@ -352,7 +352,8 @@ def test_the_prompt_draws_the_line_between_blocker_and_minor_by_what_merging_wou
     prompt = _sent_prompt(tmp_path)
     assert "what happens if the PR is merged as it is" in prompt
     assert "on real input of a kind the issue or the PR says it supports" in prompt
-    assert "silently returns a wrong or empty one" in prompt
+    assert "the feature fails, computes a wrong result, or silently returns a wrong or empty one" in prompt
+    assert "- anything the instructions above call a `blocker`." in prompt
     assert "an acceptance criterion is not met" in prompt
     assert "the problem the issue set out to prevent can still happen" in prompt
     assert "behaviour that worked on `main` no longer works" in prompt
@@ -376,3 +377,14 @@ def test_run_asks_for_high_effort_whatever_the_machine_already_sets(tmp_path):
     env = {**os.environ, "VERIFIER_CLI": str(cli), "CLAUDE_CODE_EFFORT_LEVEL": "low"}
     subprocess.run([KIT / "run.sh", work, tmp_path / "opinion.json"], env=env, check=True, capture_output=True)
     assert seen.read_text() == "high"
+
+
+@pytest.mark.parametrize(("on_default_branch", "named"), [
+    (None, "environment description: .github/verifier/environment.md"),
+    ("Run `make check` in repo/.\n", f"environment description: refs/heads/main:{REPO_ENVIRONMENT}"),
+])
+def test_run_says_on_stderr_which_environment_description_it_used(tmp_path, on_default_branch, named):
+    _checkout_of_a_pr(tmp_path, on_default_branch, None)
+    p, _, _ = _run_with_fake_cli(tmp_path, {"structured_output": {"verdict": "mergeable", "findings": []}, "duration_ms": 0})
+    assert p.returncode == 0, p.stderr
+    assert p.stderr.splitlines() == [named]

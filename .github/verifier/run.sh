@@ -6,9 +6,12 @@ method=$(awk '/^---$/ && n < 2 { n++; next } /^## Language/ { exit } n == 2' "$k
 override=refs/heads/main:.agentintern/verifier-environment.md
 if git -C "$work/repo" cat-file -e "$override" 2>/dev/null; then
   environment=$'\n\n'$(git -C "$work/repo" show "$override")$'\n\n'
+  described_by=$override
 else
   environment=$(cat "$kit/environment.md")
+  described_by=.github/verifier/environment.md
 fi
+echo "environment description: $described_by" >&2
 prompt=$(cat "$kit/prompt.md")
 prompt="${prompt%%'{{environment}}'*}$environment${prompt#*'{{environment}}'}
 
