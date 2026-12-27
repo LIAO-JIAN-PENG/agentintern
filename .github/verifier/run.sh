@@ -21,7 +21,8 @@ $method
 cli=${VERIFIER_CLI:-$(command -v claude)}
 cd "$work"
 inside=/$PWD/**
-PATH="$kit/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 \
+# why: the variable outranks every other effort setting, so CI and a local exam cannot drift apart
+PATH="$kit/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 CLAUDE_CODE_EFFORT_LEVEL=high \
   $cli -p "$prompt" --model sonnet \
   --setting-sources "" --strict-mcp-config --disable-slash-commands --no-session-persistence \
   --tools "Bash,Read,Grep,Glob,Write" \

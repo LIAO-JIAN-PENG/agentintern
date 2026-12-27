@@ -267,7 +267,8 @@ def test_the_prompt_asks_for_files_changed_outside_the_issue_scope():
     prompt = (KIT / "prompt.md").read_text(encoding="utf-8")
     assert "git -C repo diff --name-only main...pr" in prompt
     assert "not under the issue's `Scope` section" in prompt
-    assert "unjustified file outside Scope is a reason for `needs_changes`" in prompt
+    assert "Report an unjustified file outside Scope as a `blocker`" in prompt
+    assert "does not replace looking for defects" in prompt
     assert "no `Scope` section, say so in a finding" in prompt
 
 
@@ -345,3 +346,33 @@ def test_the_prompt_says_how_to_judge_code_without_tests(tmp_path):
     assert "Report a `blocker` whose `problem` starts with 「無法驗證：」" in prompt
     assert "effect only shows on GitHub is not such a case" in prompt
     assert "state the limit in a `minor` finding" in prompt
+
+
+def test_the_prompt_draws_the_line_between_blocker_and_minor_by_what_merging_would_do(tmp_path):
+    prompt = _sent_prompt(tmp_path)
+    assert "what happens if the PR is merged as it is" in prompt
+    assert "on real input of a kind the issue or the PR says it supports" in prompt
+    assert "silently returns a wrong or empty one" in prompt
+    assert "an acceptance criterion is not met" in prompt
+    assert "the problem the issue set out to prevent can still happen" in prompt
+    assert "behaviour that worked on `main` no longer works" in prompt
+    assert "Every `minor` finding must say in `problem` why the PR can be merged without fixing it" in prompt
+    assert "If you cannot give that reason, it is a `blocker`" in prompt
+
+
+def test_the_prompt_states_the_verdict_only_as_following_from_blockers(tmp_path):
+    prompt = _sent_prompt(tmp_path).split("\n--model\n", 1)[0]
+    assert "`needs_changes` if there is at least one `blocker`, otherwise `mergeable`" in prompt
+    assert prompt.count("needs_changes") == 1
+
+
+def test_run_asks_for_high_effort_whatever_the_machine_already_sets(tmp_path):
+    work, seen = tmp_path / "work", tmp_path / "effort"
+    work.mkdir()
+    cli = tmp_path / "cli"
+    cli.write_text(f'#!/bin/sh\nprintf "%s" "$CLAUDE_CODE_EFFORT_LEVEL" > "{seen}"\n'
+                   """echo '{"structured_output": {"verdict": "mergeable", "findings": []}, "duration_ms": 0}'\n""")
+    cli.chmod(0o755)
+    env = {**os.environ, "VERIFIER_CLI": str(cli), "CLAUDE_CODE_EFFORT_LEVEL": "low"}
+    subprocess.run([KIT / "run.sh", work, tmp_path / "opinion.json"], env=env, check=True, capture_output=True)
+    assert seen.read_text() == "high"
