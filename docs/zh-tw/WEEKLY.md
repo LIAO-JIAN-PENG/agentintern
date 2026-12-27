@@ -29,8 +29,9 @@ Untrusted     0 records ignored
 ```
 
 解讀時注意：這 1 個任務是 #156。這週完成的其他 issue 由維護者本機的 agent 完成，沒有走派工與 accept，所以週報看不到
-（漏洞 1）。人工統計：merge 26 個 PR，其中 15 個來自 `agent/*` 分支；完成 15 個 issue。用 `audit --evidence` 看，階段是
-S3；S5 只根據設定。
+（漏洞 1）。人工統計 2026-12-21 到 2026-12-27（UTC+8）：merge 26 個 PR，其中 15 個來自 `agent/*` 分支；完成 15 個
+issue。Lead time 與 review wait 也只來自 #156，大部分是等人 review；一個任務看不出整體快慢。用 `audit --evidence` 看，
+階段是 S3；S5 只根據設定（漏洞 3）。
 
 ### 方向
 
@@ -51,12 +52,14 @@ S3；S5 只根據設定。
 
 | # | 漏洞 | 證據 | 前提 | 修法 |
 |---|---|---|---|---|
-| 1 | 本機 agent 做的工作不在 `weekly` 裡 | merge 了 26 個 PR，只算到 1 個任務；這些 issue 掛 `agent:hold`，沒有派工或 accept 紀錄 | feedback | 還沒開 issue：先決定本機的工作要不要走派工與 accept |
+| 1 | 本機 agent 做的工作不在 `weekly` 裡 | 完成 15 個 issue，只算到 1 個任務；其中 8 個掛 `agent:hold`、7 個沒有標籤，都沒有派工或 accept 的標籤 | feedback | 還沒開 issue：先決定本機的工作要不要走派工與 accept |
 | 2 | 維護者對驗證員意見的回覆沒有跟上 | 12 個已 merge 的 PR 有意見，只登記 5 筆回覆；自動退回需要 20 筆 | feedback | 不開 issue：是習慣問題，不是產品缺口；手動補登缺的 7 筆 |
+| 3 | `weekly` 的階段只根據設定 | 週報寫 S5，`audit --evidence` 是 S3 | verification | 不開 issue：#150 已加上 `--evidence`，看那個結果就是實際階段 |
 
 ### 接下來
 
 - 完成 #206–#210，再用拋棄式 repo 試裝，之後才裝第一個外部 repo。
+- 決定本機的工作要不要走派工與 accept，再為漏洞 1 開 issue，或寫明不修的原因。
 - 補登缺的 7 筆回覆。
 - 確認 roadmap 第 2 站是否已到站。
 
@@ -156,4 +159,4 @@ Intervention  avg — min / task
 - 改寫 #16 的驗收標準，重新 classify。
 - 觀察 Pro 訂閱能不能撐一天跑超過一次 agent。
 
-<!-- translated-from: WEEKLY.md sha256:183ff32ec0c04bf5 -->
+<!-- translated-from: WEEKLY.md sha256:4883e903d8ff50ef -->

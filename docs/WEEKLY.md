@@ -30,8 +30,10 @@ Untrusted     0 records ignored
 ```
 
 Read with care: the one task is #156. The other issues finished this week were done by agents on the maintainer's machine
-and never went through dispatch and accept, so the report does not see them (hole 1). By hand: 26 PRs merged, 15 of them
-from `agent/*` branches, and 15 issues completed. The stage is S3 with `audit --evidence`; S5 rests on configuration alone.
+and never went through dispatch and accept, so the report does not see them (hole 1). Counted by hand from
+2026-12-21 to 2026-12-27 (UTC+8): 26 PRs merged, 15 of them from `agent/*` branches, and 15 issues completed. Lead time and
+review wait also come from #156 alone, and most of that is waiting for a human review; one task says nothing about
+reviews in general. The stage is S3 with `audit --evidence`; S5 rests on configuration alone (hole 3).
 
 ### Direction
 
@@ -54,12 +56,14 @@ from `agent/*` branches, and 15 issues completed. The stage is S3 with `audit --
 
 | # | Hole | Evidence | Premise | Fix |
 |---|---|---|---|---|
-| 1 | Work done by local agents is missing from `weekly` | 1 task counted against 26 merged PRs; the issues carry `agent:hold` and no dispatch or accept record | feedback | no issue yet: decide first whether local work should go through dispatch and accept |
+| 1 | Work done by local agents is missing from `weekly` | 1 task counted against 15 completed issues; 8 of them carry `agent:hold`, the other 7 no label at all, and none has a dispatch or accept label | feedback | no issue yet: decide first whether local work should go through dispatch and accept |
 | 2 | The maintainer's answer to the verifier's opinions is not kept up to date | 12 merged PRs have an opinion, 5 answers are logged; automatic rework needs 20 | feedback | no issue: a habit, not a product gap; log the missing 7 by hand |
+| 3 | `weekly` shows the stage from configuration only | S5 in the report, S3 with `audit --evidence` | verification | no issue: #150 already added `--evidence`, which gives the real stage; read that one |
 
 ### Next
 
 - Finish #206–#210, then try the installation on a throwaway repo before the first external one.
+- Decide whether local work goes through dispatch and accept, then open an issue for hole 1 or note why not.
 - Log the 7 missing answers.
 - Check whether stop 2 of the roadmap is reached.
 
