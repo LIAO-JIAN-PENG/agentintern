@@ -56,7 +56,7 @@ reviews in general. The stage is S3 with `audit --evidence`; S5 rests on configu
 
 | # | Hole | Evidence | Premise | Fix |
 |---|---|---|---|---|
-| 1 | Work done by local agents is missing from `weekly` | 1 task counted against 15 completed issues; 8 of them carry `agent:hold`, the other 7 no label at all, and none has a dispatch or accept label | feedback | no issue yet: decide first whether local work should go through dispatch and accept |
+| 1 | Work done by local agents is missing from `weekly` | none of the 15 completed issues is counted (#156 closed on 2026-12-20 and is not one of them); 8 of them carry `agent:hold`, the other 7 no label at all, and none has a dispatch or accept label | feedback | no issue yet: decide first whether local work should go through dispatch and accept |
 | 2 | The maintainer's answer to the verifier's opinions is not kept up to date | 12 merged PRs have an opinion, 5 answers are logged; automatic rework needs 20 | feedback | no issue: a habit, not a product gap; log the missing 7 by hand |
 | 3 | `weekly` shows the stage from configuration only | S5 in the report, S3 with `audit --evidence` | verification | no issue: #150 already added `--evidence`, which gives the real stage; read that one |
 
