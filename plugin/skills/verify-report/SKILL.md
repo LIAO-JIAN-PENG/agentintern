@@ -32,7 +32,15 @@ Write `.agentintern/out/verify.json`:
 - `pass` always needs evidence (test name, screenshot, log excerpt path).
 - `evidence` is always a list. `report validate` fails when a `*.py::name` or `tests/….py` in it does not exist; it does not run the test or check other text.
 - `fail` / `skip` always need a note. Never hide failures; putting them first is fine.
-- Compute `change` with `git diff --stat origin/main...HEAD`; check `sensitive_paths` against `risk.high_paths` in `.agentintern/config.toml`.
+- Compute `change` against the repository's default branch (it is not always `main`), and check `sensitive_paths` against `risk.high_paths` in `.agentintern/config.toml`:
+
+  ```sh
+  base=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD) ||
+    base=$(git ls-remote --symref origin HEAD | awk '$1 == "ref:" { sub("refs/heads/", "origin/", $2); print $2 }')
+  git diff --stat "${base:?default branch unknown}...HEAD"
+  ```
+
+- If that stops with `default branch unknown`, or git does not know the ref, diff against the branch your task branch started from and name that base in `anomalies`; never assume `main`.
 - Risk: touches a sensitive path → high; more than 5 files → medium; otherwise → low.
 - Embed the same JSON in the PR description (the CI report gate checks it):
 

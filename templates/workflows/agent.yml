@@ -1,0 +1,204 @@
+# Values to fill in before copying this file to .github/workflows/agent.yml:
+#   __FILL_AGENTINTERN_SHA__  full commit SHA of github.com/LIAO-JIAN-PENG/agentintern; the CLI and both report skills come from it
+#   __FILL_SETUP_ACTION__     action that puts the project's runtime on the runner, for example actions/setup-node@v4
+#   __FILL_SETUP_WITH__       its inputs as a YAML mapping, for example { node-version: "24" }
+#   __FILL_INSTALL_IMAGE__    container image with the same runtime, for example node:24
+#   __FILL_INSTALL_COMMAND__  installs the dependencies under the repository, for example npm ci --ignore-scripts
+# The install may not change tracked files or leave new files that are not ignored, such as a generated lockfile.
+# A package manager that has to be installed separately, for example pnpm, needs one more step beside the runtime setup.
+# A Python .venv built in the container does not work on the runner; only dependencies that can be moved do, such as node_modules.
+# The repository also needs the Claude GitHub App and the secret CLAUDE_CODE_OAUTH_TOKEN; AGENTINTERN_BOT_TOKEN is optional.
+name: agent
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: issue number to run the agent on (sent by agentintern auto-dispatch)
+        required: true
+        type: string
+      ci_run:
+        description: id of a failed CI run on this task's PR; the agent fixes that branch (sent by feedback)
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: agent-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: write
+  issues: write
+  pull-requests: write
+  id-token: write
+
+env:
+  AGENTINTERN_SHA: "__FILL_AGENTINTERN_SHA__"
+
+jobs:
+  run:
+    if: >
+      (github.event_name == 'issues' && github.event.label.name == 'agent-ready') ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@agentintern') &&
+       contains(github.event.issue.labels.*.name, 'agent:in-progress') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      routine: ${{ steps.classify.outputs.routine }}
+      usage: ${{ steps.usage.outputs.recorded }}
+    env:
+      AGENTINTERN_REQUIRE_REPORT: "1"
+      AGENTINTERN_ACTOR: agent
+      AGENTINTERN_TASK: ${{ github.event.issue.number || inputs.issue }}
+      GH_TOKEN: ${{ secrets.AGENTINTERN_BOT_TOKEN || github.token }}
+    steps:
+      # why: the install container mounts the checkout, so no token may be left in .git; the Claude action configures its own
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "git+https://github.com/LIAO-JIAN-PENG/agentintern@$AGENTINTERN_SHA"
+
+      - name: Pre-dispatch classification (skip non-routine tasks and post the reasons to the issue)
+        id: classify
+        run: |
+          set +e
+          agentintern classify "$AGENTINTERN_TASK" --comment
+          code=$?
+          if [ $code -ne 0 ]; then gh issue edit "$AGENTINTERN_TASK" --remove-label agent-ready --remove-label agent:in-progress; exit 0; fi
+          echo "routine=true" >> "$GITHUB_OUTPUT"
+          gh issue edit "$AGENTINTERN_TASK" --remove-label agent-ready --add-label agent:in-progress
+
+      # why: the whole plugin would also load its hooks, which the repository's .claude/settings.json already runs
+      - name: Take the two report skills from the pinned agentintern commit
+        if: steps.classify.outputs.routine == 'true'
+        run: |
+          source="$RUNNER_TEMP/agentintern"
+          git init -q "$source"
+          git -C "$source" fetch -q --depth 1 https://github.com/LIAO-JIAN-PENG/agentintern "$AGENTINTERN_SHA"
+          git -C "$source" checkout -q FETCH_HEAD
+          plugin="$RUNNER_TEMP/skills-plugin"
+          mkdir -p "$plugin/skills"
+          cp -R "$source/plugin/.claude-plugin" "$plugin/"
+          cp -R "$source/plugin/skills/verify-report" "$source/plugin/skills/blocked-report" "$plugin/skills/"
+
+      - name: Set up the project's runtime
+        if: steps.classify.outputs.routine == 'true'
+        uses: __FILL_SETUP_ACTION__
+        with: __FILL_SETUP_WITH__
+
+      # why: install scripts run third-party code; during the install only, the container keeps it away from secrets and from what the agent step reads
+      - name: Install the project's dependencies in a container
+        if: steps.classify.outputs.routine == 'true'
+        env:
+          INSTALL_IMAGE: "__FILL_INSTALL_IMAGE__"
+          INSTALL_COMMAND: "__FILL_INSTALL_COMMAND__"
+        run: |
+          mkdir -p .claude .agentintern
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -w "$PWD" \
+            -v "$PWD:$PWD" \
+            -v "$PWD/.git:$PWD/.git:ro" \
+            -v "$PWD/.claude:$PWD/.claude:ro" \
+            -v "$PWD/.agentintern:$PWD/.agentintern:ro" \
+            "$INSTALL_IMAGE" sh -c "$INSTALL_COMMAND"
+          changed="$(git status --porcelain)"
+          if [ -n "$changed" ]; then
+            echo "The install changed files that are not ignored:"
+            echo "$changed"
+            exit 1
+          fi
+
+      - name: Claude Code
+        id: agent
+        if: steps.classify.outputs.routine == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: "github-actions"
+          prompt: |
+            You are the remote development agent for this repository. Task: issue #${{ env.AGENTINTERN_TASK }}.
+            ${{ inputs.ci_run != '' && format('CI run {0} failed on the open PR for this task. Do not open a new PR: check out the existing agent/{1}-* branch, read the log with `gh run view {0} --log-failed`, fix it, push to that branch, update the verify-report block in the PR description, then deliver a new verify report as in step 3.', inputs.ci_run, env.AGENTINTERN_TASK) || '' }}
+            1. Read CLAUDE.md and the issue (gh issue view ${{ env.AGENTINTERN_TASK }} --comments).
+            2. Implement on branch agent/${{ env.AGENTINTERN_TASK }}-<slug> (slug: 2-5 lowercase words from the title); run the test and lint commands CLAUDE.md gives.
+            3. Before stopping you must do one of:
+               - Done: follow the verify-report skill: write the report, open a PR with the ```json verify-report block in its description, then post the report
+               - Can't finish: follow the blocked-report skill: write the report, push whatever is done anyway, then post the report
+          # why: allowed_bots turns off the action's default auto permission mode (src/modes/permission-mode.ts), so opt back in
+          claude_args: "--model claude-sonnet-5-5 --max-turns 60 --permission-mode auto --plugin-dir ${{ runner.temp }}/skills-plugin"
+
+      # why: the execution file holds the whole transcript and artifacts of a public repo are readable by anyone logged in; keep only the totals the report reads (an allow-list, so a new upstream field is never uploaded)
+      - name: Keep only the usage totals of the execution file
+        id: usage
+        if: always() && steps.agent.outputs.execution_file != ''
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          jq -c '(if type == "array" then (map(select(.type == "result")) | last) else . end)
+            | select(type == "object")
+            | {model, duration_ms, total_cost_usd,
+               usage: ((.usage // {}) | {input_tokens, cache_creation_input_tokens, cache_read_input_tokens, output_tokens}),
+               modelUsage: ((.modelUsage // {}) | map_values({costUSD}))}' \
+            "$EXECUTION_FILE" > "$RUNNER_TEMP/usage.json" || true
+          if [ -s "$RUNNER_TEMP/usage.json" ]; then echo "recorded=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload usage totals
+        if: always() && steps.usage.outputs.recorded == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: usage-${{ env.AGENTINTERN_TASK }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/usage.json
+          retention-days: 7
+
+      - name: Upload audit log (out of the agent's reach afterwards)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-${{ env.AGENTINTERN_TASK }}-${{ github.run_id }}
+          path: .agentintern/audit/
+          if-no-files-found: ignore
+          retention-days: 90
+
+  block-without-report:
+    needs: run
+    # why: a run can succeed without a report (the Stop hook blocks only once); run-failed ignores reported tasks
+    if: always() && needs.run.outputs.routine == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AGENTINTERN_TASK: ${{ github.event.issue.number || inputs.issue }}
+      GH_TOKEN: ${{ secrets.AGENTINTERN_BOT_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "git+https://github.com/LIAO-JIAN-PENG/agentintern@$AGENTINTERN_SHA"
+      - name: Block the task when the run ended without a report
+        run: agentintern task run-failed "$AGENTINTERN_TASK" --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  record-usage:
+    needs: run
+    # why: report usage must run on a fresh runner from its own checkout, never in the job that ran the agent
+    if: always() && needs.run.outputs.usage == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AGENTINTERN_TASK: ${{ github.event.issue.number || inputs.issue }}
+      GH_TOKEN: ${{ secrets.AGENTINTERN_BOT_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "git+https://github.com/LIAO-JIAN-PENG/agentintern@$AGENTINTERN_SHA"
+      - uses: actions/download-artifact@v4
+        with:
+          name: usage-${{ env.AGENTINTERN_TASK }}-${{ github.run_id }}
+          path: usage
+      - name: Record the usage of this run on the issue
+        run: agentintern report usage "$AGENTINTERN_TASK" --from usage/usage.json
