@@ -2,7 +2,15 @@
 set -euo pipefail
 kit=$(cd "$(dirname "$0")" && pwd) work=$1 out=$2
 method=$(awk '/^---$/ && n < 2 { n++; next } /^## Language/ { exit } n == 2' "$kit/../../plugin/agents/verifier.md")
-prompt="$(cat "$kit/prompt.md")
+# why: `main` is where the PR left the default branch, so the PR cannot change what the verifier is told
+override=main:.agentintern/verifier-environment.md
+if git -C "$work/repo" cat-file -e "$override" 2>/dev/null; then
+  environment=$'\n\n'$(git -C "$work/repo" show "$override")$'\n\n'
+else
+  environment=$(cat "$kit/environment.md")
+fi
+prompt=$(cat "$kit/prompt.md")
+prompt="${prompt%%'{{environment}}'*}$environment${prompt#*'{{environment}}'}
 
 # Method
 
