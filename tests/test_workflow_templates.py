@@ -196,7 +196,7 @@ def test_agent_template_keeps_who_may_start_the_agent_and_what_it_may_do(key):
 @pytest.mark.parametrize("job", AGENT_JOBS)
 def test_agent_template_keeps_the_conditions_each_job_runs_under(job):
     ours, template = _job(OUR_AGENT, job), _job(AGENT, job)
-    for key in ("needs", "if", "runs-on", "timeout-minutes", "outputs", "env"):
+    for key in ("needs", "if", "runs-on", "permissions", "timeout-minutes", "outputs", "env"):
         assert _block(template, key, 4) == _block(ours, key, 4), key
 
 
@@ -308,12 +308,18 @@ def test_agent_template_installs_dependencies_in_a_container_without_secrets(tmp
     assert done.returncode == 0, done.stdout + done.stderr
     assert args[:2] == ["run", "--rm"]
     assert args[-4:] == ["node:24", "sh", "-c", "npm ci --ignore-scripts"]
+    assert args[args.index("-w") + 1] == str(repo)
     assert [args[i + 1] for i, a in enumerate(args) if a == "-v"] == [
         f"{repo}:{repo}", f"{repo}/.git:{repo}/.git:ro",
         f"{repo}/.claude:{repo}/.claude:ro", f"{repo}/.agentintern:{repo}/.agentintern:ro"]
     assert [args[i + 1] for i, a in enumerate(args) if a == "-e"] == ["HOME=/tmp"]
     assert "--user" in args
     assert not [a for a in args if "token-value" in a or "GH_TOKEN" in a or a in ("--privileged", "--env-file", "--env")]
+
+
+def test_agent_template_stops_when_the_install_fails(tmp_path):
+    done, _, _ = _install_dependencies(tmp_path, "exit 3")
+    assert done.returncode == 3
 
 
 @pytest.mark.parametrize("container_does", ["echo changed >> CLAUDE.md", "echo new > added.txt"],

@@ -3,7 +3,10 @@
 #   __FILL_SETUP_ACTION__     action that puts the project's runtime on the runner, for example actions/setup-node@v4
 #   __FILL_SETUP_WITH__       its inputs as a YAML mapping, for example { node-version: "24" }
 #   __FILL_INSTALL_IMAGE__    container image with the same runtime, for example node:24
-#   __FILL_INSTALL_COMMAND__  installs the dependencies under the repository without changing tracked files, for example npm ci --ignore-scripts
+#   __FILL_INSTALL_COMMAND__  installs the dependencies under the repository, for example npm ci --ignore-scripts
+# The install may not change tracked files or leave new files that are not ignored, such as a generated lockfile.
+# A package manager that has to be installed separately, for example pnpm, needs one more step beside the runtime setup.
+# A Python .venv built in the container does not work on the runner; only dependencies that can be moved do, such as node_modules.
 # The repository also needs the Claude GitHub App and the secret CLAUDE_CODE_OAUTH_TOKEN; AGENTINTERN_BOT_TOKEN is optional.
 name: agent
 on:
@@ -91,7 +94,7 @@ jobs:
         uses: __FILL_SETUP_ACTION__
         with: __FILL_SETUP_WITH__
 
-      # why: install scripts run code from third parties; the container has no secret and cannot rewrite what the agent step reads
+      # why: install scripts run third-party code; during the install only, the container keeps it away from secrets and from what the agent step reads
       - name: Install the project's dependencies in a container
         if: steps.classify.outputs.routine == 'true'
         env:
