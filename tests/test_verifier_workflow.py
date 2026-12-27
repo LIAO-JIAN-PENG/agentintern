@@ -341,6 +341,7 @@ def test_the_prompt_says_how_to_judge_code_without_tests(tmp_path):
     assert "if the tests cannot run, if they still pass with the behaviour broken, or if the PR changes product code" in prompt
     assert "write a probe in scratch/" in prompt
     assert "cannot be loaded in this environment (for example it needs a database, or a dependency is not installed)" in prompt
+    assert "so the probe or the tests cannot run: do not guess" in prompt
     assert "Report a `blocker` whose `problem` starts with 「無法驗證：」" in prompt
     assert "effect only shows on GitHub is not such a case" in prompt
     assert "state the limit in a `minor` finding" in prompt
