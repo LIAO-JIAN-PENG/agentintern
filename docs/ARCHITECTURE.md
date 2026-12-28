@@ -156,7 +156,7 @@ with write permission only posts the validated opinion. The prompt is `.github/v
 The prompt also describes the environment: which runtime and commands the verifier has. A repo provides its own in
 `.agentintern/verifier-environment.md`; without that file it gets `.github/verifier/environment.md`, which describes this
 repo. The file is read as it was where the PR left `main`, so a PR cannot change what its own verifier is told; an edit
-applies to PRs that branch off after it is merged.
+applies to PRs that branch off, or take in the new `main`, after it is merged.
 
 The PR's code runs only inside the agent's sandbox: every tool is installed before the PR is checked out, the PR is not
 installed, and the agent's file tools may only read and write its work folder. An opinion that contains the model
