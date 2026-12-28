@@ -1,6 +1,6 @@
 # 0009：外部 repo 怎麼裝得上（v0.4 第 3 站之前）
 
-狀態：2026-12-27 批准（待決定都已定案，事實更新到 `main` `5519f72`）｜版本：v0.4｜相關：[0001](0001-external-repo-v0.4-entry.md)、[0006](0006-verification-loop.md)、[0007](0007-safety-premise.md)、[0008](0008-ci-evidence.md)、#154
+狀態：2026-12-27 批准（待決定都已定案，事實更新到 `main` `5519f72`；完成件數與驗證員更新到 `961bee4`）｜版本：v0.4｜相關：[0001](0001-external-repo-v0.4-entry.md)、[0006](0006-verification-loop.md)、[0007](0007-safety-premise.md)、[0008](0008-ci-evidence.md)、#154
 
 ## 摘要
 
@@ -8,7 +8,7 @@
 
 OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測試，派工門檻不改；#154 只對沒有測試的 repo 放寬。
 
-必要項目剩 39 件。20 筆紀錄在保守估計下剛好 20，沒有餘裕。
+必要項目剩 36 件。20 筆紀錄在保守估計下剛好 20，沒有餘裕。
 
 ## 痛點
 
@@ -39,7 +39,7 @@ OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測�
 | #194、#195（PR #197、#198） | A4、A5 完成 |
 | PR #190、#193、#196 | 0007、0008、盤點進 `main`；`init` 只寫在目標 repo 裡面。件數不變 |
 
-`.github/**` 在 `54dd34f` 之後沒改，下面「寫死的地方」仍適用。
+`.github/**` 在 `54dd34f` 之後只有 PR #211 改過 `.github/verifier/`（環境說明已可更換）；下面「寫死的地方」其餘仍適用。
 
 ## 安裝方式
 
@@ -49,7 +49,7 @@ OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測�
 |---|---|---|---|---|
 | 不做 | 沒有外部紀錄 | 不能 | 不能 | 零工；第 3 站過不了 |
 | 本機派小弟、本機驗證員、手記 | 不算（已決定） | 不能 | 只能看產出品質 | 最省事；第三方程式在維護者的電腦上跑 |
-| **手動複製 workflow 範本（已決定）** | 可以 | 部分：維護者自己裝；外部開發者照文件裝一次 | 可以 | 本文剩下的 39 件；三份複製品要手動同步 |
+| **手動複製 workflow 範本（已決定）** | 可以 | 部分：維護者自己裝；外部開發者照文件裝一次 | 可以 | 本文剩下的 36 件；三份複製品要手動同步 |
 | reusable workflow（0001 原建議） | 可以 | 最接近產品該有的樣子 | 同上 | 更多工作；和 Claude GitHub App 能否並用**未確認** |
 
 ### reusable workflow 為什麼延後
@@ -71,13 +71,13 @@ OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測�
 | | `git branch -f main …origin/main` | 讀 default branch（本機分支仍叫 `main`） |
 | | `trusted/` 是本 repo，裡面才有驗證員檔案 | 改 checkout agentintern 固定的 SHA |
 | | `comment` job 從 checkout `pip install .` | 改裝固定 SHA 的 agentintern |
-| 驗證員 `prompt.md` | `PYTHONPATH=repo/src`、`python`／`pytest`／`ruff`、`tests/test_version.py` | 環境段落改由各 repo 提供（A3） |
+| 驗證員 `prompt.md` | `PYTHONPATH=repo/src`、`python`／`pytest`／`ruff`、`tests/test_version.py` | 環境段落改由各 repo 提供（A3，已完成） |
 | `run.sh` | 讀 `plugin/agents/verifier.md` | 不用改，checkout 整個 agentintern 就讀得到 |
 | `agent.yml` | 三處從 checkout 安裝 agentintern、Python 3.12 | 改裝固定 SHA；runtime 改參數 |
 | | prompt 寫 agentintern、`pytest`、`ruff` | 改讀 `CLAUDE.md` 的指令 |
 | `ci.yml` 的 `report-gate` | `pip install -e .` | 另開一個 `report-gate.yml`，不動目標 repo 的 CI；要監聽 PR 的 `edited`，補上報告才會重跑 |
 | 驗證員的啟動條件 | 現在 `report-gate` 是 `ci` 的一個 job，報告不合格時 `ci` 不算成功，驗證員不會跑 | 拆開後 CI 綠就會觸發。`verifier.yml` 範本要改成 CI 與報告都合格才審，補上報告後要能再觸發，同一個 commit 仍只審一次 |
-| `verify-report` skill | `git diff --stat origin/main...HEAD` | 改讀 default branch（併入 A2a） |
+| `verify-report` skill | `git diff --stat origin/main...HEAD` | 改讀 default branch（併入 A2a，已完成） |
 
 agent 的 hooks 放在目標 repo 的 `.claude/settings.json`（和本 repo 相同、已知有生效）。範本只從固定的 commit 帶入 `verify-report`、`blocked-report` 兩個 skill（`--plugin-dir`，經 `claude-code-action` **未實測**），不帶 plugin 的 hooks。
 
@@ -170,20 +170,20 @@ agent 的 hooks 放在目標 repo 的 `.claude/settings.json`（和本 repo 相�
 
 **前置（本文不新增）都完成了**：第 1 站安全前提（#184、#187、#188）、#189（PR #191）、#158（PR #199）、盤點（PR #193）。#154 寫的第二階段前置（v0.2 發版、#189、#158、#159）也都完成。
 
-### agentintern（一次性，原 8 件，剩 6 件）
+### agentintern（一次性，原 8 件，剩 3 件）
 
 | # | 事 | 狀態／改哪 |
 |---|---|---|
 | A1 | 在拋棄式 repo 試跑一次完整流程 | 不改程式 |
-| A2a | `agent.yml` 範本（3 個 job）；`verify-report` skill 改讀 default branch | 放在 `.github/workflows/` 以外；`plugin/skills/verify-report/` |
+| A2a | `agent.yml` 範本（3 個 job）；`verify-report` skill 改讀 default branch | 完成（#207，PR #214） |
 | A2b | `verifier.yml` 範本（2 個 job，含安裝步驟；CI 與報告都合格才審） | 放在 `.github/workflows/` 以外 |
-| A2c | `report-gate.yml` 範本 | 放在 `.github/workflows/` 以外 |
-| A3 | 驗證員：環境段落各 repo 可換；沒有測試時的判法 | `.github/verifier/` 的 `prompt.md`、`run.sh` |
+| A2c | `report-gate.yml` 範本 | 完成（#208，PR #212） |
+| A3 | 驗證員：環境段落各 repo 可換；沒有測試時的判法 | 完成（#206，PR #211）；只供參考，見下 |
 | A4 | `classify` 誤判 | 完成（#194，PR #197） |
 | A5 | 找不到放在原始碼旁的測試 | 完成（#195，PR #198） |
 | A6 | 寫安裝步驟與起步路徑 | README、MAINTAINER（中英） |
 
-agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員的行為，改完照 #151 手動考一次。
+agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員的行為，改完照 #151 手動重考過，沒有達到原本的及格線（舊題 11 個缺陷抓到 6 個，至少要 8；沒考過的 3 個都沒抓到）；換回原指示也沒有比較好（只比了 4 題漏掉的，每種做法各跑 1 次），所以沒有退回。user 2026-12-28 決定仍上線，維持只當輔助（L1）：驗證員說「可以 merge」不能代替人看程式碼。成績在 PR #211。
 
 ### 目標 repo
 
@@ -208,7 +208,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 |---|---|---|---|---|
 | 目標 repo 件數 | 10 | 11 | 12 | 33 |
 
-加上 agentintern 剩下的 6 件，**合計剩 39 件**（原 41 件，A4、A5 已完成）。
+加上 agentintern 剩下的 3 件，**合計剩 36 件**（原 41 件，A2a、A2c、A3、A4、A5 已完成）。
 
 **可省**：reusable workflow、`feedback.yml`、`ops.yml`、`pages.yml`、kind、auto-dispatch。
 
@@ -228,7 +228,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 |---|---|
 | 4 測試放在原始碼旁找不到 | 已修（#195，PR #198；沒在 jev 副本上重跑 `audit`） |
 | 7 `high_paths` 漏掉登入程式 | 每個 repo 手填（T5） |
-| 9 寫死 `main` | 範本自己讀 default branch，本機指令用 `--base`；`verify-report` skill 裡的 `origin/main` 要改（A2a） |
+| 9 寫死 `main` | 範本自己讀 default branch，本機指令用 `--base`；`verify-report` skill 裡的 `origin/main` 已改（A2a） |
 | 1、2、3、5、6、8 | 不修。試跑時 `CLAUDE.md` 與環境 script 都是人填的 |
 
 ## 各 repo 跑得到 5 個任務嗎
@@ -287,7 +287,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 | 步 | 做什麼 | 停損 |
 |---|---|---|
 | 0 | 前置與方向（已完成） | — |
-| 1 | A2、A3、A6 | 驗證員重考不及格就退回原指示 |
+| 1 | A2、A3、A6（剩 A2b、A6） | 原訂驗證員重考不及格就退回原指示；結果不及格，但在 4 題的比對裡退回沒有比較好，仍上線並維持只當輔助（user 2026-12-28 決定） |
 | 2 | A1：拋棄式 repo（下面的規格） | 一個工作天跑不通，改試 `github_token`；仍不通就停下來重寫本文 |
 | 3 | hocuspocus | 一個工作天內沒有第一個 accepted 任務，或 5 個任務一次通過不到 3 個：停下來修 |
 | 4 | 一位外部開發者照文件，用自己的 repo 或拋棄式 repo 與自己的 token 裝一次 | 要讀原始碼才裝得起來：回到 A6，過了才往下 |
@@ -335,7 +335,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 
 **寫在哪**：`docs/PILOT.md` 與 `docs/zh-tw/PILOT.md`，每個 repo 一張 PR；「整理好」指這張 PR 已 merge。這是公開 repo，不寫 token、個人資料、雇主資訊，也不寫尚未修補的安全缺口細節（只列類別，細節由維護者保存）。用自己的話摘要，不貼原始 log（audit log 會留下指令原文）。外部開發者的 repo 名稱與內容，先問過對方才寫。
 
-這是每個 repo 跑完的收尾工作，不另外算進 39 件。
+這是每個 repo 跑完的收尾工作，不另外算進 36 件。
 
 ## 20 筆夠不夠
 
@@ -403,6 +403,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 | 7 | 只對沒有測試的 repo 放寬 #154：起步任務通過；之後至少 3 個可驗收的任務；過半一次通過；沒做成的每個寫明原因，記進 PILOT。另外兩類標準不變 | 2026-12-27（user） |
 | 8 | 任務少於 5 個時，#154 另外兩條（維護者不必自己修改 agent 的程式；只看摘要與關鍵修改能決定 merge）也用過半：3 個任務至少 2 個、4 個至少 3 個、5 個至少 3 個。分母是派出的任務，受阻或沒有 PR 的不算達到。只適用沒有測試的 repo | 2026-12-27（user） |
 | 9 | 第三方 repo 上遇到的困難全部要記錄，讓之後導入新產品時找得到最合適的做法；整理好才開始下一個 repo | 2026-12-27（user） |
+| 10 | 驗證員重考沒過原本的及格線，仍帶著新指示上線，維持只當輔助（L1）；它說「可以 merge」不能代替人看程式碼 | 2026-12-28（user） |
 
 ## 待決定
 
@@ -486,3 +487,10 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 | 用 A／T 編號標環節，之後查表的人看不懂 | 採用，改寫環節名稱 |
 | 起步任務可達成「由 agent 補上測試」，本文找不到了 | 採用，補回 |
 | 外部開發者自己的 repo 與原始 log 可能外流 | 採用 |
+
+第 8 輪（2026-12-28，#206 到 #208 完成後更新事實）：
+
+| 意見 | 處理 |
+|---|---|
+| A2a、A2c、A3 已完成 | 件數 39 → 36；「20 筆夠不夠」的數字沒有重算 |
+| 驗證員重考不及格（user 決定） | 仍上線，維持只當輔助（L1）；列入「已決定」第 10 列，步 1 的停損照實改寫，0006 加註 |

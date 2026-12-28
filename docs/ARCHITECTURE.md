@@ -153,6 +153,11 @@ The job that runs the PR's code has read-only permissions and takes its prompt a
 with write permission only posts the validated opinion. The prompt is `.github/verifier/prompt.md` plus the method in
 `plugin/agents/verifier.md`. It cannot see problems that appear only on GitHub (permissions, workflow triggers).
 
+The prompt also describes the environment: which runtime and commands the verifier has. A repo provides its own in
+`.agentintern/verifier-environment.md`; without that file it gets `.github/verifier/environment.md`, which describes this
+repo. The file is read as it was where the PR left `main`, so a PR cannot change what its own verifier is told; an edit
+applies to PRs that branch off, or take in the new `main`, after it is merged.
+
 The PR's code runs only inside the agent's sandbox: every tool is installed before the PR is checked out, the PR is not
 installed, and the agent's file tools may only read and write its work folder. An opinion that contains the model
 token is dropped. It runs only for the first `ci` run on a commit, and only if its tests passed, so editing the PR description or
