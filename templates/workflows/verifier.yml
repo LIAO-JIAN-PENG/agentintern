@@ -1,0 +1,180 @@
+# Values to fill in before copying this file to .github/workflows/verifier.yml:
+#   __FILL_AGENTINTERN_SHA__  full commit SHA of github.com/LIAO-JIAN-PENG/agentintern; the verifier's instructions and the
+#                             CLI come from it, and it must be a commit that reads .agentintern/verifier-environment.md
+#   __FILL_CI_WORKFLOW__      the `name:` of the workflow that tests pull requests
+#   __FILL_TEST_JOB__         the job in it that runs the tests, named as GitHub shows it (one leg of a matrix: "test (24)")
+#   __FILL_SETUP_ACTION__     action that puts the project's runtime on the runner, for example actions/setup-node@v4
+#   __FILL_SETUP_WITH__       its inputs as a YAML mapping, for example { node-version: "24" }
+#   __FILL_INSTALL_IMAGE__    container image with the same runtime, for example node:24
+#   __FILL_INSTALL_COMMAND__  installs the dependencies under the repository, for example npm ci --ignore-scripts
+# The repository must also have:
+#   .agentintern/verifier-environment.md on its default branch, saying how to run this project's tests. Without it the
+#     verifier would be told how to test agentintern's own Python code, so the run stops instead.
+#   report-gate.yml from the same folder, and the secret CLAUDE_CODE_OAUTH_TOKEN.
+# The install may not change tracked files or leave new files that are not ignored, such as a generated lockfile.
+# A Python .venv built in the container does not work on the runner; only dependencies that can be moved do, such as node_modules.
+# The opinion is advice: it blocks no merge, and `mergeable` does not mean the change was reviewed.
+# A commit is reviewed once. To ask again, delete its artifact opinion-<commit SHA> and re-run either check.
+name: verifier
+on:
+  workflow_run:
+    workflows: ["__FILL_CI_WORKFLOW__", "report-gate"]
+    types: [completed]
+
+permissions: {}
+
+# why: the check before the review is only right once the previous review of this commit has finished; events that never review must not push a waiting one out of the queue
+concurrency:
+  group: verifier-${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.event }}-${{ github.event.workflow_run.conclusion }}
+  cancel-in-progress: false
+
+env:
+  AGENTINTERN_SHA: "__FILL_AGENTINTERN_SHA__"
+
+jobs:
+  verify:
+    # why: a fork could name its branch agent/*; only branches of this repo may use the model token
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      startsWith(github.event.workflow_run.head_branch, 'agent/') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    env:
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_REF: ${{ github.event.workflow_run.head_branch }}
+      CI_WORKFLOW: "__FILL_CI_WORKFLOW__"
+      TEST_JOB: "__FILL_TEST_JOB__"
+    outputs:
+      pr: ${{ steps.pr.outputs.number }}
+    steps:
+      - name: Find the open PR that is ready for its one review
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # why: either check may finish last, run again or follow a description edit, so every event asks the same questions of the commit; an artifact counts as a review only when this workflow uploaded it, because the agent under review can write comments
+        run: |
+          latest_green() {
+            workflow=$(WORKFLOW="$1" gh api "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" \
+              --jq '.workflows[] | select(.name == env.WORKFLOW) | .id')
+            [ -n "$workflow" ] || { echo "no workflow is named $1" >&2; exit 1; }
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+              --jq '.workflow_runs | max_by(.id) | select(.conclusion == "success") | .id'
+          }
+          ci=$(latest_green "$CI_WORKFLOW")
+          [ -n "$ci" ] || { echo "the latest $CI_WORKFLOW run on $HEAD_SHA has not passed"; exit 0; }
+          gate=$(latest_green report-gate)
+          [ -n "$gate" ] || { echo "the latest report-gate run on $HEAD_SHA has not passed"; exit 0; }
+          tested=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ci/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name == env.TEST_JOB and .conclusion == "success")] | length')
+          [ "$tested" != 0 ] || { echo "the job $TEST_JOB did not pass in ci run $ci"; exit 0; }
+          pr=$(gh api -X GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_REF" \
+            --jq '[.[] | select(.head.sha == env.HEAD_SHA)][0].number // empty')
+          [ -n "$pr" ] || { echo "no open PR at $HEAD_SHA"; exit 0; }
+          this=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .workflow_id)
+          uploaders=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=opinion-$HEAD_SHA&per_page=100" \
+            --jq '.artifacts[].workflow_run.id')
+          for run in $uploaders; do
+            workflow=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .workflow_id)
+            [ "$workflow" != "$this" ] || { echo "$HEAD_SHA already has an opinion from run $run"; exit 0; }
+          done
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.pr.outputs.number
+        with:
+          repository: LIAO-JIAN-PENG/agentintern
+          ref: ${{ env.AGENTINTERN_SHA }}
+          path: trusted
+          persist-credentials: false
+      - name: Set up the project's runtime
+        if: steps.pr.outputs.number
+        uses: __FILL_SETUP_ACTION__
+        with: __FILL_SETUP_WITH__
+      - name: Install the tools before any file of the PR is on disk
+        if: steps.pr.outputs.number
+        # why: code from the PR that ran here could rewrite the scripts or the environment of the step that holds the model token
+        run: |
+          npm install -g -s @anthropic-ai/claude-code@2.1.353
+          sudo apt-get install -y -qq bubblewrap socat > /dev/null
+      - uses: actions/checkout@v4
+        if: steps.pr.outputs.number
+        with: { path: work/repo, ref: "${{ env.HEAD_SHA }}", fetch-depth: 0, persist-credentials: false }
+      - name: Collect the issue, the report and the issue history
+        if: steps.pr.outputs.number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.pr.outputs.number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        # why: the verifier knows the branch the PR left as `main`, whatever this repository calls it; full ref names leave nothing ambiguous
+        run: |
+          base=$(git -C work/repo merge-base "refs/remotes/origin/$DEFAULT_BRANCH" HEAD)
+          git -C work/repo checkout -q -B pr
+          git -C work/repo update-ref refs/heads/main "$base"
+          git -C work/repo remote remove origin
+          git -C work/repo cat-file -e refs/heads/main:.agentintern/verifier-environment.md || {
+            echo "::error::.agentintern/verifier-environment.md is not on the default branch where this PR left it; add it there, then update the PR branch"
+            exit 1
+          }
+          trusted/.github/verifier/prepare.sh "$GITHUB_REPOSITORY" "$PR" work
+      # why: install scripts run code of the PR; the container keeps it away from every secret and from all the files the steps with a token run
+      - name: Install the project's dependencies in a container
+        if: steps.pr.outputs.number
+        env:
+          INSTALL_IMAGE: "__FILL_INSTALL_IMAGE__"
+          INSTALL_COMMAND: "__FILL_INSTALL_COMMAND__"
+        run: |
+          repo="$PWD/work/repo"
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -w "$repo" \
+            -v "$repo:$repo" \
+            -v "$repo/.git:$repo/.git:ro" \
+            "$INSTALL_IMAGE" sh -c "$INSTALL_COMMAND"
+          changed="$(git -C "$repo" status --porcelain --ignore-submodules=all)"
+          if [ -n "$changed" ]; then
+            echo "The install changed files that are not ignored:"
+            echo "$changed"
+            exit 1
+          fi
+      - name: Run the verifier
+        if: steps.pr.outputs.number
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: trusted/.github/verifier/run.sh work "$RUNNER_TEMP/opinion.json"
+      - uses: actions/upload-artifact@v4
+        if: steps.pr.outputs.number
+        with:
+          name: opinion-${{ env.HEAD_SHA }}
+          path: ${{ runner.temp }}/opinion.json
+          retention-days: 90
+
+  comment:
+    needs: verify
+    # why: the job that runs the PR's code never holds a write token
+    if: needs.verify.outputs.pr
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ needs.verify.outputs.pr }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "git+https://github.com/LIAO-JIAN-PENG/agentintern@$AGENTINTERN_SHA"
+      - uses: actions/download-artifact@v4
+        with:
+          name: opinion-${{ env.HEAD_SHA }}
+          path: opinion
+      - name: Post the opinion on the PR (advisory, changes no label)
+        run: agentintern report opinion "$PR" --from opinion/opinion.json --head "$HEAD_SHA"
