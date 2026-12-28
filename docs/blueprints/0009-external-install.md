@@ -79,7 +79,7 @@ OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測�
 | 驗證員的啟動條件 | 現在 `report-gate` 是 `ci` 的一個 job，報告不合格時 `ci` 不算成功，驗證員不會跑 | 拆開後 CI 綠就會觸發。`verifier.yml` 範本要改成 CI 與報告都合格才審，補上報告後要能再觸發，同一個 commit 仍只審一次 |
 | `verify-report` skill | `git diff --stat origin/main...HEAD` | 改讀 default branch（併入 A2a） |
 
-agent 的 hooks 放在目標 repo 的 `.claude/settings.json`（和本 repo 相同、已知有生效）。`verify-report`、`blocked-report` skills 要從 agentintern 帶入（`--plugin-dir`，**未實測**）。
+agent 的 hooks 放在目標 repo 的 `.claude/settings.json`（和本 repo 相同、已知有生效）。範本只從固定的 commit 帶入 `verify-report`、`blocked-report` 兩個 skill（`--plugin-dir`，經 `claude-code-action` **未實測**），不帶 plugin 的 hooks。
 
 ### 依賴怎麼進到驗證員的工作目錄
 
@@ -304,7 +304,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 要確認：
 
 - 「派工 → PR → CI → 驗證員意見 → report-gate」走完。
-- 目前版本的 `agent.yml` 能跑、skills 找得到、hooks 有生效（看 audit log，沒報錯不算）；設定檔與 `--plugin-dir` 都帶了 hooks，要確認每次工具呼叫只有一筆紀錄，且 `agentintern log verify` 通過。
+- 目前版本的 `agent.yml` 能跑、skills 找得到、hooks 有生效（看 audit log，沒報錯不算）；範本不帶 plugin 的 hooks，所以不會重複載入；仍要看 audit log 確認每次工具呼叫只有一筆紀錄，且 `agentintern log verify` 通過。
 - 驗證員的沙箱裡跑得了測試、改得壞再跑；能否連外（用 `node` 或套件管理器測，`curl` 本來就被擋）、能否連本機服務（hocuspocus 要 Redis）。
 - agent job 加 `ENV_SCRUB` 後還能不能 `git push`。
 - PR 漏了報告時驗證員不會先審；補上報告後會審。
