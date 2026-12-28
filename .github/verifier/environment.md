@@ -1,0 +1,1 @@
+Run code with PYTHONPATH set to the absolute path of repo/src; `python`, `pytest` and `ruff` are on PATH (run them from repo/). The package itself is not installed, so a test that reads installed package metadata (tests/test_version.py) fails here; that is not a defect of the PR.

@@ -2,7 +2,18 @@
 set -euo pipefail
 kit=$(cd "$(dirname "$0")" && pwd) work=$1 out=$2
 method=$(awk '/^---$/ && n < 2 { n++; next } /^## Language/ { exit } n == 2' "$kit/../../plugin/agents/verifier.md")
-prompt="$(cat "$kit/prompt.md")
+# why: `main` is where the PR left the default branch, so the PR cannot change what the verifier is told
+override=refs/heads/main:.agentintern/verifier-environment.md
+if git -C "$work/repo" cat-file -e "$override" 2>/dev/null; then
+  environment=$'\n\n'$(git -C "$work/repo" show "$override")$'\n\n'
+  described_by=$override
+else
+  environment=$(cat "$kit/environment.md")
+  described_by=.github/verifier/environment.md
+fi
+echo "environment description: $described_by" >&2
+prompt=$(cat "$kit/prompt.md")
+prompt="${prompt%%'{{environment}}'*}$environment${prompt#*'{{environment}}'}
 
 # Method
 
@@ -13,7 +24,8 @@ $method
 cli=${VERIFIER_CLI:-$(command -v claude)}
 cd "$work"
 inside=/$PWD/**
-PATH="$kit/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 \
+# why: the variable outranks every other effort setting, so CI and a local exam cannot drift apart
+PATH="$kit/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 CLAUDE_CODE_EFFORT_LEVEL=high \
   $cli -p "$prompt" --model sonnet \
   --setting-sources "" --strict-mcp-config --disable-slash-commands --no-session-persistence \
   --tools "Bash,Read,Grep,Glob,Write" \
