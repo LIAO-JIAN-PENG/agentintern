@@ -140,6 +140,10 @@ branch 與最近的 issue 紀錄（非成員的內容會被拿掉或清空，所
 `.github/verifier/prompt.md` 加上 `plugin/agents/verifier.md` 的做法。它看不到只在 GitHub 上才會出現的問題（權限、workflow
 觸發條件）。
 
+prompt 也會說明執行環境：驗證員有哪些 runtime 和指令可用。各 repo 把自己的說明放在 `.agentintern/verifier-environment.md`；
+沒有這個檔案時，用的是 `.github/verifier/environment.md`，內容是本 repo 的環境。讀的是 PR 從 `main` 分出來時的版本，所以 PR
+改不到自己的驗證員會看到的說明；改了之後，merge 後才分出來的 PR 才會用到。
+
 PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 之前裝好，不安裝 PR 本身，agent 的檔案工具也只能讀寫它的工作
 資料夾。意見裡若含有模型 token 就整份丟掉。它只在一個 commit 的第一次 `ci` 執行、而且測試通過時啟動，所以改 PR
 描述或重新打開 PR 不會再觸發；重跑那第一次執行會再貼一份意見。
@@ -154,4 +158,4 @@ PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:7fbf1394c793e213 -->
+<!-- translated-from: ARCHITECTURE.md sha256:644d931837e3977e -->
