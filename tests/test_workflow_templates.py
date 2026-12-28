@@ -388,6 +388,12 @@ def test_verifier_template_gives_the_model_token_to_the_verifier_step_only():
     assert _text(VERIFIER).count("secrets.") == 1
 
 
+def test_verifier_template_does_nothing_more_unless_a_pr_is_to_be_reviewed():
+    pick, *rest = _steps(_job(VERIFIER, "verify"))
+    assert "id: pr" in pick
+    assert rest and all("if: steps.pr.outputs.number" in step for step in rest)
+
+
 def test_verifier_template_installs_after_checking_out_the_pr_and_right_before_the_token():
     job = _job(VERIFIER, "verify")
     steps = _steps(job)
@@ -414,7 +420,7 @@ elif m := re.fullmatch(r"actions/workflows/(\\d+)/runs", route):
 elif m := re.fullmatch(r"actions/runs/(\\d+)/jobs", route):
     data = {"jobs": next(r["jobs"] for r in state["runs"] if r["id"] == int(m[1]))}
 elif m := re.fullmatch(r"actions/runs/(\\d+)", route):
-    data = {"workflow_id": state["verifier_runs"][m[1]]}
+    data = state["verifier_runs"][m[1]]
 elif route == "actions/artifacts":
     data = {"artifacts": [{"workflow_run": {"id": a["run"]}} for a in state["artifacts"] if a["name"] == asked["name"]]}
 else:
@@ -429,21 +435,21 @@ class _Hub:
     def __init__(self, tmp_path: Path):
         self.tmp_path = tmp_path
         self.state = {"workflows": {"Tests": 1, "report-gate": 2, "verifier": 3}, "head": "abc", "runs": [],
-                      "artifacts": [], "verifier_runs": {"900": 3}}
+                      "artifacts": [], "verifier_runs": {"900": {"workflow_id": 3, "event": "workflow_run"}}}
         (tmp_path / "bin").mkdir()
         gh = tmp_path / "bin/gh"
         gh.write_text(f"#!{sys.executable}\n{FAKE_GH_FOR_REVIEWS}", encoding="utf-8")
         gh.chmod(0o755)
 
-    def finish(self, workflow: str, run: int, conclusion: str, test_job: str | None = "success") -> None:
+    def finish(self, workflow: str, run: int, conclusion: str | None, test_job: str | None = "success") -> None:
         jobs = [{"name": "unit", "conclusion": test_job}] if test_job else []
         self.state["runs"] = [r for r in self.state["runs"] if r["id"] != run]
         self.state["runs"].append({"id": run, "workflow_id": self.state["workflows"][workflow],
                                    "conclusion": conclusion, "jobs": jobs})
 
-    def publish(self, name: str, run: int, workflow_id: int) -> None:
+    def publish(self, name: str, run: int, workflow_id: int, event: str = "workflow_run") -> None:
         self.state["artifacts"].append({"name": name, "run": run})
-        self.state["verifier_runs"][str(run)] = workflow_id
+        self.state["verifier_runs"][str(run)] = {"workflow_id": workflow_id, "event": event}
 
     def wake(self) -> subprocess.CompletedProcess:
         (self.tmp_path / "hub.json").write_text(json.dumps(self.state), encoding="utf-8")
@@ -483,8 +489,10 @@ GATE_OK, GATE_FAILED = ("report-gate", 20, "success"), ("report-gate", 20, "fail
     ([GATE_OK, ("report-gate", 21, "failure"), CI_OK], [False, False]),
     ([CI_OK, ("Tests", 11, "failure"), GATE_OK], [False, False]),
     ([CI_FAILED, GATE_OK, CI_OK], [False, True]),
+    ([CI_OK, ("Tests", 11, None), GATE_OK, ("Tests", 11, "success")], [False, False, True]),
 ], ids=["CI first", "report first", "report added later", "CI rerun after the review",
-        "description edited after the review", "latest report fails", "latest CI fails", "CI passes on a rerun"])
+        "description edited after the review", "latest report fails", "latest CI fails", "CI passes on a rerun",
+        "latest CI still running"])
 def test_verifier_template_reviews_a_commit_once_when_both_checks_pass(tmp_path, finished, reviewed):
     hub, seen = _Hub(tmp_path), []
     for workflow, run, conclusion in finished:
@@ -517,6 +525,15 @@ def test_verifier_template_is_not_silenced_by_an_artifact_another_workflow_uploa
     hub.finish(*CI_OK)
     hub.finish(*GATE_OK)
     hub.publish("opinion-abc", 500, 1)
+    assert hub.reviews()
+
+
+@needs_jq
+def test_verifier_template_is_not_silenced_by_its_own_workflow_file_as_a_pr_rewrote_it(tmp_path):
+    hub = _Hub(tmp_path)
+    hub.finish(*CI_OK)
+    hub.finish(*GATE_OK)
+    hub.publish("opinion-abc", 500, 3, event="pull_request")
     assert hub.reviews()
 
 
@@ -640,4 +657,5 @@ def test_verifier_template_checks_the_install_without_running_a_program_it_left_
     trap = shlex.quote(f"touch {shlex.quote(str(owned))}; false")
     done, _, _ = _install_for_review(
         tmp_path, f"git init -q vendor/dep && git -C vendor/dep config core.fsmonitor {trap}", with_a_submodule)
-    assert not owned.exists(), done.stdout + done.stderr
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert not owned.exists()

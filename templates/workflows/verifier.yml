@@ -1,20 +1,24 @@
 # Values to fill in before copying this file to .github/workflows/verifier.yml:
 #   __FILL_AGENTINTERN_SHA__  full commit SHA of github.com/LIAO-JIAN-PENG/agentintern; the verifier's instructions and the
 #                             CLI come from it, and it must be a commit that reads .agentintern/verifier-environment.md
-#   __FILL_CI_WORKFLOW__      the `name:` of the workflow that tests pull requests
+#   __FILL_CI_WORKFLOW__      the `name:` of the workflow that tests pull requests; no other workflow may have the same name
 #   __FILL_TEST_JOB__         the job in it that runs the tests, named as GitHub shows it (one leg of a matrix: "test (24)")
 #   __FILL_SETUP_ACTION__     action that puts the project's runtime on the runner, for example actions/setup-node@v4
-#   __FILL_SETUP_WITH__       its inputs as a YAML mapping, for example { node-version: "24" }
+#   __FILL_SETUP_WITH__       its inputs as a YAML mapping, for example { node-version: "24" }; they cannot point at files of
+#                             the project (node-version-file, cache), which is not checked out yet
 #   __FILL_INSTALL_IMAGE__    container image with the same runtime, for example node:24
 #   __FILL_INSTALL_COMMAND__  installs the dependencies under the repository, for example npm ci --ignore-scripts
 # The repository must also have:
 #   .agentintern/verifier-environment.md on its default branch, saying how to run this project's tests. Without it the
 #     verifier would be told how to test agentintern's own Python code, so the run stops instead.
 #   report-gate.yml from the same folder, and the secret CLAUDE_CODE_OAUTH_TOKEN.
+# A package manager that has to be installed separately, for example pnpm, needs one more step before the pull request is
+# checked out.
 # The install may not change tracked files or leave new files that are not ignored, such as a generated lockfile.
 # A Python .venv built in the container does not work on the runner; only dependencies that can be moved do, such as node_modules.
 # The opinion is advice: it blocks no merge, and `mergeable` does not mean the change was reviewed.
 # A commit is reviewed once. To ask again, delete its artifact opinion-<commit SHA> and re-run either check.
+# If only the comment job failed, use "Re-run failed jobs": re-running all jobs finds the artifact and skips the commit.
 name: verifier
 on:
   workflow_run:
@@ -58,7 +62,7 @@ jobs:
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
-        # why: either check may finish last, run again or follow a description edit, so every event asks the same questions of the commit; an artifact counts as a review only when this workflow uploaded it, because the agent under review can write comments
+        # why: either check may finish last, run again or follow a description edit, so every event asks the same questions of the commit; an artifact counts as a review only when this workflow uploaded it in a workflow_run, which runs the default branch's file; a comment would not do, because the agent under review can write one
         run: |
           latest_green() {
             workflow=$(WORKFLOW="$1" gh api "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" \
@@ -81,7 +85,7 @@ jobs:
           uploaders=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=opinion-$HEAD_SHA&per_page=100" \
             --jq '.artifacts[].workflow_run.id')
           for run in $uploaders; do
-            workflow=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .workflow_id)
+            workflow=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq 'select(.event == "workflow_run") | .workflow_id')
             [ "$workflow" != "$this" ] || { echo "$HEAD_SHA already has an opinion from run $run"; exit 0; }
           done
           echo "number=$pr" >> "$GITHUB_OUTPUT"
