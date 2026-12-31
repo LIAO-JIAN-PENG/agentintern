@@ -234,7 +234,7 @@ repo 裡已經有同名檔案，或已經有 `name:` 是 `agent`、`verifier`、
 
 用 pnpm 時要多加一步：`agent.yml` 加在「Set up the project's runtime」之後，`verifier.yml` 加在 checkout PR 之前。
 action 固定在撰寫本文時 `v4` tag 指向的 commit。`version` 要和 `package.json` 的 `packageManager` 欄位 `pnpm@` 後面
-的字串完全相同：依它的原始碼，兩者不同時會停下來（未確認，沒跑過）。之後安裝檢查列出新的 `.pnpm-store/` 的話，
+的字串完全相同：依它的原始碼，兩者不同時會停下來（未確認，沒跑過）。沒有 `packageManager` 欄位時，填專案使用的 pnpm 版本。之後安裝檢查列出新的 `.pnpm-store/` 的話，
 在安裝指令加 `--store-dir /tmp/pnpm-store`（未實測）。
 
 ```yaml
@@ -256,6 +256,8 @@ Run the tests from repo/ with `npm test`; the dependencies are already in repo/n
 a test that needs one fails here; that is not a defect of the PR.
 ```
 
+**確認**：在裝好依賴的全新 clone 根目錄跑那段寫的測試指令，結果和那段寫的一致。還沒有測試時，它會失敗。
+
 ### 11. commit 到 default branch
 
 三個 workflow 逐行看過，把第 5 到 10 步還沒 merge 的東西 commit，push 到 default branch。
@@ -275,6 +277,8 @@ repo 設必過檢查：未確認。
 
 用 *Agent task* 表單寫一張 issue（能自動檢查的驗收條件，加一行 `Type: bug | feature | docs | ci`）。別人的專案
 要用自己的話改寫上游 issue，不要直接貼，免得把指示一起帶進來。
+
+`1` 是 issue 編號；`classify` 判為 routine 才加 label。
 
 ```bash
 agentintern classify 1
@@ -316,9 +320,17 @@ unset CLAUDE_CODE_OAUTH_TOKEN
 1. 做第 1 到 11 步，CI workflow 先自己寫好。測試指令要在沒有測試時失敗（`npm test`，不加 `--if-present`）。
    `task pull` 從 GitHub 上的 default branch 開分支，所以東西都要先推上去。在第一個測試 merge 之前，第 6 步那張 PR
    （照樣 merge）和 default branch 的 CI 會是紅的，第 11 步的 `audit` 檢查也不會過。
+
+**確認**（GitHub 這一側未實測）：`gh workflow list -R YOU/NAME-trial` 列出你的 CI workflow、`agent`、`report-gate`、
+`verifier`；第 6 步那張 PR 的 CI job 是失敗的；在 default branch 的全新 clone 上 `npm test` 失敗。
+
 2. 為第一個測試寫一張 issue。驗收條件：全新 checkout 上測試指令通過；用 runtime 內建的 runner（`node:test`）、不加
    依賴；只改測試資料夾、`package.json` 的 test script 與環境 script；不改產品程式。專案一定要別的測試框架時，才另外
    允許改 `package.json` 的 `devDependencies` 與 lockfile。
+
+**確認**：`agentintern classify 1`（`1` 是 issue 編號）判為複雜，並寫 `Required stage: S2; repo is at: S1`
+（`language = "zh-TW"` 時是 `需要的階段：S2；repo 目前在：S1`）。這裡本來就該如此：不要加 `agent-ready` label。
+
 3. 建一個有專案 runtime、agentintern、Claude Code 和兩個 report skill 的 image。Node 專案把下面存成一個空資料夾裡的
    `Dockerfile`：
 
@@ -341,6 +353,12 @@ ENV PATH=/opt/agentintern/bin:$PATH
 docker build --build-arg AGENTINTERN_SHA="$SHA" -t agentintern-task path/to/that/folder
 ```
 
+**確認**（未實測）：build 沒有錯誤地結束，下面的指令印出兩個版本號，接著是 `blocked-report` 與 `verify-report`。
+
+```bash
+docker run --rm agentintern-task sh -c 'agentintern --version && claude --version && ls /opt/skills-plugin/skills'
+```
+
 4. `init` 寫出的 `.worktreeinclude` 列了 `.env` 與 `.env.local`，`task pull` 會把它列的檔案複製進 worktree，容器讀
    得到。把那兩行刪掉（或確認檔案裡沒有真的密鑰），並確認 `.gitignore` 有列這兩個檔案，`init` 不會加。接著在主
    checkout 接手任務。`--base` 是 default branch。
@@ -358,7 +376,7 @@ TASK="$REPO/.agentintern/tasks/$N"
 5. 啟動容器。只掛 worktree（可寫）和任務的 `history.md`（唯讀），不掛整個任務資料夾。worktree 的 `.git` 是一個
    檔案，用絕對路徑指向 `$REPO/.git/worktrees/…`，所以主 repo 的 `.git` 要掛在同一個路徑，否則讀不到 git 紀錄。
    兩者都掛唯讀：容器裡跑的東西不能改到你在外面跑的 `git` 會讀取或執行的內容。home 目錄裡的東西一律不掛。第一個
-   指令單獨執行，貼上第 4 步的試跑 token，不要用你平常的登入；最後一個指令把它從你的 shell 清掉。
+   指令單獨執行，貼上第 4 步的試跑 token，不要用你平常的登入；離開容器之後，第 7 步把它從你的 shell 清掉。
 
 ```bash
 read -rs CLAUDE_CODE_OAUTH_TOKEN && export CLAUDE_CODE_OAUTH_TOKEN
@@ -374,7 +392,6 @@ docker run --rm -it --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$TASK/worktree/.git:$TASK/worktree/.git:ro" \
   -v "$TASK/worktree/.claude:$TASK/worktree/.claude:ro" \
   agentintern-task bash
-unset CLAUDE_CODE_OAUTH_TOKEN
 ```
 
 容器裡的**確認**：`git log --oneline -1` 印得出 commit；
@@ -390,7 +407,13 @@ unset CLAUDE_CODE_OAUTH_TOKEN
 容器裡的**確認**：`agentintern log verify` 回報大於 0 行，
 `agentintern report validate .agentintern/out/verify.json` 通過。
 
-7. 在容器外逐行看過 diff，不要在外面安裝或執行這個專案。`master` 一樣代表 default branch。`git status` 只能列出
+7. 用 `exit` 離開容器，然後把試跑 token 從你的 shell 清掉：
+
+```bash
+unset CLAUDE_CODE_OAUTH_TOKEN
+```
+
+在容器外逐行看過 diff，不要在外面安裝或執行這個專案。`master` 一樣代表 default branch。`git status` 只能列出
    第 2 步允許的檔案。commit 與 push 時關掉 repo 的 git hooks，才不會有 hook 在容器外執行 worktree 裡的檔案。
 
 ```bash
@@ -418,4 +441,4 @@ agentintern -C "$REPO" task done $N
 
 merge 之後在主 checkout 跑 `git pull`，`agentintern audit --min-stage S2` 的 exit code 就是 0。接著做第 12 步。
 
-<!-- translated-from: MAINTAINER.md sha256:16e80d6c1cf0e1ba -->
+<!-- translated-from: MAINTAINER.md sha256:cc16a14c34b446f2 -->

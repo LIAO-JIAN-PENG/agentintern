@@ -248,7 +248,8 @@ with dependencies.
 With pnpm, add one step to `agent.yml` after "Set up the project's runtime", and one to `verifier.yml` before the pull
 request is checked out. The action is pinned to the commit its `v4` tag pointed to when this was written. Give `version`
 exactly what follows `pnpm@` in the `packageManager` field of `package.json`: from reading the action's source, it stops
-when the two differ (unconfirmed, not run). If the install check then lists a new `.pnpm-store/`, add
+when the two differ (unconfirmed, not run). When there is no `packageManager` field, give the pnpm version the project
+uses. If the install check then lists a new `.pnpm-store/`, add
 `--store-dir /tmp/pnpm-store` to the install command (untested).
 
 ```yaml
@@ -270,6 +271,9 @@ example:
 Run the tests from repo/ with `npm test`; the dependencies are already in repo/node_modules. No database is running, so
 a test that needs one fails here; that is not a defect of the PR.
 ```
+
+**Check**: the test command the paragraph names, run at the root of a fresh clone with the dependencies installed, does
+what the paragraph says. While there are no tests yet, it fails.
 
 ### 11. Commit to the default branch
 
@@ -338,10 +342,19 @@ the commands below are for a container.
    test (`npm test`, without `--if-present`). `task pull` branches from the default branch on GitHub, so everything has
    to be pushed there. CI is red on step 6's pull request (merge it all the same) and on the default branch, and step
    11's `audit` check fails, until the first test is merged.
+
+**Check** (the GitHub side is untested): `gh workflow list -R YOU/NAME-trial` lists your CI workflow, `agent`,
+`report-gate` and `verifier`; the CI job on step 6's pull request failed; and in a fresh clone of the default branch
+`npm test` fails.
+
 2. Write one issue for the first test. Acceptance criteria: the test command passes on a fresh checkout; the tests use
    the runtime's own runner (`node:test`) and add no dependency; only the test folder, the test script in `package.json`
    and the environment script change; no product code changes. Only if the project cannot be tested without another
    framework, also allow `devDependencies` in `package.json` and the lockfile.
+
+**Check**: `agentintern classify 1` (`1` is the issue's number) says complex, with
+`Required stage: S2; repo is at: S1`. That is expected here: do not add the `agent-ready` label.
+
 3. Build an image with the project's runtime, agentintern, Claude Code and the two report skills. For Node, save this as
    `Dockerfile` in an empty folder:
 
@@ -364,6 +377,13 @@ ENV PATH=/opt/agentintern/bin:$PATH
 docker build --build-arg AGENTINTERN_SHA="$SHA" -t agentintern-task path/to/that/folder
 ```
 
+**Check** (untested): the build ends without an error, and the command below prints two versions and then
+`blocked-report` and `verify-report`.
+
+```bash
+docker run --rm agentintern-task sh -c 'agentintern --version && claude --version && ls /opt/skills-plugin/skills'
+```
+
 4. `init` writes a `.worktreeinclude` that names `.env` and `.env.local`, and `task pull` copies the files it names into
    the worktree, which the container can read. Delete those two lines, or make sure the files hold no real secret, and
    see that `.gitignore` lists both, which `init` does not add. Then take the task in the main checkout. `--base` is the
@@ -383,8 +403,8 @@ TASK="$REPO/.agentintern/tasks/$N"
    folder. The worktree's `.git` is a file that names `$REPO/.git/worktrees/…` by absolute path, so the main `.git` is
    mounted at that same path, or git history cannot be read. Both are read-only: whatever runs inside must not be able
    to change what the `git` you run outside reads or executes. Mount nothing from your home folder. Run the first
-   command on its own and paste the trial token from step 4, never your everyday sign-in; the last command takes it out
-   of your shell again.
+   command on its own and paste the trial token from step 4, never your everyday sign-in; step 7 takes it out of your
+   shell once you have left the container.
 
 ```bash
 read -rs CLAUDE_CODE_OAUTH_TOKEN && export CLAUDE_CODE_OAUTH_TOKEN
@@ -400,7 +420,6 @@ docker run --rm -it --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$TASK/worktree/.git:$TASK/worktree/.git:ro" \
   -v "$TASK/worktree/.claude:$TASK/worktree/.claude:ro" \
   agentintern-task bash
-unset CLAUDE_CODE_OAUTH_TOKEN
 ```
 
 **Check** inside: `git log --oneline -1` prints a commit;
@@ -417,7 +436,13 @@ and `gh` is not found.
 **Check** inside: `agentintern log verify` reports more than 0 lines, and
 `agentintern report validate .agentintern/out/verify.json` passes.
 
-7. Outside, read every line of the diff and do not install or run the project there. `master` again stands for the
+7. Leave the container with `exit`, then take the trial token out of your shell:
+
+```bash
+unset CLAUDE_CODE_OAUTH_TOKEN
+```
+
+Outside, read every line of the diff and do not install or run the project there. `master` again stands for the
    default branch. `git status` must list only what step 2 allows. Commit and push with the repository's git hooks off,
    so that no hook runs files of the worktree outside the container.
 
