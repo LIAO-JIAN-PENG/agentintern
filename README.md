@@ -118,7 +118,7 @@ repo's `.claude/settings.json` uses the same command.
 | `agentintern report draft --task <n> [--base origin/main] [--junit <file>]` | prefill a verify report from the issue, `git diff --numstat` and JUnit XML (skipped, failed and errored tests count as not passed) |
 | `agentintern report opinion <pr> --from <file> --head <sha>` | comment the independent verifier's opinion on an agent PR (advisory: no label changes), with an opinion marker |
 | `agentintern report usage <issue> --from <agent JSON output>` | comment the agent run's model, tokens, cost and duration on the issue, with a usage marker |
-| `agentintern review accept\|rework <issue> --reason` | human decision (writes a marker for metrics) |
+| `agentintern review accept <issue>` / `review rework <issue> --reason` | human decision (writes a marker for metrics) |
 | `agentintern task list [--remote\|--local] [--state open\|closed\|all] [--label <name>] [--json]` | tasks on the ALM and pulled locally, grouped by flow state, with worktree, branch and uncommitted changes |
 | `agentintern task show <issue>` | one task: flow state, labels, assignees, comment count, local folder, spec |
 | `agentintern task pull\|dispatch\|done <issue>` | human ⇄ agent handoff |

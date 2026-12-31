@@ -81,7 +81,8 @@ and no container has been run.
 
 Write down every difficulty as you meet it: see [Difficulties during an install](PILOT.md#difficulties-during-an-install).
 
-You need `git`, the `gh` CLI signed in to your account, Python 3.11 or newer, and admin rights on the target.
+You need `git`, the `gh` CLI signed in to your account, Python 3.11 or newer, the Claude Code CLI (`claude`), admin
+rights on the target and, for a repository without tests, Docker.
 
 ### 1. Get the CLI and the templates
 
@@ -112,13 +113,15 @@ git remote set-url origin https://github.com/YOU/NAME-trial.git
 ```
 
 Before the first push, delete the workflows that publish or deploy something, or close and lock issues. Keep the CI that
-tests pull requests as it is.
+tests pull requests as it is. Run `git rm` for every workflow of that kind (`publish.yml` is one example). Pushing
+workflow files over HTTPS needs the `workflow` scope. Push the default branch only: other branches and tags still hold
+the old workflows.
 
 ```bash
-git rm .github/workflows/publish.yml      # every workflow of that kind
+git rm .github/workflows/publish.yml
 git commit -m "Remove publishing workflows from the trial copy"
-gh auth refresh -h github.com -s workflow # pushing workflow files needs this scope
-git push -u origin HEAD                   # the default branch only: other branches and tags keep the old workflows
+gh auth refresh -h github.com -s workflow
+git push -u origin HEAD
 ```
 
 **Check**: `gh repo view YOU/NAME-trial --json visibility,isFork` shows `PRIVATE` and `false`, and
@@ -132,9 +135,12 @@ Open <https://github.com/apps/claude> and install it on the target repository on
 
 ### 4. Add the model token (untested)
 
+Make a token for this trial only with the first command, and paste it at the prompt of the second one, not on the
+command line.
+
 ```bash
-claude setup-token                                        # a token made for this trial only
-gh secret set CLAUDE_CODE_OAUTH_TOKEN -R YOU/NAME-trial   # paste it at the prompt, not on the command line
+claude setup-token
+gh secret set CLAUDE_CODE_OAUTH_TOKEN -R YOU/NAME-trial
 ```
 
 **Check**: `gh secret list -R YOU/NAME-trial` shows `CLAUDE_CODE_OAUTH_TOKEN`.
@@ -173,7 +179,11 @@ a high-risk task or one that needs integration tests).
 - Automated tests. With none, take [Starting a repository without tests](#starting-a-repository-without-tests) first.
 - A CI workflow that runs them on `pull_request`, with a `name:` no other workflow in the repository has.
 
-**Check**: in a fresh clone the one command, then the test command, pass; a pull request shows the CI job.
+Put these on a branch of their own, commit only their files, and open a pull request and merge it before going on: the
+later steps need a CI run on GitHub. Pushing a workflow file over HTTPS needs the `workflow` scope (step 2).
+
+**Check**: in a fresh clone the one command, then the test command, pass; the pull request shows the CI job and is
+merged.
 
 ### 7. Permissions and hooks (untested)
 
@@ -203,9 +213,11 @@ untested).
 
 ### 9. The three workflows (untested)
 
+This copies `agent.yml`, `verifier.yml` and `report-gate.yml`:
+
 ```bash
 mkdir -p .github/workflows
-cp "$AI"/templates/workflows/*.yml .github/workflows/   # agent.yml, verifier.yml, report-gate.yml
+cp "$AI"/templates/workflows/*.yml .github/workflows/
 ```
 
 If the repository already has a file or a workflow `name:` called `agent`, `verifier` or `report-gate`, rename theirs or
@@ -234,12 +246,15 @@ A Python `.venv` built in the container does not work on the runner, so the temp
 with dependencies.
 
 With pnpm, add one step to `agent.yml` after "Set up the project's runtime", and one to `verifier.yml` before the pull
-request is checked out. Give the version the project uses.
+request is checked out. The action is pinned to the commit its `v4` tag pointed to when this was written. Give `version`
+exactly what follows `pnpm@` in the `packageManager` field of `package.json`: from reading the action's source, it stops
+when the two differ (unconfirmed, not run). If the install check then lists a new `.pnpm-store/`, add
+`--store-dir /tmp/pnpm-store` to the install command (untested).
 
 ```yaml
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         if: steps.classify.outputs.routine == 'true'   # in verifier.yml: steps.pr.outputs.number
-        with: { version: 10 }
+        with: { version: "X.Y.Z" }
 ```
 
 **Check**: `grep -v '^ *#' .github/workflows/{agent,verifier,report-gate}.yml | grep __FILL_` prints nothing.
@@ -258,7 +273,8 @@ a test that needs one fails here; that is not a defect of the PR.
 
 ### 11. Commit to the default branch
 
-Review the three workflows line by line, commit everything from steps 5 to 10 and push it to the default branch.
+Review the three workflows line by line, commit what steps 5 to 10 have not merged yet and push it to the default
+branch.
 
 **Check**: `agentintern audit --min-stage S2` exits 0, and `git show origin/HEAD:.agentintern/verifier-environment.md`
 prints your paragraph.
@@ -277,8 +293,10 @@ Write an issue with the *Agent task* form (acceptance criteria that can be check
 `Type: bug | feature | docs | ci`). For somebody else's project, rewrite the upstream issue in your own words instead of
 pasting it, so that no instruction comes along.
 
+`1` stands for the issue's number. `classify` must say routine before you add the label.
+
 ```bash
-agentintern classify 1                                  # 1 is the issue's number; it must say routine
+agentintern classify 1
 gh issue edit 1 -R YOU/NAME-trial --add-label agent-ready
 ```
 
@@ -286,7 +304,7 @@ If `classify` says complex, its reasons say what to change.
 
 **Check**: an `agent` run starts; it opens a pull request from `agent/1-…`; CI and `report-gate` pass; the verifier
 comments its opinion; a usage comment appears on the issue. The opinion is advice: read the change yourself, then
-`agentintern review accept 1 --reason "…"` or `rework`.
+`agentintern review accept 1`, or `agentintern review rework 1 --reason "…"`.
 
 - The verifier reviews a commit once. To ask again, delete its artifact `opinion-<commit SHA>` and re-run either check.
 - If only its comment job failed, use **Re-run failed jobs**: re-running all jobs finds the artifact and skips the
@@ -297,10 +315,13 @@ comments its opinion; a usage comment appears on the issue. The opinion is advic
 Revoke the trial token in your Claude account settings (where exactly is unconfirmed), delete the secret
 (`gh secret delete CLAUDE_CODE_OAUTH_TOKEN -R YOU/NAME-trial`, which alone does not revoke it) and uninstall the App.
 
-**Check**: with the old token the call below fails.
+**Check**: with the old token the call below fails. Run the first command on its own and paste the old token.
 
 ```bash
 read -rs CLAUDE_CODE_OAUTH_TOKEN && export CLAUDE_CODE_OAUTH_TOKEN
+```
+
+```bash
 claude -p hi
 unset CLAUDE_CODE_OAUTH_TOKEN
 ```
@@ -315,9 +336,12 @@ the commands below are for a container.
 
 1. Do steps 1 to 11, and write the CI workflow yourself first. Run the test command so that it fails while there is no
    test (`npm test`, without `--if-present`). `task pull` branches from the default branch on GitHub, so everything has
-   to be pushed there. CI stays red on that branch, and step 11's `audit` check fails, until the first test is merged.
-2. Write one issue for the first test. Acceptance criteria: the test command passes on a fresh checkout; only the test
-   folder, the test script in `package.json` and the environment script change; no product code changes.
+   to be pushed there. CI is red on step 6's pull request (merge it all the same) and on the default branch, and step
+   11's `audit` check fails, until the first test is merged.
+2. Write one issue for the first test. Acceptance criteria: the test command passes on a fresh checkout; the tests use
+   the runtime's own runner (`node:test`) and add no dependency; only the test folder, the test script in `package.json`
+   and the environment script change; no product code changes. Only if the project cannot be tested without another
+   framework, also allow `devDependencies` in `package.json` and the lockfile.
 3. Build an image with the project's runtime, agentintern, Claude Code and the two report skills. For Node, save this as
    `Dockerfile` in an empty folder:
 
@@ -340,7 +364,10 @@ ENV PATH=/opt/agentintern/bin:$PATH
 docker build --build-arg AGENTINTERN_SHA="$SHA" -t agentintern-task path/to/that/folder
 ```
 
-4. In the main checkout, take the task. `--base` is the default branch.
+4. `init` writes a `.worktreeinclude` that names `.env` and `.env.local`, and `task pull` copies the files it names into
+   the worktree, which the container can read. Delete those two lines, or make sure the files hold no real secret, and
+   see that `.gitignore` lists both, which `init` does not add. Then take the task in the main checkout. `--base` is the
+   default branch.
 
 ```bash
 N=1
@@ -349,44 +376,66 @@ REPO=$PWD
 TASK="$REPO/.agentintern/tasks/$N"
 ```
 
-**Check**: it prints the worktree path and the issue gets the label `agent:human-takeover`.
+**Check**: it prints `copied local files: none` and the worktree path, and the issue gets the label
+`agent:human-takeover`. If it names a file instead, delete that file from the worktree before going on.
 
-5. Start the container. The worktree's `.git` is a file that names `$REPO/.git/worktrees/…` by absolute path, so the
-   main `.git` is mounted at that same path, or git history cannot be read. Both are read-only: whatever runs inside
-   must not be able to change what the `git` you run outside reads or executes. Mount nothing from your home folder.
+5. Start the container. Mount only the worktree, writable, and the task's `history.md`, read-only, not the whole task
+   folder. The worktree's `.git` is a file that names `$REPO/.git/worktrees/…` by absolute path, so the main `.git` is
+   mounted at that same path, or git history cannot be read. Both are read-only: whatever runs inside must not be able
+   to change what the `git` you run outside reads or executes. Mount nothing from your home folder. Run the first
+   command on its own and paste the trial token from step 4, never your everyday sign-in; the last command takes it out
+   of your shell again.
 
 ```bash
 read -rs CLAUDE_CODE_OAUTH_TOKEN && export CLAUDE_CODE_OAUTH_TOKEN
+```
+
+```bash
 docker run --rm -it --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -e CLAUDE_CODE_OAUTH_TOKEN -e AGENTINTERN_REQUIRE_REPORT=1 -e AGENTINTERN_TASK=$N \
   -w "$TASK/worktree" \
-  -v "$TASK:$TASK" \
+  -v "$TASK/worktree:$TASK/worktree" \
+  -v "$TASK/history.md:$TASK/history.md:ro" \
   -v "$REPO/.git:$REPO/.git:ro" \
   -v "$TASK/worktree/.git:$TASK/worktree/.git:ro" \
   -v "$TASK/worktree/.claude:$TASK/worktree/.claude:ro" \
   agentintern-task bash
+unset CLAUDE_CODE_OAUTH_TOKEN
 ```
 
-**Check** inside: `git log --oneline -1` prints a commit, `git commit --allow-empty -m x` fails, and `gh` is not found.
+**Check** inside: `git log --oneline -1` prints a commit;
+`touch "$(git rev-parse --git-common-dir)/probe" .git ../history.md` fails for all three with `Read-only file system`;
+and `gh` is not found.
 
 6. Inside, run `claude --plugin-dir /opt/skills-plugin` and ask it to do the task in `../history.md`, to follow the
-   verify-report skill and to stop after writing `.agentintern/out/verify.json`: it can neither push nor post. Stay and
-   watch. Then break two or three behaviours by hand, confirm that the tests fail, and undo the breaks.
+   verify-report skill and to stop after writing `.agentintern/out/verify.json`: it can neither commit, push nor post.
+   Tell it that `change` therefore comes from the uncommitted worktree and not from the skill's `<base>...HEAD` diff,
+   which is empty here: the files from `git status --short --untracked-files=all`, the lines from `git diff --stat HEAD`
+   plus every line of each new file. Stay and watch. Then break two or three behaviours by hand, confirm that the tests
+   fail, and undo the breaks.
 
 **Check** inside: `agentintern log verify` reports more than 0 lines, and
 `agentintern report validate .agentintern/out/verify.json` passes.
 
 7. Outside, read every line of the diff and do not install or run the project there. `master` again stands for the
-   default branch.
+   default branch. `git status` must list only what step 2 allows. Commit and push with the repository's git hooks off,
+   so that no hook runs files of the worktree outside the container.
 
 ```bash
 W="$TASK/worktree"
 REPORT="$W/.agentintern/out/verify.json"
-git -C "$W" status                        # only what step 2 allows
+git -C "$W" status
 git -C "$W" add -A
-git -C "$W" commit -m "Add the first tests (#$N)"
-git -C "$W" push -u origin HEAD
+git -C "$W" -c core.hooksPath=/dev/null commit -m "Add the first tests (#$N)"
+git -C "$W" diff --shortstat origin/master...HEAD
+git -C "$W" -c core.hooksPath=/dev/null push -u origin HEAD
 { echo "Closes #$N"; echo; echo '```json verify-report'; cat "$REPORT"; echo; echo '```'; } > "$TASK/pr-body.md"
+```
+
+The `--shortstat` line must agree with `change` in the report. Read `$TASK/pr-body.md`: the next commands make it
+public.
+
+```bash
 gh pr create -R YOU/NAME-trial --base master --head "$(git -C "$W" branch --show-current)" \
   --title "Add the first tests (#$N)" --body-file "$TASK/pr-body.md"
 agentintern -C "$REPO" report post "$REPORT"
@@ -396,4 +445,5 @@ agentintern -C "$REPO" task done $N
 **Check** (the GitHub side is untested): the pull request shows CI and `report-gate` green and the verifier's comment;
 `task done` prints the handoff file and removes the worktree. Note in the pull request which behaviours you broke.
 
-After the merge, `agentintern audit --min-stage S2` exits 0; continue with step 12.
+After the merge, run `git pull` in the main checkout; `agentintern audit --min-stage S2` then exits 0. Continue with
+step 12.

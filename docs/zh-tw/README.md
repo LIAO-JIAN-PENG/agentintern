@@ -114,7 +114,7 @@ session 啟動時的目錄、repo（或 worktree）根目錄、git worktree 的�
 | `agentintern report draft --task <n> [--base origin/main] [--junit <file>]` | 依 issue、`git diff --numstat` 與 JUnit XML 預填驗證報告（略過、失敗、錯誤的測試都不算通過） |
 | `agentintern report opinion <pr> --from <檔案> --head <sha>` | 在 agent PR 留下獨立驗證員的意見（只供參考，不改 label），附 opinion marker |
 | `agentintern report usage <issue> --from <agent JSON 輸出檔>` | 在 issue 留言記錄 agent 這次執行的 model、tokens、成本與耗時，附 usage marker |
-| `agentintern review accept\|rework <issue> --reason` | 人的決定（寫入 marker 供指標計算） |
+| `agentintern review accept <issue>` / `review rework <issue> --reason` | 人的決定（寫入 marker 供指標計算） |
 | `agentintern task list [--remote\|--local] [--state open\|closed\|all] [--label <name>] [--json]` | ALM 上和本機拉下來的任務，依流程狀態分組，並顯示 worktree、branch 和未 commit 的改動 |
 | `agentintern task show <issue>` | 單一任務：流程狀態、labels、負責人、留言數、本機資料夾、spec |
 | `agentintern task pull\|dispatch\|done <issue>` | 人 ⇄ agent 交接 |
@@ -187,4 +187,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:5bba3d2e934a80f7 -->
+<!-- translated-from: README.md sha256:c3a1c1498f843154 -->
