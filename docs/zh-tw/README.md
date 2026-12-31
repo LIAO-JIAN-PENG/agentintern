@@ -70,6 +70,20 @@ agentintern classify 12          # 派工前分類（exit 0 = 例行，可標 ag
 agentintern auto-dispatch --dry-run  # 列出 [dispatch] auto_risk 會自動派給 agent 的例行 issue，以及其他 issue 還在等的原因
 ```
 
+## 裝到別的 repo
+
+在這份 clone 裡 `pip install` 是用來開發 agentintern 本身。要用在你的專案上：
+
+1. 從固定的某個 commit 安裝 CLI，在你的 repo 執行 `agentintern init`，填好它寫出來的檔案。
+2. 讓 repo 有一個指令就能準備好的環境、測試和 CI：S2 以上才會派工。
+3. 加上 Claude GitHub App、模型 token、permissions、hooks 與 labels。
+4. 從 [`templates/workflows/`](../../templates/workflows/) 複製三份 workflow（agent、獨立驗證員、report gate），
+   填好要填的值，並告訴驗證員怎麼跑你的測試。
+5. 把 `report-gate` 設成必過檢查；沒設之前它只是提示。
+
+[逐步指南](MAINTAINER.md#把-agentintern-裝到別的-repo)寫明每一步做完要看到什麼。沒有測試的 repo
+[走另一條路](MAINTAINER.md#沒有測試的-repo-怎麼開始)開始。GitHub 上的部分和三份範本都還沒在別的 repo 跑過。
+
 ## Claude Code plugin
 
 `plugin/` 提供流程中 agent 那一端的能力。先安裝 CLI，裝在 `PATH` 或專案的 `.venv` 都可以，
@@ -173,4 +187,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:6f84fc3258b16198 -->
+<!-- translated-from: README.md sha256:5bba3d2e934a80f7 -->

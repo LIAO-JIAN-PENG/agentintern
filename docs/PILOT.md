@@ -247,3 +247,25 @@ Listed here only; no issue was opened and no code changed. Paths are in agentint
 | Where issues come from | 2 open issues upstream, one with acceptance criteria: fewer than the five tasks needed, so the maintainer has to write them |
 | Also | The README already has the architecture and check commands to copy into `CLAUDE.md` |
 | Failing for S2, S3 | S2: `env.devup`, `verify.tests`, `perm.settings`. The tests exist, so `verify.tests` needs a file under one of the five fixed paths or a fix in agentintern (problem 4). S3 also: `verify.ci`, `verify.deploy`, `verify.report` |
+
+## Difficulties during an install
+
+Record every difficulty met while connecting a repository to agentintern — installation, environment, adding tests, CI,
+permissions, the verifier or other automation — including the unsolved ones, so that the next install with the same
+conditions starts from what worked. The steps are in
+[Installing agentintern in another repository](MAINTAINER.md#installing-agentintern-in-another-repository).
+
+Write it down when it happens, from the blocked reports, CI logs, the audit log and your own manual steps. Each
+repository gets a subsection here with one row per difficulty, in one pull request per repository; merge it before
+starting the next repository.
+
+| Conditions and stage | What happened and why | What was tried | What worked | Next time |
+|---|---|---|---|---|
+| language, package manager, tests and CI or not, default branch; the step by name, for example "installing the verifier workflow" | what you saw and the cause, or that you are not sure | including what failed, and why | how it was solved and how long it took, or "unsolved" | what to do first on a project with the same conditions |
+
+- When a repository is done, merge the rows of one kind into "in this situation, do this", saying on which repository it
+  worked. Mark what was tried on one repository only.
+- What every user needs goes into `README.md` or `MAINTAINER.md` before the next repository; what only some conditions
+  need stays here.
+- This repository is public: no token, personal or employer data, or details of an unpatched security gap (name the
+  category only). Summarise in your own words; do not paste raw logs. Ask before naming another developer's repository.

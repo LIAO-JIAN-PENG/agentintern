@@ -72,6 +72,21 @@ agentintern classify 12          # pre-dispatch classification (exit 0 = routine
 agentintern auto-dispatch --dry-run  # which routine issues [dispatch] auto_risk would send to the agent, and why others wait
 ```
 
+## Installing in another repository
+
+`pip install` in this clone is for working on agentintern itself. To use it on your project:
+
+1. Install the CLI from one pinned commit, then `agentintern init` in your repository and fill in what it writes.
+2. Give the repository a one-command environment, tests and CI: tasks are dispatched from stage S2.
+3. Add the Claude GitHub App, a model token, permissions, hooks and labels.
+4. Copy the three workflows from [`templates/workflows/`](templates/workflows/) (agent, independent verifier, report
+   gate), fill in their values and describe to the verifier how to run your tests.
+5. Make `report-gate` a required check; until then it only advises.
+
+The [step-by-step guide](docs/MAINTAINER.md#installing-agentintern-in-another-repository) says what to see after each
+step. A repository without tests starts [another way](docs/MAINTAINER.md#starting-a-repository-without-tests). Nothing on
+GitHub and none of the templates has been run on another repository yet.
+
 ## Claude Code plugin
 
 `plugin/` gives the agent its side of the process. Install the CLI first, either on `PATH` or in your project's `.venv`,
