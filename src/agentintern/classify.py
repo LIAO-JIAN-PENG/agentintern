@@ -49,6 +49,7 @@ REPRO_HEADING = re.compile(r"(?im)^#{1,6}[ \t]*(?:steps to reproduce|reproductio
 GOAL_HEADING = re.compile(r"(?im)^#{1,6}[ \t]*(?:goal|目標)[ \t]*$")
 BUG_VERB = re.compile(r"(?i)^(?:修正|修復|修掉|修好|修\s*bug|fix\b)")
 FEATURE_VERB = re.compile(r"(?i)^(?:新增|加入|支援|(?:add|support|introduce|implement)\b)")
+NEW_DEPENDENCY = re.compile(r"(?i)(?<!不)新增依賴|(?<!\bno )new dependency|add dependency")
 CONFIG_FILE = re.compile(r"(?:^|/)[^/]*\.(?:toml|ya?ml|cfg|ini)$")
 FILE_EXTENSION = re.compile(r"\.[A-Za-z][A-Za-z0-9_]*$")
 DOTTED_PROSE = re.compile(r"(?:[A-Za-z]\.)+[A-Za-z]|[vV]?\d+(?:\.\d+)*\.[xX]")
@@ -248,7 +249,7 @@ def classify(body: str, repo_stage: str, high_globs: list[str], paths: list[str]
     reasons: list[str] = []
     sugg: list[str] = []
 
-    if new_dependency or re.search(r"(新增依賴|new dependency|add dependency)", body, re.IGNORECASE):
+    if new_dependency or NEW_DEPENDENCY.search(body):
         risky.append("<new dependency>")
     risk = "high" if risky else ("medium" if len(scope) > MEDIUM_RISK_SCOPE else "low")
     if risky:

@@ -1,5 +1,6 @@
 import pytest
 
+from agentintern import config, scaffold
 from agentintern.classify import NO_CRITERIA, classify, match_risk
 
 HIGH = ["**/auth/**", "**/migration*/**", ".github/workflows/**"]
@@ -237,3 +238,40 @@ def test_inline_prerequisite_english_with_following_items():
 def test_prerequisites_word_in_prose_is_not_a_label():
     body = GOOD + "\nPrerequisites are fine here.\n"
     assert classify(body, "S3", HIGH).prerequisites == []
+
+
+LOCKFILES = [
+    "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb",
+    "uv.lock", "poetry.lock", "Pipfile.lock", "Cargo.lock", "go.sum", "Gemfile.lock", "composer.lock",
+]
+
+
+@pytest.fixture(params=["built-in", "init"])
+def default_high_paths(request, repo):
+    if request.param == "init":
+        scaffold.init(repo)
+    return config.load(repo)["risk"]["high_paths"]
+
+
+@pytest.mark.parametrize("directory", ["", "web/"])
+@pytest.mark.parametrize("lockfile", LOCKFILES)
+def test_lockfile_in_scope_is_high_risk_by_default(default_high_paths, lockfile, directory):
+    body = GOOD.replace("src/agentintern/audit.py", directory + lockfile)
+    assert classify(body, "S2", default_high_paths).risk == "high"
+
+
+def test_manifest_without_lockfile_is_not_high_risk_by_default(default_high_paths):
+    body = GOOD.replace("src/agentintern/audit.py", "package.json\n- test/audit.test.js")
+    assert classify(body, "S2", default_high_paths).risk == "low"
+
+
+@pytest.mark.parametrize("sentence", ["This needs no new dependency.", "No new dependency.", "這次不新增依賴。"])
+def test_saying_there_is_no_new_dependency_is_not_high_risk(sentence):
+    assert classify(GOOD.replace("### Goal\n", f"### Goal\n{sentence}\n"), "S2", HIGH).risk == "low"
+
+
+@pytest.mark.parametrize("sentence", [
+    "Uses a new dependency.", "We add dependency x.", "新增依賴 x。", "不新增依賴到 core。外掛要新增依賴 x。",
+])
+def test_saying_there_is_a_new_dependency_is_high_risk(sentence):
+    assert classify(GOOD.replace("### Goal\n", f"### Goal\n{sentence}\n"), "S2", HIGH).risk == "high"

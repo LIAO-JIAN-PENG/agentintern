@@ -14,6 +14,11 @@ DEFAULT_EVAL_AGENT_COMMAND = (
     "-p --permission-mode acceptEdits --model claude-sonnet-5-5 --output-format json"
 )
 
+LOCKFILE_PATHS = tuple(f"**/{name}" for name in (
+    "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb",
+    "uv.lock", "poetry.lock", "Pipfile.lock", "Cargo.lock", "go.sum", "Gemfile.lock", "composer.lock",
+))
+
 DEFAULTS: dict[str, Any] = {
     "project": {"name": "", "target_stage": "S2", "min_stage": "S0", "language": i18n.DEFAULT},
     "alm": {"provider": "github", "repo": "", "agent_login": ""},
@@ -31,7 +36,7 @@ DEFAULTS: dict[str, Any] = {
         "risk_high": "risk:high",
         "blocked_prefix": "blocked:",
     },
-    "risk": {"high_paths": ["**/auth/**", "**/migration*/**", ".github/workflows/**"]},
+    "risk": {"high_paths": ["**/auth/**", "**/migration*/**", ".github/workflows/**", *LOCKFILE_PATHS]},
     "policy": {"deny_bash": [r"git\s+push\s+.*--force"]},
     "paths": {
         "tasks_dir": ".agentintern/tasks",
