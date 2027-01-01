@@ -395,9 +395,19 @@ def test_words_in_workflow_comments_satisfy_no_check(cfg):
     assert [c for c in WORKFLOW_CHECKS if _check(r, c).status == audit.PASS] == []
 
 
-def test_hash_inside_a_quoted_string_is_not_a_comment(cfg):
-    r = _workflow(cfg, "on: pull_request\njobs:\n  t:\n    steps:\n      - run: echo \"issue #1\" && pytest\n")
+@pytest.mark.parametrize("quoted", ['"issue #1"', "'issue #1'"])
+def test_hash_inside_a_quoted_string_is_not_a_comment(cfg, quoted):
+    r = _workflow(cfg, f"on: pull_request\njobs:\n  t:\n    steps:\n      - run: echo {quoted} && pytest\n")
     assert _check(r, "verify.ci").status == audit.PASS
+
+
+@pytest.mark.parametrize("line", [
+    "name: Don't ship  # don't run pytest here",
+    'name: 5" disk  # the "pytest" step',
+])
+def test_quote_mark_inside_a_word_does_not_hide_a_comment(cfg, line):
+    r = _workflow(cfg, f"on: pull_request\n{line}\njobs: {{}}\n")
+    assert _check(r, "verify.ci").status == audit.WARN
 
 
 def test_failure_message_alone_does_not_route_ci_failures_back(cfg):
@@ -481,3 +491,8 @@ def test_agent_doc_test_command_is_recognised(cfg, command):
 @pytest.mark.parametrize("command", NOT_TEST_COMMANDS)
 def test_agent_doc_lookalike_is_not_a_test_command(cfg, command):
     assert _doc_naming(cfg, command).status == audit.FAIL
+
+
+@pytest.mark.parametrize("flag", ["--a", "--import"])
+def test_long_run_of_node_flags_does_not_stall_the_audit(cfg, flag):
+    assert _ci_running(cfg, "node " + f"{flag} " * 40 + "x").status == audit.WARN

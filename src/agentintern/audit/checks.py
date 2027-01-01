@@ -53,7 +53,7 @@ MORE_TEST_COMMANDS = "|".join([
     r"pnpm (?:(?:-r|--recursive|--if-present|(?:--filter|-F)[= ]\S+) )*(?:run )?test",
     r"(?:yarn|bun) (?:run )?test",
     r"(?:deno|dotnet|mvnw|gradlew) test",
-    r"node (?:(?:(?:--import|--require|--loader|-r) \S+|--?[\w-]+(?:=\S+)?) )*--test(?![\w-])",
+    r"node (?:(?:(?:--import|--require|--loader|-r) [^-\s]\S*|-[\w-]+(?:=\S+)?) )*--test(?![\w-])",
     r"python[\d.]* -m unittest",
 ])
 TEST_RE = re.compile(
@@ -68,7 +68,7 @@ ARCH_RE = re.compile(r"(?im)^#+\s*.*(架構|architecture|structure|分層|layout
 TEST_FILE_RE = re.compile(
     r"(^|/)(__tests__/.+|test_[^/]*\.py|[^/]*_test\.(py|go)|[^/]*\.(test|spec)\.([cm]?[jt]sx?|vue|svelte|coffee))$"
 )
-COMMENT_RE = re.compile(r"""(?m)("(?:\\.|[^"\\\n])*"|'[^'\n]*')|(?<!\S)#.*$""")
+COMMENT_RE = re.compile(r"""(?m)((?<!\w)(?:"(?:\\.|[^"\\\n])*"|'[^'\n]*'))|(?<!\S)#.*$""")
 FAILED_RUN_RE = re.compile(r"""['"]failure['"]|conclusion\s*!=\s*['"]success['"]""")
 THIRD_PARTY_DIRS = {"node_modules", "vendor", "dist", "build", ".venv", "venv"}
 
