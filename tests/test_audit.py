@@ -368,3 +368,53 @@ def test_deleted_but_still_tracked_test_file_does_not_count(cfg):
     subprocess.run(["git", "-C", str(cfg.root), "add", "foo.test.ts"], check=True)
     test_file.unlink()
     assert _check(audit.run(cfg), "verify.tests").status == "fail"
+
+
+WORKFLOW_CHECKS = ("verify.ci", "verify.deploy", "verify.report", "feedback.ci", "feedback.stuck", "scale.metrics")
+
+
+def _workflow(cfg, text):
+    (cfg.root / ".github/workflows").mkdir(parents=True, exist_ok=True)
+    (cfg.root / ".github/workflows/w.yml").write_text(text)
+    return audit.run(cfg)
+
+
+@pytest.mark.parametrize("template", sorted((ROOT / "templates/workflows").glob("*.yml")), ids=lambda p: p.name)
+def test_no_workflow_template_routes_ci_failures_back(cfg, template):
+    assert _check(_workflow(cfg, template.read_text()), "feedback.ci").status == audit.FAIL
+
+
+def test_words_in_workflow_comments_satisfy_no_check(cfg):
+    r = _workflow(cfg, (
+        "# on: workflow_run, pull_request; schedule: stuck; 'failure'\n"
+        "# push:\n"
+        "#   branches: [main]\n"
+        "on: workflow_dispatch  # deploy: pytest, agentintern report, agentintern weekly\n"
+        "jobs: {}\n"
+    ))
+    assert [c for c in WORKFLOW_CHECKS if _check(r, c).status == audit.PASS] == []
+
+
+def test_hash_inside_a_quoted_string_is_not_a_comment(cfg):
+    r = _workflow(cfg, "on: pull_request\njobs:\n  t:\n    steps:\n      - run: echo \"issue #1\" && pytest\n")
+    assert _check(r, "verify.ci").status == audit.PASS
+
+
+def test_failure_message_alone_does_not_route_ci_failures_back(cfg):
+    r = _workflow(cfg, (
+        "on:\n  workflow_run:\n    workflows: [ci]\n"
+        "jobs:\n  t:\n    if: github.event.workflow_run.conclusion == 'success'\n"
+        "    steps:\n      - run: make review || echo 'the review failed'\n"
+    ))
+    assert _check(r, "feedback.ci").status == audit.FAIL
+
+
+@pytest.mark.parametrize("condition", [
+    "github.event.workflow_run.conclusion == 'failure'",
+    "github.event.workflow_run.conclusion != 'success'",
+    "contains(fromJSON('[\"failure\",\"timed_out\"]'), github.event.workflow_run.conclusion)",
+    "'failure' == github.event.workflow_run.conclusion",
+])
+def test_workflow_that_acts_on_a_failed_run_routes_ci_failures_back(cfg, condition):
+    r = _workflow(cfg, f"on:\n  workflow_run:\n    workflows: [ci]\njobs:\n  t:\n    if: >\n      {condition}\n")
+    assert _check(r, "feedback.ci").status == audit.PASS

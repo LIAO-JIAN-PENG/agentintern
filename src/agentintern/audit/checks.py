@@ -27,13 +27,17 @@ def _first(root: Path, *names: str) -> Path | None:
     return None
 
 
+def _without_comments(text: str) -> str:
+    return COMMENT_RE.sub(lambda m: m.group(1) or "", text)
+
+
 def _workflows(root: Path) -> list[tuple[Path, str]]:
     out = []
     for d in (root / ".github/workflows", root / ".gitlab-ci.yml", root / "azure-pipelines.yml"):
         if d.is_dir():
-            out += [(f, _read(f)) for f in sorted(d.glob("*.y*ml"))]
+            out += [(f, _without_comments(_read(f))) for f in sorted(d.glob("*.y*ml"))]
         elif d.is_file():
-            out.append((d, _read(d)))
+            out.append((d, _without_comments(_read(d))))
     return out
 
 
@@ -53,6 +57,8 @@ ARCH_RE = re.compile(r"(?im)^#+\s*.*(架構|architecture|structure|分層|layout
 TEST_FILE_RE = re.compile(
     r"(^|/)(__tests__/.+|test_[^/]*\.py|[^/]*_test\.(py|go)|[^/]*\.(test|spec)\.([cm]?[jt]sx?|vue|svelte|coffee))$"
 )
+COMMENT_RE = re.compile(r"""(?m)("(?:\\.|[^"\\\n])*"|'[^'\n]*')|(?<!\S)#.*$""")
+FAILED_RUN_RE = re.compile(r"""['"]failure['"]|conclusion\s*!=\s*['"]success['"]""")
 THIRD_PARTY_DIRS = {"node_modules", "vendor", "dist", "build", ".venv", "venv"}
 
 CheckFn = Callable[[Path, Config], tuple[str, str]]
@@ -178,7 +184,7 @@ def c_perm_settings(root: Path, cfg: Config):
 
 def c_feedback_ci(root: Path, cfg: Config):
     for f, txt in _workflows(root):
-        if "workflow_run" in txt and re.search(r"(?i)fail", txt):
+        if "workflow_run" in txt and FAILED_RUN_RE.search(txt):
             return PASS, say(cfg, "feedback.ci.ok", file=_rel(root, f))
     return FAIL, say(cfg, "feedback.ci.missing")
 
