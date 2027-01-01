@@ -76,9 +76,10 @@ locally, run `agentintern auto-dispatch --dry-run`.
 
 The steps run in order. Each ends with **Check**: what you should see before going on. **(untested)** marks a step that
 has not been run for real. `init`, `audit`, `classify`, `labels sync`, `task pull` and `task done` were tried on a
-scratch repository with the local task store instead of GitHub; nothing on GitHub, none of the three workflow templates
-and no container has been run. The local store was `provider = "local"` under `[alm]` in `.agentintern/config.toml`, for
-trying only: a real install keeps `github`.
+scratch repository with the local task store instead of GitHub; nothing on GitHub and none of the three workflows as a
+whole has been run. Of the container steps, only the dependency install of `agent.yml` and `verifier.yml` was run, for a
+small pnpm project with Docker Desktop on arm64, not on a GitHub runner. The local store was `provider = "local"` under
+`[alm]` in `.agentintern/config.toml`, for trying only: a real install keeps `github`.
 
 Write down every difficulty as you meet it: see [Difficulties during an install](PILOT.md#difficulties-during-an-install).
 
@@ -244,7 +245,7 @@ The install command may not change tracked files or leave new files that are not
 | Project has | Install command |
 |---|---|
 | `package-lock.json` | `npm ci --ignore-scripts` |
-| `pnpm-lock.yaml` | `corepack pnpm install --frozen-lockfile --ignore-scripts`, plus the step below |
+| `pnpm-lock.yaml` | `corepack pnpm install --frozen-lockfile --ignore-scripts --store-dir /tmp/pnpm-store`, plus the two additions below |
 | no lockfile | `npm install --ignore-scripts --no-package-lock` (without the flag the install writes a lockfile) |
 
 A Python `.venv` built in the container does not work on the runner, so the templates do not yet suit a Python project
@@ -255,14 +256,29 @@ request is checked out. The action is pinned to the commit its `v4` tag pointed 
 exactly what follows `pnpm@` in the `packageManager` field of `package.json`: from reading the action's source, it stops
 when the two differ (unconfirmed, not run). When there is no `packageManager` field, give the pnpm version the project
 uses and put the same one into the install command, `corepack pnpm@X.Y.Z install …`; otherwise Corepack picks a version
-of its own (seen on a laptop, not tried in the container). If the install check then lists a new `.pnpm-store/`, add
-`--store-dir /tmp/pnpm-store` to the install command (untested).
+of its own (seen in `node:24`).
 
 ```yaml
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         if: steps.classify.outputs.routine == 'true'   # in verifier.yml: steps.pr.outputs.number
         with: { version: "X.Y.Z" }
 ```
+
+The other addition is `pnpm_config_store_dir: /tmp/pnpm-store` in the `env` of the `run` job of `agent.yml`, so that the
+whole run uses one pnpm store. Without it, `pnpm add` after the install stopped with `ERR_PNPM_UNEXPECTED_STORE`, also
+after running `pnpm install` first.
+
+The store has to be outside the repository, hence `--store-dir` in the table's install command: without it, the install
+steps of both `agent.yml` and `verifier.yml` stopped with
+
+```text
+The install changed files that are not ignored:
+?? .pnpm-store/
+```
+
+This was seen with pnpm 11.1.1 in `node:24` under Docker Desktop on arm64, with a second container standing in for the
+runner for `pnpm add`. Not tried: a GitHub runner (x86_64), other pnpm versions, which may not read this variable name,
+and whether the agent's commands see the variable.
 
 **Check**: `grep -v '^ *#' .github/workflows/{agent,verifier,report-gate}.yml | grep __FILL_` prints nothing.
 

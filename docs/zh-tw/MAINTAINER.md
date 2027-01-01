@@ -75,8 +75,9 @@ wip_limit = 4         # 進行中的 issue 達到這個數量就停止派工
 
 步驟照順序做。每一步最後的「**確認**」是做完該看到的結果，看到了再往下。標「**（未實測）**」的步驟沒有真的跑過。
 `init`、`audit`、`classify`、`labels sync`、`task pull`、`task done` 是在臨時 repo 上、用本機任務儲存代替 GitHub
-試過的；GitHub 上的部分、三份 workflow 範本和容器都還沒跑過。本機任務儲存是在 `.agentintern/config.toml` 的 `[alm]`
-設 `provider = "local"`，只供試跑：正式安裝保持 `github`。
+試過的；GitHub 上的部分和三份 workflow 整份都還沒跑過。容器的步驟只跑過 `agent.yml` 與 `verifier.yml` 的依賴安裝
+（一個小的 pnpm 專案、arm64 的 Docker Desktop，不是 GitHub runner）。本機任務儲存是在 `.agentintern/config.toml` 的
+`[alm]` 設 `provider = "local"`，只供試跑：正式安裝保持 `github`。
 
 遇到困難當下就記：見[導入時遇到的困難](PILOT.md#導入時遇到的困難)。
 
@@ -232,7 +233,7 @@ repo 裡已經有同名檔案，或已經有 `name:` 是 `agent`、`verifier`、
 | 專案有 | 安裝指令 |
 |---|---|
 | `package-lock.json` | `npm ci --ignore-scripts` |
-| `pnpm-lock.yaml` | `corepack pnpm install --frozen-lockfile --ignore-scripts`，再加下面那一步 |
+| `pnpm-lock.yaml` | `corepack pnpm install --frozen-lockfile --ignore-scripts --store-dir /tmp/pnpm-store`，再加下面兩處 |
 | 沒有 lockfile | `npm install --ignore-scripts --no-package-lock`（不加這個旗標會寫出 lockfile） |
 
 在容器裡建的 Python `.venv` 拿到 runner 上不能用，所以有依賴的 Python 專案目前不適用這幾份範本。
@@ -240,14 +241,27 @@ repo 裡已經有同名檔案，或已經有 `name:` 是 `agent`、`verifier`、
 用 pnpm 時要多加一步：`agent.yml` 加在「Set up the project's runtime」之後，`verifier.yml` 加在 checkout PR 之前。
 action 固定在撰寫本文時 `v4` tag 指向的 commit。`version` 要和 `package.json` 的 `packageManager` 欄位 `pnpm@` 後面
 的字串完全相同：依它的原始碼，兩者不同時會停下來（未確認，沒跑過）。沒有 `packageManager` 欄位時，填專案使用的
-pnpm 版本，安裝指令也寫同一個版本：`corepack pnpm@X.Y.Z install …`；否則 Corepack 會自己挑版本（在筆電上看到的，
-容器裡沒試過）。之後安裝檢查列出新的 `.pnpm-store/` 的話，在安裝指令加 `--store-dir /tmp/pnpm-store`（未實測）。
+pnpm 版本，安裝指令也寫同一個版本：`corepack pnpm@X.Y.Z install …`；否則 Corepack 會自己挑版本（在 `node:24` 裡
+看到的）。
 
 ```yaml
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         if: steps.classify.outputs.routine == 'true'   # verifier.yml 用 steps.pr.outputs.number
         with: { version: "X.Y.Z" }
 ```
+
+另一處是在 `agent.yml` 的 `run` job 的 `env` 加 `pnpm_config_store_dir: /tmp/pnpm-store`，讓整個執行用同一個 pnpm
+store。沒加時，安裝之後的 `pnpm add` 停在 `ERR_PNPM_UNEXPECTED_STORE`，先跑 `pnpm install` 也一樣。
+
+store 要放在 repo 外面，所以表格的安裝指令帶 `--store-dir`：沒加時，`agent.yml` 和 `verifier.yml` 的安裝步驟都停在
+
+```text
+The install changed files that are not ignored:
+?? .pnpm-store/
+```
+
+以上是用 pnpm 11.1.1、`node:24`、arm64 的 Docker Desktop 看到的，`pnpm add` 是用第二個容器代替 runner。沒試過的：
+GitHub runner（x86_64）、其他 pnpm 版本（可能不認這個變數名稱），以及 agent 執行的指令看不看得到這個變數。
 
 **確認**：`grep -v '^ *#' .github/workflows/{agent,verifier,report-gate}.yml | grep __FILL_` 沒有任何輸出。
 
@@ -463,4 +477,4 @@ agentintern -C "$REPO" task done $N
 
 merge 之後在主 checkout 跑 `git pull`，`agentintern audit --min-stage S2` 的 exit code 就是 0。接著做第 12 步。
 
-<!-- translated-from: MAINTAINER.md sha256:836e1e2cad3978cc -->
+<!-- translated-from: MAINTAINER.md sha256:6f5427843d84908b -->
