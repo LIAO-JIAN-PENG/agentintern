@@ -55,8 +55,8 @@ completed (#206, #209, #210, #221, #225, #227). 9 of the 12 PRs were merged on 2
 - **A PR without a report is not reviewed.** Adding the report to the description started one review, and a later edit did
   not start another. That trial PR was opened by hand; a remote agent that forgets its report was not tried.
 - **Work continues by itself after a quota reset.** It did so twice, on 2026-12-28 and 2027-01-01. The quota watch
-  itself was wrong for about 3 days: it kept showing 41% of the weekly quota while the real figure reached 99%. Live
-  usage is read now.
+  itself was wrong for about 3 days: it kept showing 41% of the weekly quota while the real figure reached 99%. The
+  scheduled checks now read live usage; the watch itself is not fixed yet.
 
 ### Holes found
 
@@ -65,7 +65,7 @@ completed (#206, #209, #210, #221, #225, #227). 9 of the 12 PRs were merged on 2
 | 1 | Work stops while a PR waits for the maintainer | #217 was ready for 76.8 hours before its merge, and the local agents had nothing to do in that time; #211 waited 11.1 hours and #218 11.6 | feedback | no issue: the operating routine changed on 2027-01-01 to do independent work meanwhile; one day is too short to judge it |
 | 2 | Many small approvals | the maintainer answered about 18 times on 2027-01-01, several times for a trial step that cost less than $0.20 | permission | no issue: a habit, not a product gap; approve one budget for a batch of trial tasks |
 | 3 | Nothing warned about a new dependency | on the trial repo, classification, the agent's report and the verifier all let it pass without a remark | permission | partly fixed by #227: classification (when the Scope lists the lockfile) and the report now say high risk; the verifier is unchanged. Projects that are already installed must add their lockfile to `high_paths` themselves |
-| 4 | The verifier finds fewer defects than in its first exam | 10 of 11, then 6 of 11, and 0 of 3 new ones; the first instructions did not bring the old result back, and a try with a stronger model stopped at its spending limit without a conclusion (#211) | verification | no issue yet: the cause is unknown and another exam costs money; until then its opinion blocks nothing and a person decides every merge |
+| 4 | The verifier finds fewer defects than in its first exam | 10 of 11, then 6 of 11, and 0 of 3 new ones; going back to the first instructions did not help on 4 of the missed tasks, and a try with a stronger model stopped at its spending limit without a conclusion (#211) | verification | no issue yet: the cause is unknown and another exam costs money; until then its opinion blocks nothing and a person decides every merge |
 
 ### Next
 
