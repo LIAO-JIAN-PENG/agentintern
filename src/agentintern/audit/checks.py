@@ -27,13 +27,17 @@ def _first(root: Path, *names: str) -> Path | None:
     return None
 
 
+def _without_comments(text: str) -> str:
+    return COMMENT_RE.sub(lambda m: m.group(1) or "", text)
+
+
 def _workflows(root: Path) -> list[tuple[Path, str]]:
     out = []
     for d in (root / ".github/workflows", root / ".gitlab-ci.yml", root / "azure-pipelines.yml"):
         if d.is_dir():
-            out += [(f, _read(f)) for f in sorted(d.glob("*.y*ml"))]
+            out += [(f, _without_comments(_read(f))) for f in sorted(d.glob("*.y*ml"))]
         elif d.is_file():
-            out.append((d, _read(d)))
+            out.append((d, _without_comments(_read(d))))
     return out
 
 
@@ -45,13 +49,30 @@ def _rel(root: Path, p: Path) -> str:
 
 
 BUILD_RE = re.compile(r"(?im)^\s*(#+\s*)?(build|建置|編譯)\b|`[^`]*\b(mvn|gradle|npm run build|make|pip install|uv sync|cargo build)\b")
-TEST_RE = re.compile(r"(?im)^\s*(#+\s*)?(test|測試)\b|`[^`]*\b(pytest|mvn test|gradle test|npm test|vitest|go test|cargo test)\b")
+MORE_TEST_COMMANDS = "|".join([
+    r"pnpm (?:(?:-r|--recursive|--if-present|(?:--filter|-F)[= ]\S+) )*(?:run )?test",
+    r"(?:yarn|bun) (?:run )?test",
+    r"(?:deno|dotnet|mvnw|gradlew) test",
+    r"node (?:(?:(?:--import|--require|--loader|-r) [^-\s]\S*|-[\w-]+(?:=\S+)?) )*--test(?![\w-])",
+    r"python[\d.]* -m unittest",
+])
+TEST_RE = re.compile(
+    r"(?im)^\s*(#+\s*)?(test|測試)\b|`[^`]*\b(pytest|mvn test|gradle test|npm test|vitest|go test|cargo test|"
+    + MORE_TEST_COMMANDS + r")\b"
+)
 CI_TEST_RE = re.compile(
-    r"\b(pytest|mvn\b[^\n]*\b(test|verify)|gradlew?\b[^\n]*\btest|npm (run )?test|vitest|go test|cargo test|make test)\b"
+    r"\b(pytest|mvnw?\b[^\n]*\b(test|verify)|gradlew?\b[^\n]*\btest|npm (run )?test|vitest|go test|cargo test|make test|"
+    + MORE_TEST_COMMANDS + r")\b"
 )
 ARCH_RE = re.compile(r"(?im)^#+\s*.*(架構|architecture|structure|分層|layout)")
 TEST_FILE_RE = re.compile(
     r"(^|/)(__tests__/.+|test_[^/]*\.py|[^/]*_test\.(py|go)|[^/]*\.(test|spec)\.([cm]?[jt]sx?|vue|svelte|coffee))$"
+)
+COMMENT_RE = re.compile(r"""(?m)((?<!\w)(?:"(?:\\.|[^"\\\n])*"|'[^'\n]*'))|(?<!\S)#.*$""")
+SAME_CONDITION = r"(?:(?!&&|\|\|)[^\n])*?"
+FAILED_RUN_RE = re.compile(
+    rf"""(?i)conclusion{SAME_CONDITION}['"]failure['"]|['"]failure['"]{SAME_CONDITION}conclusion|"""
+    r"""conclusion[\s}"']*!=\s*['"]success['"]"""
 )
 THIRD_PARTY_DIRS = {"node_modules", "vendor", "dist", "build", ".venv", "venv"}
 
@@ -178,7 +199,7 @@ def c_perm_settings(root: Path, cfg: Config):
 
 def c_feedback_ci(root: Path, cfg: Config):
     for f, txt in _workflows(root):
-        if "workflow_run" in txt and re.search(r"(?i)fail", txt):
+        if "workflow_run" in txt and FAILED_RUN_RE.search(txt):
             return PASS, say(cfg, "feedback.ci.ok", file=_rel(root, f))
     return FAIL, say(cfg, "feedback.ci.missing")
 

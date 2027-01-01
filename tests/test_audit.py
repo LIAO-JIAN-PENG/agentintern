@@ -1,5 +1,7 @@
 import json
+import os
 import subprocess
+import sys
 from datetime import UTC
 from pathlib import Path
 
@@ -368,3 +370,172 @@ def test_deleted_but_still_tracked_test_file_does_not_count(cfg):
     subprocess.run(["git", "-C", str(cfg.root), "add", "foo.test.ts"], check=True)
     test_file.unlink()
     assert _check(audit.run(cfg), "verify.tests").status == "fail"
+
+
+WORKFLOW_CHECKS = ("verify.ci", "verify.deploy", "verify.report", "feedback.ci", "feedback.stuck", "scale.metrics")
+
+
+def _write_workflow(cfg, text):
+    (cfg.root / ".github/workflows").mkdir(parents=True, exist_ok=True)
+    (cfg.root / ".github/workflows/w.yml").write_text(text)
+
+
+def _workflow(cfg, text):
+    _write_workflow(cfg, text)
+    return audit.run(cfg)
+
+
+@pytest.mark.parametrize("template", sorted((ROOT / "templates/workflows").glob("*.yml")), ids=lambda p: p.name)
+def test_no_workflow_template_routes_ci_failures_back(cfg, template):
+    assert _check(_workflow(cfg, template.read_text()), "feedback.ci").status == audit.FAIL
+
+
+def test_words_in_workflow_comments_satisfy_no_check(cfg):
+    r = _workflow(cfg, (
+        "# on: workflow_run, pull_request; schedule: stuck; 'failure'\n"
+        "# push:\n"
+        "#   branches: [main]\n"
+        "on: workflow_dispatch  # deploy: pytest, agentintern report, agentintern weekly\n"
+        "jobs: {}\n"
+    ))
+    assert [c for c in WORKFLOW_CHECKS if _check(r, c).status == audit.PASS] == []
+
+
+def test_deploy_named_only_in_a_comment_does_not_pass(cfg):
+    r = _workflow(cfg, "on:\n  push:\n    branches: [main]\njobs:\n  t:\n    steps:\n      - run: make  # deploy later\n")
+    assert _check(r, "verify.deploy").status == audit.FAIL
+
+
+def test_gitlab_ci_comments_satisfy_no_check(cfg):
+    (cfg.root / ".gitlab-ci.yml").write_text("# merge_request runs pytest\ntest:\n  script: make  # agentintern weekly\n")
+    r = audit.run(cfg)
+    assert _check(r, "verify.ci").status == audit.WARN
+    assert _check(r, "scale.metrics").status == audit.FAIL
+
+
+@pytest.mark.parametrize("quoted", ['"issue #1"', "'issue #1'"])
+def test_hash_inside_a_quoted_string_is_not_a_comment(cfg, quoted):
+    r = _workflow(cfg, f"on: pull_request\njobs:\n  t:\n    steps:\n      - run: echo {quoted} && pytest\n")
+    assert _check(r, "verify.ci").status == audit.PASS
+
+
+@pytest.mark.parametrize("line", [
+    "name: Don't ship  # don't run pytest here",
+    'name: 5" disk  # the "pytest" step',
+])
+def test_quote_mark_inside_a_word_does_not_hide_a_comment(cfg, line):
+    r = _workflow(cfg, f"on: pull_request\n{line}\njobs: {{}}\n")
+    assert _check(r, "verify.ci").status == audit.WARN
+
+
+def test_failure_message_alone_does_not_route_ci_failures_back(cfg):
+    r = _workflow(cfg, (
+        "on:\n  workflow_run:\n    workflows: [ci]\n"
+        "jobs:\n  t:\n    if: github.event.workflow_run.conclusion == 'success'\n"
+        "    steps:\n      - run: make review || echo 'the review failed'\n"
+    ))
+    assert _check(r, "feedback.ci").status == audit.FAIL
+
+
+@pytest.mark.parametrize("condition", [
+    "github.event.workflow_run.conclusion == 'failure'",
+    "github.event.workflow_run.conclusion != 'success'",
+    "contains(fromJSON('[\"failure\",\"timed_out\"]'), github.event.workflow_run.conclusion)",
+    "'failure' == github.event.workflow_run.conclusion",
+    "github.event.workflow_run.conclusion == 'timed_out' || github.event.workflow_run.conclusion == 'failure'",
+    '[ "${{ github.event.workflow_run.conclusion }}" != "success" ]',
+    '[ "${{ github.event.workflow_run.conclusion }}" = "failure" ]',
+    '[ "$CONCLUSION" = "failure" ]',
+])
+def test_workflow_that_acts_on_a_failed_run_routes_ci_failures_back(cfg, condition):
+    r = _workflow(cfg, f"on:\n  workflow_run:\n    workflows: [ci]\njobs:\n  t:\n    if: >\n      {condition}\n")
+    assert _check(r, "feedback.ci").status == audit.PASS
+
+
+@pytest.mark.parametrize("condition, step", [
+    ("github.event.workflow_run.conclusion == 'success'", "if: steps.review.outcome == 'failure'"),
+    ("github.event.workflow_run.conclusion == 'success'", "run: gh api x -f state='failure'"),
+    ("github.event.workflow_run.conclusion == 'success' && steps.review.outcome == 'failure'", "run: make"),
+    ("steps.review.outcome == 'failure' || github.event.workflow_run.conclusion == 'success'", "run: make"),
+])
+def test_failure_of_something_else_does_not_route_ci_failures_back(cfg, condition, step):
+    r = _workflow(cfg, (
+        "on:\n  workflow_run:\n    workflows: [ci]\n"
+        f"jobs:\n  t:\n    if: {condition}\n    steps:\n      - {step}\n"
+    ))
+    assert _check(r, "feedback.ci").status == audit.FAIL
+
+
+TEST_COMMANDS = [
+    "pnpm test",
+    "pnpm run test",
+    "pnpm test:unit",
+    "pnpm -r test",
+    "pnpm --recursive run test",
+    "pnpm --filter web test",
+    "pnpm --filter=web run test",
+    "yarn test",
+    "yarn run test",
+    "node --test",
+    "node --import tsx --test test/*.test.ts",
+    "bun test",
+    "bun run test",
+    "deno test",
+    "dotnet test",
+    "python -m unittest discover",
+    "./mvnw test",
+    "./gradlew test",
+]
+
+NOT_TEST_COMMANDS = [
+    "pnpm testing",
+    "yarn testing",
+    "bun testing",
+    "pnpm build",
+    "pnpm --filter test build",
+    "node --testing",
+    "node --test-reporter=spec report.js",
+    "node build.js --test",
+    "pnpm add -D unittest-xml",
+]
+
+
+def _ci_running(cfg, command):
+    return _check(_workflow(cfg, f"on: pull_request\njobs:\n  t:\n    steps:\n      - run: {command}\n"), "verify.ci")
+
+
+def _doc_naming(cfg, command):
+    (cfg.root / "CLAUDE.md").write_text(f"# x\nBuild with `make`; check with `{command}`.\n")
+    return _check(audit.run(cfg), "knowledge.commands")
+
+
+@pytest.mark.parametrize("command", TEST_COMMANDS)
+def test_ci_that_runs_a_test_command_on_pull_requests_passes(cfg, command):
+    assert _ci_running(cfg, command).status == audit.PASS
+
+
+@pytest.mark.parametrize("command", NOT_TEST_COMMANDS)
+def test_ci_command_that_only_looks_like_a_test_does_not_pass(cfg, command):
+    assert _ci_running(cfg, command).status == audit.WARN
+
+
+@pytest.mark.parametrize("command", TEST_COMMANDS)
+def test_agent_doc_test_command_is_recognised(cfg, command):
+    assert _doc_naming(cfg, command).status == audit.PASS
+
+
+@pytest.mark.parametrize("command", NOT_TEST_COMMANDS)
+def test_agent_doc_lookalike_is_not_a_test_command(cfg, command):
+    assert _doc_naming(cfg, command).status == audit.FAIL
+
+
+@pytest.mark.parametrize("flag", ["--a", "--import"])
+def test_long_run_of_node_flags_does_not_stall_the_audit(cfg, flag):
+    command = "node " + f"{flag} " * 80 + "x"
+    _write_workflow(cfg, f"on: pull_request\njobs:\n  t:\n    steps:\n      - run: {command}\n")
+    (cfg.root / "CLAUDE.md").write_text(f"# x\n`{command}`\n")
+    audited = subprocess.run(
+        [sys.executable, "-m", "agentintern.cli", "-C", str(cfg.root), "audit", "--json"],
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src")}, capture_output=True, text=True, timeout=30, check=True,
+    )
+    assert {c["id"]: c["status"] for c in json.loads(audited.stdout)["checks"]}["verify.ci"] == audit.WARN
