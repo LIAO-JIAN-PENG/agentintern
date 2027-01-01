@@ -76,10 +76,10 @@ locally, run `agentintern auto-dispatch --dry-run`.
 
 The steps run in order. Each ends with **Check**: what you should see before going on. **(untested)** marks a step that
 has not been run for real. `init`, `audit`, `classify`, `labels sync`, `task pull` and `task done` were tried on a
-scratch repository with the local task store instead of GitHub; nothing on GitHub and none of the three workflows as a
-whole has been run. Of the container steps, only the dependency install of `agent.yml` and `verifier.yml` was run, for a
-small pnpm project with Docker Desktop on arm64, not on a GitHub runner. The local store was `provider = "local"` under
-`[alm]` in `.agentintern/config.toml`, for trying only: a real install keeps `github`.
+scratch repository with the local task store instead of GitHub. The three workflows have since run on GitHub, for a
+small pnpm project in a trial repository, on an x86_64 runner; not every step below was followed as written, so the marks
+stay. The local store was `provider = "local"` under `[alm]` in `.agentintern/config.toml`, for trying only: a real
+install keeps `github`.
 
 Write down every difficulty as you meet it: see [Difficulties during an install](PILOT.md#difficulties-during-an-install).
 
@@ -276,9 +276,10 @@ The install changed files that are not ignored:
 ?? .pnpm-store/
 ```
 
-This was seen with pnpm 11.1.1 in `node:24` under Docker Desktop on arm64, with a second container standing in for the
-runner for `pnpm add`. Not tried: a GitHub runner (x86_64), other pnpm versions, which may not read this variable name,
-and whether the agent's commands see the variable.
+Both errors were seen with pnpm 11.1.1 in `node:24` under Docker Desktop on arm64, with a second container standing in
+for the runner for `pnpm add`. On a GitHub runner (x86_64), the install steps of both workflows have run with the two
+settings in place. Not tried: `pnpm add` by the agent there, so also whether its commands see the variable, and other
+pnpm versions, which may not read this variable name.
 
 **Check**: `grep -v '^ *#' .github/workflows/{agent,verifier,report-gate}.yml | grep __FILL_` prints nothing.
 
@@ -349,6 +350,9 @@ If `classify` says complex, its reasons say what to change.
 comments its opinion; a usage comment appears on the issue. The opinion is advice: read the change yourself, then
 `agentintern review accept 1`, or `agentintern review rework 1 --reason "…"`.
 
+- `review rework` adds `agent-ready` again, so the remote agent runs again by itself and uses model quota again. Name the
+  pull request in the reason, for example `PR #2`: in the one run tried, the agent found the existing pull request from
+  that. What it does without the number has not been tried.
 - The verifier reviews a commit once. To ask again, delete its artifact `opinion-<commit SHA>` and re-run either check.
 - If only its comment job failed, use **Re-run failed jobs**: re-running all jobs finds the artifact and skips the
   commit.

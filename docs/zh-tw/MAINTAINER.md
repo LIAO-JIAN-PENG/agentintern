@@ -75,9 +75,9 @@ wip_limit = 4         # 進行中的 issue 達到這個數量就停止派工
 
 步驟照順序做。每一步最後的「**確認**」是做完該看到的結果，看到了再往下。標「**（未實測）**」的步驟沒有真的跑過。
 `init`、`audit`、`classify`、`labels sync`、`task pull`、`task done` 是在臨時 repo 上、用本機任務儲存代替 GitHub
-試過的；GitHub 上的部分和三份 workflow 整份都還沒跑過。容器的步驟只跑過 `agent.yml` 與 `verifier.yml` 的依賴安裝
-（一個小的 pnpm 專案、arm64 的 Docker Desktop，不是 GitHub runner）。本機任務儲存是在 `.agentintern/config.toml` 的
-`[alm]` 設 `provider = "local"`，只供試跑：正式安裝保持 `github`。
+試過的。三份 workflow 之後在 GitHub 上跑過（試跑 repo 裡的一個小 pnpm 專案、x86_64 runner）；不是下面每一步都照
+本文做過，所以標記保留。本機任務儲存是在 `.agentintern/config.toml` 的 `[alm]` 設 `provider = "local"`，只供試跑：
+正式安裝保持 `github`。
 
 遇到困難當下就記：見[導入時遇到的困難](PILOT.md#導入時遇到的困難)。
 
@@ -260,8 +260,9 @@ The install changed files that are not ignored:
 ?? .pnpm-store/
 ```
 
-以上是用 pnpm 11.1.1、`node:24`、arm64 的 Docker Desktop 看到的，`pnpm add` 是用第二個容器代替 runner。沒試過的：
-GitHub runner（x86_64）、其他 pnpm 版本（可能不認這個變數名稱），以及 agent 執行的指令看不看得到這個變數。
+兩個錯誤是用 pnpm 11.1.1、`node:24`、arm64 的 Docker Desktop 看到的，`pnpm add` 是用第二個容器代替 runner。在
+GitHub 的 x86_64 runner 上，兩個 workflow 的安裝步驟帶著這兩處設定跑過。沒試過的：agent 在那裡執行 `pnpm add`（所以
+它的指令看不看得到這個變數也還不知道），以及其他 pnpm 版本（可能不認這個變數名稱）。
 
 **確認**：`grep -v '^ *#' .github/workflows/{agent,verifier,report-gate}.yml | grep __FILL_` 沒有任何輸出。
 
@@ -327,6 +328,8 @@ gh issue edit 1 -R YOU/NAME-trial --add-label agent-ready
 驗證員的意見只供參考：改動要自己看過，再 `agentintern review accept 1`，或
 `agentintern review rework 1 --reason "…"`。
 
+- `review rework` 會把 `agent-ready` 加回去，遠端 agent 自動再跑一次，再用一次模型額度。理由要寫 PR 編號（例如
+  `PR #2`）：試過的那一次，agent 靠它找到原本的 PR；沒寫編號會怎樣沒試過。
 - 驗證員對一個 commit 只審一次。要再審一次，刪掉它的 artifact `opinion-<commit SHA>`，再重跑任一個檢查。
 - 只有留言的 job 失敗時，用 **Re-run failed jobs**：重跑全部 job 會發現 artifact 已存在而略過這個 commit。
 
@@ -477,4 +480,4 @@ agentintern -C "$REPO" task done $N
 
 merge 之後在主 checkout 跑 `git pull`，`agentintern audit --min-stage S2` 的 exit code 就是 0。接著做第 12 步。
 
-<!-- translated-from: MAINTAINER.md sha256:6f5427843d84908b -->
+<!-- translated-from: MAINTAINER.md sha256:369ef4c5561031a1 -->
