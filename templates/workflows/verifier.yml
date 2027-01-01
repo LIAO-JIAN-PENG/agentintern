@@ -14,6 +14,7 @@
 #   report-gate.yml from the same folder, and the secret CLAUDE_CODE_OAUTH_TOKEN.
 # A package manager that has to be installed separately, for example pnpm, needs one more step before the pull request is
 # checked out.
+# pnpm also needs --store-dir /tmp/pnpm-store in the install command, to keep its store out of the repository.
 # The install may not change tracked files or leave new files that are not ignored, such as a generated lockfile.
 # A Python .venv built in the container does not work on the runner; only dependencies that can be moved do, such as node_modules.
 # The opinion is advice: it blocks no merge, and `mergeable` does not mean the change was reviewed.

@@ -395,7 +395,7 @@ def test_run_says_on_stderr_which_environment_description_it_used(tmp_path, on_d
 
 CONFIG = ".agentintern/config.toml"
 WRITTEN_IN = {"en": ("English", '"Cannot verify:"'), "zh-TW": ("Traditional Chinese", "「無法驗證：」")}
-PROMPT_ON_MAIN_SHA256 = "2b6a762a8f7f8024fd27c29ee5ca46599defdf32819a190966cf9cada7a45687"
+EXAMINED_PROMPT_SHA256 = "2b6a762a8f7f8024fd27c29ee5ca46599defdf32819a190966cf9cada7a45687"
 
 
 def _language(code):
@@ -441,14 +441,31 @@ def test_config_text_that_names_no_known_language_never_reaches_the_prompt(tmp_p
     assert f"no known language could be read from refs/heads/main:{CONFIG}; findings will be in English" in p.stderr.splitlines()
 
 
+def test_a_python3_that_cannot_read_the_config_leaves_the_findings_in_english(tmp_path):
+    _checkout_of_a_pr(tmp_path, _language("zh-TW"), None, path=CONFIG)
+    (tmp_path / "old").mkdir()
+    python3 = tmp_path / "old/python3"
+    python3.write_text("#!/bin/sh\necho \"ModuleNotFoundError: No module named 'tomllib'\" >&2\nexit 1\n")
+    python3.chmod(0o755)
+    p, _, args = _run_with_fake_cli(tmp_path, {"structured_output": {"verdict": "mergeable", "findings": []},
+                                               "duration_ms": 0},
+                                    env={"PATH": f"{python3.parent}:{os.environ['PATH']}"})
+    assert p.returncode == 0, p.stderr
+    _asks_for(args.read_text(), "en")
+    assert "No module named 'tomllib'" in p.stderr
+    assert f"no known language could be read from refs/heads/main:{CONFIG}; findings will be in English" in p.stderr
+
+
 def test_a_repo_that_configures_no_language_gets_findings_in_english(tmp_path):
     _checkout_of_a_pr(tmp_path, '[project]\nname = "x"\n', None, path=CONFIG)
     _asks_for(_sent_prompt(tmp_path), i18n.DEFAULT)
 
 
-def test_for_this_repo_the_prompt_is_word_for_word_what_it_was_before_languages(tmp_path):
+def test_this_repos_prompt_is_still_the_one_the_verifier_exam_graded(tmp_path):
     _checkout_of_a_pr(tmp_path, (ROOT / CONFIG).read_text(encoding="utf-8"), None, path=CONFIG)
     sent = _sent_prompt(tmp_path).split("-p\n", 1)[1].split("\n\n# Method\n", 1)[0]
     environment = (KIT / "environment.md").read_text(encoding="utf-8").rstrip("\n")
     template = sent.replace(environment, "{{environment}}")
-    assert hashlib.sha256(template.encode()).hexdigest() == PROMPT_ON_MAIN_SHA256
+    assert hashlib.sha256(template.encode()).hexdigest() == EXAMINED_PROMPT_SHA256, (
+        "prompt.md as sent for this repo changed, so the recorded exam grades no longer apply to it. "
+        "If the change is intended, say so in the pull request and then update EXAMINED_PROMPT_SHA256.")

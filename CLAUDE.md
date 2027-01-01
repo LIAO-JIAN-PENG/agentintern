@@ -39,7 +39,8 @@ Layering rules:
 Extension points (one place each):
 - New premise or stage condition → `premises.py` + `CHECKS` in `audit/checks.py` + its texts in every `i18n/` catalog.
 - New human-facing string → a key in every `i18n/` catalog (`tests/test_i18n.py` checks keys and placeholders).
-- New output language → `i18n/<code>.py` + one entry in `i18n.CATALOGS`.
+- New output language → `i18n/<code>.py` + one entry in `i18n.CATALOGS` + an arm in the `case` of
+  `.github/verifier/run.sh` (the language of the verifier's findings).
 - New audit evidence source (e.g. `--evidence`) → a new module in `audit/`, wired in `audit/engine.py`.
 - New ALM (ADO, GitLab) → `alm/<name>.py` implementing `alm.base.ALM` + one entry in `alm.PROVIDERS`.
 - New CLI command → `cli/<name>.py` with `register(sub)` + add it to `COMMANDS` in `cli/__init__.py`.
