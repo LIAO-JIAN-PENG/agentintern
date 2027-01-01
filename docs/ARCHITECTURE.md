@@ -158,6 +158,9 @@ The prompt also describes the environment: which runtime and commands the verifi
 repo. The file is read as it was where the PR left `main`, so a PR cannot change what its own verifier is told; an edit
 applies to PRs that branch off, or take in the new `main`, after it is merged.
 
+Findings are written in the language of `[project] language` in `.agentintern/config.toml`, read from the same place;
+without a known one they are in English.
+
 The PR's code runs only inside the agent's sandbox: every tool is installed before the PR is checked out, the PR is not
 installed, and the agent's file tools may only read and write its work folder. An opinion that contains the model
 token is dropped. It runs only for the first `ci` run on a commit, and only if its tests passed, so editing the PR description or
