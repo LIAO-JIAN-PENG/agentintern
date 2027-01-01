@@ -75,8 +75,8 @@ wip_limit = 4         # 進行中的 issue 達到這個數量就停止派工
 
 步驟照順序做。每一步最後的「**確認**」是做完該看到的結果，看到了再往下。標「**（未實測）**」的步驟沒有真的跑過。
 `init`、`audit`、`classify`、`labels sync`、`task pull`、`task done` 是在臨時 repo 上、用本機任務儲存代替 GitHub
-試過的（`.agentintern/config.toml` 的 `[alm]` 設 `provider = "local"`）；GitHub 上的部分、三份 workflow 範本和容器
-都還沒跑過。
+試過的；GitHub 上的部分、三份 workflow 範本和容器都還沒跑過。本機任務儲存是在 `.agentintern/config.toml` 的 `[alm]`
+設 `provider = "local"`，只供試跑：正式安裝保持 `github`。
 
 遇到困難當下就記：見[導入時遇到的困難](PILOT.md#導入時遇到的困難)。
 
@@ -174,7 +174,9 @@ repo 要到 S2 以上，`classify` 才會把任務判為 routine、可以派工�
 把這些放在另一條 branch，只 commit 它們的檔案，開 PR 並 merge 之後再往下：後面的步驟要有一次 GitHub 上的 CI 執行。
 用 HTTPS push workflow 檔案需要 `workflow` scope（第 2 步）。
 
-**確認**：在全新的 clone 上，先跑那個指令、再跑測試指令，都通過；PR 上看得到 CI 的 job，且已 merge。
+**確認**：在全新的 clone 上，先跑那個指令、再跑測試指令，都通過；PR 上看得到 CI 的 job，且已 merge。不熟的專案，
+安裝和測試要在容器裡跑：在自己的機器上跑，它的程式會和你的 `gh` 登入放在一起執行。容器怎麼建、什麼不能放進去，見
+[沒有測試的 repo 怎麼開始](#沒有測試的-repo-怎麼開始)（未實測）。
 
 ### 7. permissions 與 hooks（未實測）
 
@@ -189,10 +191,10 @@ cp "$AI/.claude/settings.json" .claude/settings.json
 `permissions.deny` 裡的 `main` 換成 default branch。hooks 自己的拒絕清單是 `.agentintern/config.toml` 的
 `[policy] deny_bash`，預設只擋 force push。
 
-**確認**：`agentintern` 在 `PATH` 上時，在 repo 裡開 `claude`，請它執行 `echo hooks-check`。之後
-`grep hooks-check .agentintern/audit/actions.jsonl` 印得出一行，`agentintern log verify` 通過。那一行的 `session`
-要是剛開的那個 session：別的 Claude Code session 也可能寫進同一個 log，所以只看行數不能證明什麼。沒有這一行代表
-hooks 沒有跑。
+**確認**：`agentintern` 在 `PATH` 上時，在 repo 裡開 `claude`，請它執行 `echo hooks-check-1530`，尾巴放當下的時間，
+讓每次的字串都不同。之後 `grep hooks-check-1530 .agentintern/audit/actions.jsonl` 印得出一行，
+`agentintern log verify` 通過。別的 session 也可能寫進同一個 log，所以只看行數不能證明什麼。沒有這一行代表 hooks
+沒有跑。
 
 ### 8. labels
 
@@ -261,7 +263,7 @@ a test that needs one fails here; that is not a defect of the PR.
 ```
 
 **確認**：在裝好依賴的全新 clone 根目錄跑那段寫的測試指令，結果和那段寫的一致。還沒有測試時，它會失敗。不熟的
-專案，安裝和測試要在容器裡跑（這一步和第 6 步都是）：在自己的機器上跑，它的程式會和你的 `gh` 登入放在一起執行。
+專案同第 6 步，在容器裡跑。
 
 ### 11. commit 到 default branch
 
@@ -461,4 +463,4 @@ agentintern -C "$REPO" task done $N
 
 merge 之後在主 checkout 跑 `git pull`，`agentintern audit --min-stage S2` 的 exit code 就是 0。接著做第 12 步。
 
-<!-- translated-from: MAINTAINER.md sha256:6ba284e2805b9b6f -->
+<!-- translated-from: MAINTAINER.md sha256:836e1e2cad3978cc -->
