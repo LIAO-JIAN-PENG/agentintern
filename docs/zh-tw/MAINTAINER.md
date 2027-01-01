@@ -250,20 +250,18 @@ pnpm 版本，安裝指令也寫同一個版本：`corepack pnpm@X.Y.Z install �
         with: { version: "X.Y.Z" }
 ```
 
-另一處是讓整個 `agent` 執行用同一個 pnpm store。安裝指令裡的 `--store-dir` 一定要加：沒加時，`agent.yml` 和
-`verifier.yml` 的安裝步驟都停在
+另一處是在 `agent.yml` 的 `run` job 的 `env` 加 `pnpm_config_store_dir: /tmp/pnpm-store`，讓整個執行用同一個 pnpm
+store。沒加時，安裝之後的 `pnpm add` 停在 `ERR_PNPM_UNEXPECTED_STORE`，先跑 `pnpm install` 也一樣。
+
+store 要放在 repo 外面，所以表格的安裝指令帶 `--store-dir`：沒加時，`agent.yml` 和 `verifier.yml` 的安裝步驟都停在
 
 ```text
 The install changed files that are not ignored:
 ?? .pnpm-store/
 ```
 
-加了之後，`agent.yml` 後面的步驟也要用同一個 store：在它的 `run` job 的 `env` 加
-`pnpm_config_store_dir: /tmp/pnpm-store`。沒加時，`pnpm add` 停在 `ERR_PNPM_UNEXPECTED_STORE`，先跑 `pnpm install`
-也一樣。
-
 以上是用 pnpm 11.1.1、`node:24`、arm64 的 Docker Desktop 看到的，`pnpm add` 是用第二個容器代替 runner。沒試過的：
-GitHub runner（x86_64），以及 agent 執行的指令看不看得到這個變數。
+GitHub runner（x86_64）、其他 pnpm 版本（可能不認這個變數名稱），以及 agent 執行的指令看不看得到這個變數。
 
 **確認**：`grep -v '^ *#' .github/workflows/{agent,verifier,report-gate}.yml | grep __FILL_` 沒有任何輸出。
 
@@ -479,4 +477,4 @@ agentintern -C "$REPO" task done $N
 
 merge 之後在主 checkout 跑 `git pull`，`agentintern audit --min-stage S2` 的 exit code 就是 0。接著做第 12 步。
 
-<!-- translated-from: MAINTAINER.md sha256:7cfe0be25165b4b4 -->
+<!-- translated-from: MAINTAINER.md sha256:6f5427843d84908b -->

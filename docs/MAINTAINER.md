@@ -264,19 +264,21 @@ of its own (seen in `node:24`).
         with: { version: "X.Y.Z" }
 ```
 
-The other addition keeps one pnpm store for the whole `agent` run. `--store-dir` in the install command is needed:
-without it, the install steps of both `agent.yml` and `verifier.yml` stopped with
+The other addition is `pnpm_config_store_dir: /tmp/pnpm-store` in the `env` of the `run` job of `agent.yml`, so that the
+whole run uses one pnpm store. Without it, `pnpm add` after the install stopped with `ERR_PNPM_UNEXPECTED_STORE`, also
+after running `pnpm install` first.
+
+The store has to be outside the repository, hence `--store-dir` in the table's install command: without it, the install
+steps of both `agent.yml` and `verifier.yml` stopped with
 
 ```text
 The install changed files that are not ignored:
 ?? .pnpm-store/
 ```
 
-The later steps of `agent.yml` then need the same store, so add `pnpm_config_store_dir: /tmp/pnpm-store` to the `env` of
-its `run` job. Without it, `pnpm add` stopped with `ERR_PNPM_UNEXPECTED_STORE`, also after running `pnpm install` first.
-
 This was seen with pnpm 11.1.1 in `node:24` under Docker Desktop on arm64, with a second container standing in for the
-runner for `pnpm add`. Not tried: a GitHub runner (x86_64), and whether the agent's commands see the variable.
+runner for `pnpm add`. Not tried: a GitHub runner (x86_64), other pnpm versions, which may not read this variable name,
+and whether the agent's commands see the variable.
 
 **Check**: `grep -v '^ *#' .github/workflows/{agent,verifier,report-gate}.yml | grep __FILL_` prints nothing.
 
