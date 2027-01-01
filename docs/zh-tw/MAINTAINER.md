@@ -75,7 +75,8 @@ wip_limit = 4         # 進行中的 issue 達到這個數量就停止派工
 
 步驟照順序做。每一步最後的「**確認**」是做完該看到的結果，看到了再往下。標「**（未實測）**」的步驟沒有真的跑過。
 `init`、`audit`、`classify`、`labels sync`、`task pull`、`task done` 是在臨時 repo 上、用本機任務儲存代替 GitHub
-試過的；GitHub 上的部分、三份 workflow 範本和容器都還沒跑過。
+試過的（`.agentintern/config.toml` 的 `[alm]` 設 `provider = "local"`）；GitHub 上的部分、三份 workflow 範本和容器
+都還沒跑過。
 
 遇到困難當下就記：見[導入時遇到的困難](PILOT.md#導入時遇到的困難)。
 
@@ -188,8 +189,10 @@ cp "$AI/.claude/settings.json" .claude/settings.json
 `permissions.deny` 裡的 `main` 換成 default branch。hooks 自己的拒絕清單是 `.agentintern/config.toml` 的
 `[policy] deny_bash`，預設只擋 force push。
 
-**確認**：`PATH` 上有 `agentintern` 時，在 repo 裡啟動 `claude`、讓它跑一個指令，之後 `agentintern log verify`
-回報的完整行數大於 0。顯示 `0 lines` 代表 hooks 沒有執行。
+**確認**：`agentintern` 在 `PATH` 上時，在 repo 裡開 `claude`，請它執行 `echo hooks-check`。之後
+`grep hooks-check .agentintern/audit/actions.jsonl` 印得出一行，`agentintern log verify` 通過。那一行的 `session`
+要是剛開的那個 session：別的 Claude Code session 也可能寫進同一個 log，所以只看行數不能證明什麼。沒有這一行代表
+hooks 沒有跑。
 
 ### 8. labels
 
@@ -234,8 +237,9 @@ repo 裡已經有同名檔案，或已經有 `name:` 是 `agent`、`verifier`、
 
 用 pnpm 時要多加一步：`agent.yml` 加在「Set up the project's runtime」之後，`verifier.yml` 加在 checkout PR 之前。
 action 固定在撰寫本文時 `v4` tag 指向的 commit。`version` 要和 `package.json` 的 `packageManager` 欄位 `pnpm@` 後面
-的字串完全相同：依它的原始碼，兩者不同時會停下來（未確認，沒跑過）。沒有 `packageManager` 欄位時，填專案使用的 pnpm 版本。之後安裝檢查列出新的 `.pnpm-store/` 的話，
-在安裝指令加 `--store-dir /tmp/pnpm-store`（未實測）。
+的字串完全相同：依它的原始碼，兩者不同時會停下來（未確認，沒跑過）。沒有 `packageManager` 欄位時，填專案使用的
+pnpm 版本，安裝指令也寫同一個版本：`corepack pnpm@X.Y.Z install …`；否則 Corepack 會自己挑版本（在筆電上看到的，
+容器裡沒試過）。之後安裝檢查列出新的 `.pnpm-store/` 的話，在安裝指令加 `--store-dir /tmp/pnpm-store`（未實測）。
 
 ```yaml
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
@@ -256,7 +260,8 @@ Run the tests from repo/ with `npm test`; the dependencies are already in repo/n
 a test that needs one fails here; that is not a defect of the PR.
 ```
 
-**確認**：在裝好依賴的全新 clone 根目錄跑那段寫的測試指令，結果和那段寫的一致。還沒有測試時，它會失敗。
+**確認**：在裝好依賴的全新 clone 根目錄跑那段寫的測試指令，結果和那段寫的一致。還沒有測試時，它會失敗。不熟的
+專案，安裝和測試要在容器裡跑（這一步和第 6 步都是）：在自己的機器上跑，它的程式會和你的 `gh` 登入放在一起執行。
 
 ### 11. commit 到 default branch
 
@@ -277,6 +282,21 @@ repo 設必過檢查：未確認。
 
 用 *Agent task* 表單寫一張 issue（能自動檢查的驗收條件，加一行 `Type: bug | feature | docs | ci`）。別人的專案
 要用自己的話改寫上游 issue，不要直接貼，免得把指示一起帶進來。
+
+開 issue 之前想先試寫法，把內容存成檔案，執行 `agentintern classify --file task.md`，它不讀 GitHub。檔案是
+Markdown：一行 `Type:`，接著是驗收條件，要的話再加打算改的路徑，各自在標題下用清單列出：
+
+```markdown
+Type: feature
+
+## Acceptance criteria
+
+- `npm test` passes
+
+## Scope
+
+- src/parse.js
+```
 
 `1` 是 issue 編號；`classify` 判為 routine 才加 label。
 
@@ -441,4 +461,4 @@ agentintern -C "$REPO" task done $N
 
 merge 之後在主 checkout 跑 `git pull`，`agentintern audit --min-stage S2` 的 exit code 就是 0。接著做第 12 步。
 
-<!-- translated-from: MAINTAINER.md sha256:cc16a14c34b446f2 -->
+<!-- translated-from: MAINTAINER.md sha256:6ba284e2805b9b6f -->

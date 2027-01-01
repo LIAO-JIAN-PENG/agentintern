@@ -76,8 +76,8 @@ locally, run `agentintern auto-dispatch --dry-run`.
 
 The steps run in order. Each ends with **Check**: what you should see before going on. **(untested)** marks a step that
 has not been run for real. `init`, `audit`, `classify`, `labels sync`, `task pull` and `task done` were tried on a
-scratch repository with the local task store instead of GitHub; nothing on GitHub, none of the three workflow templates
-and no container has been run.
+scratch repository with the local task store instead of GitHub (`provider = "local"` under `[alm]` in
+`.agentintern/config.toml`); nothing on GitHub, none of the three workflow templates and no container has been run.
 
 Write down every difficulty as you meet it: see [Difficulties during an install](PILOT.md#difficulties-during-an-install).
 
@@ -199,8 +199,10 @@ Keep `hooks` as it is. In `permissions.allow` replace the `pytest`, `ruff` and `
 lint commands, and in `permissions.deny` put the default branch in place of `main`. The hooks' own deny list is
 `[policy] deny_bash` in `.agentintern/config.toml`; by default it only stops force pushes.
 
-**Check**: start `claude` in the repository with `agentintern` on `PATH`, have it run one command, then
-`agentintern log verify` reports more than 0 lines intact. `0 lines` means the hooks did not run.
+**Check**: start `claude` in the repository with `agentintern` on `PATH` and have it run `echo hooks-check`. Then
+`grep hooks-check .agentintern/audit/actions.jsonl` prints a line, and `agentintern log verify` passes. The line's
+`session` must be the session you just opened: another Claude Code session can write into the same log, so a line count
+alone proves nothing. No line means the hooks did not run.
 
 ### 8. Labels
 
@@ -249,7 +251,8 @@ With pnpm, add one step to `agent.yml` after "Set up the project's runtime", and
 request is checked out. The action is pinned to the commit its `v4` tag pointed to when this was written. Give `version`
 exactly what follows `pnpm@` in the `packageManager` field of `package.json`: from reading the action's source, it stops
 when the two differ (unconfirmed, not run). When there is no `packageManager` field, give the pnpm version the project
-uses. If the install check then lists a new `.pnpm-store/`, add
+uses and put the same one into the install command, `corepack pnpm@X.Y.Z install …`; otherwise Corepack picks a version
+of its own (seen on a laptop, not tried in the container). If the install check then lists a new `.pnpm-store/`, add
 `--store-dir /tmp/pnpm-store` to the install command (untested).
 
 ```yaml
@@ -273,7 +276,8 @@ a test that needs one fails here; that is not a defect of the PR.
 ```
 
 **Check**: the test command the paragraph names, run at the root of a fresh clone with the dependencies installed, does
-what the paragraph says. While there are no tests yet, it fails.
+what the paragraph says. While there are no tests yet, it fails. For a project you do not know, install and test in a
+container, here and in step 6: on your machine its code would run next to your `gh` sign-in.
 
 ### 11. Commit to the default branch
 
@@ -296,6 +300,22 @@ the job and are not blocked. Whether your plan offers required checks on a priva
 Write an issue with the *Agent task* form (acceptance criteria that can be checked automatically, and a line
 `Type: bug | feature | docs | ci`). For somebody else's project, rewrite the upstream issue in your own words instead of
 pasting it, so that no instruction comes along.
+
+To try the wording before you open the issue, save it to a file and run `agentintern classify --file task.md`, which
+reads nothing from GitHub. The file is Markdown: a `Type:` line, then the acceptance criteria and, if you like, the paths
+to change, each as a list under its heading:
+
+```markdown
+Type: feature
+
+## Acceptance criteria
+
+- `npm test` passes
+
+## Scope
+
+- src/parse.js
+```
 
 `1` stands for the issue's number. `classify` must say routine before you add the label.
 
