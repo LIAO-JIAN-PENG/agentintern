@@ -397,7 +397,8 @@ the commands below are for a container.
    framework, also allow `devDependencies` in `package.json` and the lockfile.
 
 **Check**: `agentintern classify 1` (`1` is the issue's number) says complex, with
-`Required stage: S2; repo is at: S1`. That is expected here: do not add the `agent-ready` label.
+`Required stage: S2; repo is at: S1` (`Required stage: S3` when Scope lists a lockfile). That is expected here: do not
+add the `agent-ready` label.
 
 3. Build an image with the project's runtime, agentintern, Claude Code and the two report skills. For Node, save this as
    `Dockerfile` in an empty folder:

@@ -369,7 +369,8 @@ unset CLAUDE_CODE_OAUTH_TOKEN
    允許改 `package.json` 的 `devDependencies` 與 lockfile。
 
 **確認**：`agentintern classify 1`（`1` 是 issue 編號）判為複雜，並寫 `Required stage: S2; repo is at: S1`
-（`language = "zh-TW"` 時是 `需要的階段：S2；repo 目前在：S1`）。這裡本來就該如此：不要加 `agent-ready` label。
+（`language = "zh-TW"` 時是 `需要的階段：S2；repo 目前在：S1`）；Scope 有列 lockfile 時，需要的階段是 S3。這裡本來
+就該如此：不要加 `agent-ready` label。
 
 3. 建一個有專案 runtime、agentintern、Claude Code 和兩個 report skill 的 image。Node 專案把下面存成一個空資料夾裡的
    `Dockerfile`：
@@ -481,4 +482,4 @@ agentintern -C "$REPO" task done $N
 
 merge 之後在主 checkout 跑 `git pull`，`agentintern audit --min-stage S2` 的 exit code 就是 0。接著做第 12 步。
 
-<!-- translated-from: MAINTAINER.md sha256:ec173b806ec4bb28 -->
+<!-- translated-from: MAINTAINER.md sha256:2944920590846c55 -->
