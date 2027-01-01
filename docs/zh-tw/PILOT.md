@@ -236,4 +236,22 @@ scripts/dev-up.sh                        # 在 agentintern 的 clone 裡（READM
 | 其他 | README 已有架構與檢查指令，可直接抄進 `CLAUDE.md` |
 | S2、S3 還沒過的檢查 | S2：`env.devup`、`verify.tests`、`perm.settings`。測試其實存在，所以 `verify.tests` 要在五個固定路徑之一放檔案，或修 agentintern（問題 4）。S3 另加：`verify.ci`、`verify.deploy`、`verify.report` |
 
-<!-- translated-from: PILOT.md sha256:2b2df452504d0e70 -->
+## 導入時遇到的困難
+
+把 repo 接上 agentintern 的過程中遇到的每個困難都要記：安裝、環境、補測試、CI、權限、驗證員與其他自動化。沒解決的
+也要記，下次遇到同樣條件的專案，才能從有效的做法開始。步驟見
+[把 agentintern 裝到別的 repo](MAINTAINER.md#把-agentintern-裝到別的-repo)。
+
+發生當下就記，材料來自 blocked report、CI 紀錄、audit log 與你自己動手的步驟。每個 repo 在這裡開一個小節、一個困難
+一列，一個 repo 一張 PR；merge 之後才開始下一個 repo。
+
+| 條件與環節 | 現象與原因 | 試過的做法 | 有效的做法 | 下次怎麼做 |
+|---|---|---|---|---|
+| 語言、套件管理器、有沒有測試與 CI、default branch；環節寫名稱，例如「安裝驗證員 workflow」 | 看到什麼、為什麼；不確定就寫不確定 | 包括失敗的，以及為什麼失敗 | 最後怎麼解、花多久；沒解決寫「未解決」 | 同樣條件的專案建議先做什麼 |
+
+- 一個 repo 做完，把同類的列合併成「遇到什麼情況 → 用什麼做法」，寫明在哪個 repo 有效。只在一個 repo 試過的要標明。
+- 每個使用者都需要的做法，在開始下一個 repo 前先寫回 `README.md` 或 `MAINTAINER.md`；只有特定條件才需要的留在這裡。
+- 這是公開 repo：不寫 token、個人或雇主資料，也不寫尚未修補的安全缺口細節（只寫類別）。用自己的話摘要，不貼原始
+  log。要寫出其他開發者的 repo 名稱前，先問過對方。
+
+<!-- translated-from: PILOT.md sha256:d0c484d700290491 -->

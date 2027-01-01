@@ -70,6 +70,20 @@ agentintern classify 12          # 派工前分類（exit 0 = 例行，可標 ag
 agentintern auto-dispatch --dry-run  # 列出 [dispatch] auto_risk 會自動派給 agent 的例行 issue，以及其他 issue 還在等的原因
 ```
 
+## 裝到別的 repo
+
+在這份 clone 裡 `pip install` 是用來開發 agentintern 本身。要用在你的專案上：
+
+1. 從固定的某個 commit 安裝 CLI，在你的 repo 執行 `agentintern init`，填好它寫出來的檔案。
+2. 讓 repo 有一個指令就能準備好的環境、測試和 CI：S2 以上才會派工。
+3. 加上 Claude GitHub App、模型 token、permissions、hooks 與 labels。
+4. 從 [`templates/workflows/`](../../templates/workflows/) 複製三份 workflow（agent、獨立驗證員、report gate），
+   填好要填的值，並告訴驗證員怎麼跑你的測試。
+5. 把 `report-gate` 設成必過檢查；沒設之前它只是提示。
+
+[逐步指南](MAINTAINER.md#把-agentintern-裝到別的-repo)寫明每一步做完要看到什麼。沒有測試的 repo
+[走另一條路](MAINTAINER.md#沒有測試的-repo-怎麼開始)開始。GitHub 上的部分和三份範本都還沒在別的 repo 跑過。
+
 ## Claude Code plugin
 
 `plugin/` 提供流程中 agent 那一端的能力。先安裝 CLI，裝在 `PATH` 或專案的 `.venv` 都可以，
@@ -100,7 +114,7 @@ session 啟動時的目錄、repo（或 worktree）根目錄、git worktree 的�
 | `agentintern report draft --task <n> [--base origin/main] [--junit <file>]` | 依 issue、`git diff --numstat` 與 JUnit XML 預填驗證報告（略過、失敗、錯誤的測試都不算通過） |
 | `agentintern report opinion <pr> --from <檔案> --head <sha>` | 在 agent PR 留下獨立驗證員的意見（只供參考，不改 label），附 opinion marker |
 | `agentintern report usage <issue> --from <agent JSON 輸出檔>` | 在 issue 留言記錄 agent 這次執行的 model、tokens、成本與耗時，附 usage marker |
-| `agentintern review accept\|rework <issue> --reason` | 人的決定（寫入 marker 供指標計算） |
+| `agentintern review accept <issue>` / `review rework <issue> --reason` | 人的決定（寫入 marker 供指標計算） |
 | `agentintern task list [--remote\|--local] [--state open\|closed\|all] [--label <name>] [--json]` | ALM 上和本機拉下來的任務，依流程狀態分組，並顯示 worktree、branch 和未 commit 的改動 |
 | `agentintern task show <issue>` | 單一任務：流程狀態、labels、負責人、留言數、本機資料夾、spec |
 | `agentintern task pull\|dispatch\|done <issue>` | 人 ⇄ agent 交接 |
@@ -173,4 +187,4 @@ language = "zh-TW"   # 整個 repo，本機與遠端 agent 都適用
 
 License：[Apache-2.0](../../LICENSE)。
 
-<!-- translated-from: README.md sha256:6f84fc3258b16198 -->
+<!-- translated-from: README.md sha256:c3a1c1498f843154 -->
