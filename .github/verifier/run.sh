@@ -12,7 +12,24 @@ else
   described_by=.github/verifier/environment.md
 fi
 echo "environment description: $described_by" >&2
+config=refs/heads/main:.agentintern/config.toml
+language=en
+if git -C "$work/repo" cat-file -e "$config" 2>/dev/null; then
+  language=$(git -C "$work/repo" show "$config" | python3 -I -B -c '
+import sys, tomllib
+sys.path.insert(0, sys.argv[1])
+from agentintern import i18n
+print(i18n.normalize(tomllib.load(sys.stdin.buffer).get("project", {}).get("language")))
+' "$kit/../../src") || { echo "no known language could be read from $config; findings will be in English" >&2; language=en; }
+fi
+# why: only the fixed strings below can reach the prompt, never text of the config file
+case $language in
+  zh-TW) written_in="Traditional Chinese" unverifiable='「無法驗證：」' ;;
+  *) written_in="English" unverifiable='"Cannot verify:"' ;;
+esac
 prompt=$(cat "$kit/prompt.md")
+prompt=${prompt/'{{unverifiable}}'/$unverifiable}
+prompt=${prompt/'{{language}}'/$written_in}
 prompt="${prompt%%'{{environment}}'*}$environment${prompt#*'{{environment}}'}
 
 # Method

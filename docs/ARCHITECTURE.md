@@ -59,7 +59,7 @@ src/agentintern/
 |---|---|---|
 | a premise or stage condition | `premises.py`, `CHECKS` in `audit/checks.py`, texts in every `i18n/` catalog | `tests/test_audit.py`, `tests/test_i18n.py` |
 | a human-facing string | a key in every `i18n/` catalog, `i18n.t(language, key)` | `tests/test_i18n.py` |
-| an output language | `i18n/<code>.py` + one entry in `i18n.CATALOGS` | `tests/test_i18n.py` |
+| an output language | `i18n/<code>.py` + one entry in `i18n.CATALOGS` + an arm in `.github/verifier/run.sh` | `tests/test_i18n.py`, `tests/test_verifier_workflow.py` |
 | an audit evidence source (like `--evidence`) | new module in `audit/`, wired in `audit/engine.py` | — |
 | an ALM (ADO, GitLab) | `alm/<name>.py` + one entry in `alm.PROVIDERS` | `tests/test_layering.py` |
 | a CLI command | `cli/<name>.py` with `register(sub)` + `COMMANDS` | — |
@@ -157,6 +157,10 @@ The prompt also describes the environment: which runtime and commands the verifi
 `.agentintern/verifier-environment.md`; without that file it gets `.github/verifier/environment.md`, which describes this
 repo. The file is read as it was where the PR left `main`, so a PR cannot change what its own verifier is told; an edit
 applies to PRs that branch off, or take in the new `main`, after it is merged.
+
+Findings are written in the language of `[project] language` in `.agentintern/config.toml`, read from the same place;
+without a known one they are in English. Reading it takes a `python3` of 3.11 or newer; with an older one they are in
+English too, and the log says why.
 
 The PR's code runs only inside the agent's sandbox: every tool is installed before the PR is checked out, the PR is not
 installed, and the agent's file tools may only read and write its work folder. An opinion that contains the model

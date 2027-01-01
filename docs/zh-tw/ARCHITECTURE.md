@@ -97,7 +97,7 @@ src/agentintern/
 |---|---|---|
 | premise 或 stage 條件 | `premises.py`、`audit/checks.py` 的 `CHECKS`、每份 `i18n/` 目錄的文字 | `tests/test_audit.py`、`tests/test_i18n.py` |
 | 給人看的字串 | 每份 `i18n/` 目錄加一個 key，用 `i18n.t(language, key)` 取用 | `tests/test_i18n.py` |
-| 輸出語言 | `i18n/<code>.py` + `i18n.CATALOGS` 一筆 | `tests/test_i18n.py` |
+| 輸出語言 | `i18n/<code>.py` + `i18n.CATALOGS` 一筆 + `.github/verifier/run.sh` 的一個分支 | `tests/test_i18n.py`、`tests/test_verifier_workflow.py` |
 | audit 證據來源（如 `--evidence`） | `audit/` 新模組，在 `audit/engine.py` 接上 | — |
 | ALM（ADO、GitLab） | `alm/<name>.py` + `alm.PROVIDERS` 一筆 | `tests/test_layering.py` |
 | CLI 指令 | `cli/<name>.py`（`register(sub)`）+ `COMMANDS` | — |
@@ -144,6 +144,8 @@ prompt 也會說明執行環境：驗證員有哪些 runtime 和指令可用。�
 沒有這個檔案時，用的是 `.github/verifier/environment.md`，內容是本 repo 的環境。讀的是 PR 從 `main` 分出來時的版本，所以 PR
 改不到自己的驗證員會看到的說明；改動 merge 後，之後才分出來、或併入新 `main` 的 PR 才會用到。
 
+發現用哪個語言寫，看 `.agentintern/config.toml` 的 `[project] language`，讀的版本同上；讀不到已知的語言就用英文。讀取需要 `python3` 是 3.11 以上，版本較舊時也用英文，log 會寫原因。
+
 PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 之前裝好，不安裝 PR 本身，agent 的檔案工具也只能讀寫它的工作
 資料夾。意見裡若含有模型 token 就整份丟掉。它只在一個 commit 的第一次 `ci` 執行、而且測試通過時啟動，所以改 PR
 描述或重新打開 PR 不會再觸發；重跑那第一次執行會再貼一份意見。
@@ -158,4 +160,4 @@ PR 的程式只會在 agent 的沙箱裡執行：所有工具都在 checkout PR 
 - `classify` 的可驗證性判斷是關鍵字規則，⚠️ 的部分需要 skill 或人補判。
 - 介入時間靠人留言 `/intervention 25m`，會低估；之後可從 task pull → done 的時間推估。
 
-<!-- translated-from: ARCHITECTURE.md sha256:1da4663d2d4a93f6 -->
+<!-- translated-from: ARCHITECTURE.md sha256:fcaef4ee0c962fb1 -->
