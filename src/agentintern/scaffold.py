@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import NamedTuple
 
+from .config import LOCKFILE_PATHS
+
 CONFIG = """\
 [project]
 name = "{name}"
@@ -17,7 +19,11 @@ repo = ""
 agent_login = ""   # dedicated GitHub App / machine user for the agent
 
 [risk]
-high_paths = ["**/auth/**", "**/migration*/**", "**/*.sql", ".github/workflows/**", "helm/**"]
+# lockfiles are listed because adding a dependency changes one
+high_paths = [
+  "**/auth/**", "**/migration*/**", "**/*.sql", ".github/workflows/**", "helm/**",
+  {lockfiles},
+]
 """
 
 CLAUDE_MD = """\
@@ -136,7 +142,7 @@ def init(root: Path, force: bool = False) -> InitResult:
             result.outside.append(rel)
             continue
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(tpl.format(name=root.name), encoding="utf-8")
+        f.write_text(tpl.format(name=root.name, lockfiles=",\n  ".join(f'"{p}"' for p in LOCKFILE_PATHS)), encoding="utf-8")
         result.written.append(rel)
     gi = root / ".gitignore"
     if not _inside(root, gi):

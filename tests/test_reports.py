@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from agentintern import reports
+from agentintern import config, reports
 
 
 def test_examples_are_valid():
@@ -116,6 +116,13 @@ def test_draft_matches_numstat_and_flags_sensitive_paths():
     assert d["risk"] == "high"
     assert [c["status"] for c in d["criteria"]] == ["skip", "skip"]
     assert d["criteria"][0]["note"] == "to be verified"
+
+
+def test_draft_flags_a_changed_lockfile_by_default(repo):
+    numstat = "3\t0\tsrc/a.js\x009\t0\tweb/pnpm-lock.yaml\x00"
+    d = reports.draft("12", ISSUE_BODY, numstat, config.load(repo)["risk"]["high_paths"])
+    assert d["change"]["sensitive_paths"] == ["web/pnpm-lock.yaml"]
+    assert d["risk"] == "high"
 
 
 def test_draft_unverified_note_follows_language():

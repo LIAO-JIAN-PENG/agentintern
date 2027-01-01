@@ -161,8 +161,9 @@ agentintern init
 - `CLAUDE.md`：架構；build、test、lint 指令（agent 照這份檔案跑）；default branch 不是 `main` 時寫清楚。不打算寫
   `scripts/dev-up.sh` 就刪掉那一行。`audit` 對沒填的範本也會讓知識類檢查通過，所以要自己讀一遍。
 - `.agentintern/config.toml`：`[alm] repo = "YOU/NAME-trial"`，指令才不會寫到別的 repo；
-  `agent_login = "claude[bot]"`；`[risk] high_paths` 填「改了一定要人看」的檔案，例如登入程式。預設值不知道你的
-  目錄結構。
+  `agent_login = "claude[bot]"`；`[risk] high_paths` 填「改了一定要人看」的檔案，例如登入程式。預設值含常見的依賴
+  lockfile，但不知道你的目錄結構。已經有 `config.toml` 的專案要自己把 lockfile 加進 `high_paths`，例如
+  `"**/pnpm-lock.yaml"`。
 
 ### 6. 環境、測試與 CI
 
@@ -368,7 +369,8 @@ unset CLAUDE_CODE_OAUTH_TOKEN
    允許改 `package.json` 的 `devDependencies` 與 lockfile。
 
 **確認**：`agentintern classify 1`（`1` 是 issue 編號）判為複雜，並寫 `Required stage: S2; repo is at: S1`
-（`language = "zh-TW"` 時是 `需要的階段：S2；repo 目前在：S1`）。這裡本來就該如此：不要加 `agent-ready` label。
+（`language = "zh-TW"` 時是 `需要的階段：S2；repo 目前在：S1`）；Scope 有列 lockfile 時，需要的階段是 S3。這裡本來
+就該如此：不要加 `agent-ready` label。
 
 3. 建一個有專案 runtime、agentintern、Claude Code 和兩個 report skill 的 image。Node 專案把下面存成一個空資料夾裡的
    `Dockerfile`：
@@ -480,4 +482,4 @@ agentintern -C "$REPO" task done $N
 
 merge 之後在主 checkout 跑 `git pull`，`agentintern audit --min-stage S2` 的 exit code 就是 0。接著做第 12 步。
 
-<!-- translated-from: MAINTAINER.md sha256:369ef4c5561031a1 -->
+<!-- translated-from: MAINTAINER.md sha256:2944920590846c55 -->

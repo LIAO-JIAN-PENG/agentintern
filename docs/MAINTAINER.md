@@ -170,7 +170,8 @@ agentintern init
   knowledge checks on the unfilled template, so read the file yourself.
 - `.agentintern/config.toml`: `[alm] repo = "YOU/NAME-trial"`, so that no command writes to another repository;
   `agent_login = "claude[bot]"`; and `[risk] high_paths`, the files where a change always needs a human, for example the
-  sign-in code. The defaults do not know your layout.
+  sign-in code. The defaults include common dependency lockfiles but do not know your layout. A project that already
+  has a `config.toml` has to add the lockfiles to `high_paths` itself, for example `"**/pnpm-lock.yaml"`.
 
 ### 6. Environment, tests and CI
 
@@ -396,7 +397,8 @@ the commands below are for a container.
    framework, also allow `devDependencies` in `package.json` and the lockfile.
 
 **Check**: `agentintern classify 1` (`1` is the issue's number) says complex, with
-`Required stage: S2; repo is at: S1`. That is expected here: do not add the `agent-ready` label.
+`Required stage: S2; repo is at: S1` (`Required stage: S3` when Scope lists a lockfile). That is expected here: do not
+add the `agent-ready` label.
 
 3. Build an image with the project's runtime, agentintern, Claude Code and the two report skills. For Node, save this as
    `Dockerfile` in an empty folder:
