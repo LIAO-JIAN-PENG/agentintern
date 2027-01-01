@@ -49,9 +49,20 @@ def _rel(root: Path, p: Path) -> str:
 
 
 BUILD_RE = re.compile(r"(?im)^\s*(#+\s*)?(build|建置|編譯)\b|`[^`]*\b(mvn|gradle|npm run build|make|pip install|uv sync|cargo build)\b")
-TEST_RE = re.compile(r"(?im)^\s*(#+\s*)?(test|測試)\b|`[^`]*\b(pytest|mvn test|gradle test|npm test|vitest|go test|cargo test)\b")
+MORE_TEST_COMMANDS = "|".join([
+    r"pnpm (?:(?:-r|--recursive|--if-present|(?:--filter|-F)[= ]\S+) )*(?:run )?test",
+    r"(?:yarn|bun) (?:run )?test",
+    r"(?:deno|dotnet|mvnw|gradlew) test",
+    r"node (?:(?:(?:--import|--require|--loader|-r) \S+|--?[\w-]+(?:=\S+)?) )*--test(?![\w-])",
+    r"python[\d.]* -m unittest",
+])
+TEST_RE = re.compile(
+    r"(?im)^\s*(#+\s*)?(test|測試)\b|`[^`]*\b(pytest|mvn test|gradle test|npm test|vitest|go test|cargo test|"
+    + MORE_TEST_COMMANDS + r")\b"
+)
 CI_TEST_RE = re.compile(
-    r"\b(pytest|mvn\b[^\n]*\b(test|verify)|gradlew?\b[^\n]*\btest|npm (run )?test|vitest|go test|cargo test|make test)\b"
+    r"\b(pytest|mvnw?\b[^\n]*\b(test|verify)|gradlew?\b[^\n]*\btest|npm (run )?test|vitest|go test|cargo test|make test|"
+    + MORE_TEST_COMMANDS + r")\b"
 )
 ARCH_RE = re.compile(r"(?im)^#+\s*.*(架構|architecture|structure|分層|layout)")
 TEST_FILE_RE = re.compile(

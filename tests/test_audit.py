@@ -418,3 +418,66 @@ def test_failure_message_alone_does_not_route_ci_failures_back(cfg):
 def test_workflow_that_acts_on_a_failed_run_routes_ci_failures_back(cfg, condition):
     r = _workflow(cfg, f"on:\n  workflow_run:\n    workflows: [ci]\njobs:\n  t:\n    if: >\n      {condition}\n")
     assert _check(r, "feedback.ci").status == audit.PASS
+
+
+TEST_COMMANDS = [
+    "pnpm test",
+    "pnpm run test",
+    "pnpm test:unit",
+    "pnpm -r test",
+    "pnpm --recursive run test",
+    "pnpm --filter web test",
+    "pnpm --filter=web run test",
+    "yarn test",
+    "yarn run test",
+    "node --test",
+    "node --import tsx --test test/*.test.ts",
+    "bun test",
+    "bun run test",
+    "deno test",
+    "dotnet test",
+    "python -m unittest discover",
+    "./mvnw test",
+    "./gradlew test",
+]
+
+NOT_TEST_COMMANDS = [
+    "pnpm testing",
+    "yarn testing",
+    "bun testing",
+    "pnpm build",
+    "pnpm --filter test build",
+    "node --testing",
+    "node --test-reporter=spec report.js",
+    "node build.js --test",
+    "pnpm add -D unittest-xml",
+]
+
+
+def _ci_running(cfg, command):
+    return _check(_workflow(cfg, f"on: pull_request\njobs:\n  t:\n    steps:\n      - run: {command}\n"), "verify.ci")
+
+
+def _doc_naming(cfg, command):
+    (cfg.root / "CLAUDE.md").write_text(f"# x\nBuild with `make`; check with `{command}`.\n")
+    return _check(audit.run(cfg), "knowledge.commands")
+
+
+@pytest.mark.parametrize("command", TEST_COMMANDS)
+def test_ci_that_runs_a_test_command_on_pull_requests_passes(cfg, command):
+    assert _ci_running(cfg, command).status == audit.PASS
+
+
+@pytest.mark.parametrize("command", NOT_TEST_COMMANDS)
+def test_ci_command_that_only_looks_like_a_test_does_not_pass(cfg, command):
+    assert _ci_running(cfg, command).status == audit.WARN
+
+
+@pytest.mark.parametrize("command", TEST_COMMANDS)
+def test_agent_doc_test_command_is_recognised(cfg, command):
+    assert _doc_naming(cfg, command).status == audit.PASS
+
+
+@pytest.mark.parametrize("command", NOT_TEST_COMMANDS)
+def test_agent_doc_lookalike_is_not_a_test_command(cfg, command):
+    assert _doc_naming(cfg, command).status == audit.FAIL
