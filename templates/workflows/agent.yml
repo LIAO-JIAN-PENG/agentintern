@@ -6,6 +6,8 @@
 #   __FILL_INSTALL_COMMAND__  installs the dependencies under the repository, for example npm ci --ignore-scripts
 # The install may not change tracked files or leave new files that are not ignored, such as a generated lockfile.
 # A package manager that has to be installed separately, for example pnpm, needs one more step beside the runtime setup.
+# pnpm also needs --store-dir /tmp/pnpm-store in the install command, to keep its store out of the repository, and
+# pnpm_config_store_dir: /tmp/pnpm-store in the env of the run job below, so that later steps use the same store.
 # A Python .venv built in the container does not work on the runner; only dependencies that can be moved do, such as node_modules.
 # The repository also needs the Claude GitHub App and the secret CLAUDE_CODE_OAUTH_TOKEN; AGENTINTERN_BOT_TOKEN is optional.
 name: agent
