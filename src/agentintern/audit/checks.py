@@ -69,7 +69,11 @@ TEST_FILE_RE = re.compile(
     r"(^|/)(__tests__/.+|test_[^/]*\.py|[^/]*_test\.(py|go)|[^/]*\.(test|spec)\.([cm]?[jt]sx?|vue|svelte|coffee))$"
 )
 COMMENT_RE = re.compile(r"""(?m)((?<!\w)(?:"(?:\\.|[^"\\\n])*"|'[^'\n]*'))|(?<!\S)#.*$""")
-FAILED_RUN_RE = re.compile(r"""['"]failure['"]|conclusion\s*!=\s*['"]success['"]""")
+SAME_CONDITION = r"(?:(?!&&|\|\|)[^\n])*?"
+FAILED_RUN_RE = re.compile(
+    rf"""(?i)conclusion{SAME_CONDITION}['"]failure['"]|['"]failure['"]{SAME_CONDITION}conclusion|"""
+    r"""conclusion[\s}"']*!=\s*['"]success['"]"""
+)
 THIRD_PARTY_DIRS = {"node_modules", "vendor", "dist", "build", ".venv", "venv"}
 
 CheckFn = Callable[[Path, Config], tuple[str, str]]
