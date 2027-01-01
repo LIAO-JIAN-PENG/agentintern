@@ -1,16 +1,18 @@
 # 0009：外部 repo 怎麼裝得上（v0.4 第 3 站之前）
 
-狀態：2026-12-27 批准（待決定都已定案，事實更新到 `main` `5519f72`；完成件數與驗證員更新到 `278cfa9`）｜版本：v0.4｜相關：[0001](0001-external-repo-v0.4-entry.md)、[0006](0006-verification-loop.md)、[0007](0007-safety-premise.md)、[0008](0008-ci-evidence.md)、#154
+狀態：2026-12-27 批准（2027-01-01 之前的待決定都已定案，現有 1 題見「待決定」；事實更新到 `main` `5519f72`；完成件數與驗證員更新到 `278cfa9`）｜版本：v0.4｜相關：[0001](0001-external-repo-v0.4-entry.md)、[0006](0006-verification-loop.md)、[0007](0007-safety-premise.md)、[0008](0008-ci-evidence.md)、#154
 
 ## 摘要
 
-別人的 repo 現在裝不上遠端 agent、驗證員與紀錄。做法是提供可複製的 workflow 範本，一次裝一個 repo。順序是拋棄式 repo → hocuspocus → 一位外部開發者照文件裝 → jev → OpenUserJS.org。
+目標是讓別人的 repo 裝得上遠端 agent、驗證員與紀錄。做法是提供可複製的 workflow 範本，一次裝一個 repo；範本與安裝步驟已完成，還沒在別的 repo 上跑過。順序是拋棄式 repo → hocuspocus → 一位外部開發者照文件裝 → jev → OpenUserJS.org。
 
 OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測試，派工門檻不改；#154 只對沒有測試的 repo 放寬。
 
-必要項目剩 34 件。20 筆紀錄在保守估計下剛好 20，沒有餘裕。
+必要項目剩 34 件。20 筆紀錄的保守估計是 25，前提是已有的 17 筆都採計。
 
 ## 痛點
+
+以下是 2026-12 盤點時的狀況。
 
 | 誰 | 卡在哪 |
 |---|---|
@@ -23,11 +25,11 @@ OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測�
 基準：`main` `5519f72`。樣本：第一階段的 3 個公開 repo（`docs/PILOT.md`，PR #193，已 merge；盤點時的版本是 `54dd34f`）。三個都沒有實際執行過它們的程式。
 
 - 三個 repo 在 `init` 後都是 S1。S2 以下 `classify` 一律判複雜，不會派工。
-- 三個都是 JavaScript／TypeScript 專案。現在的 workflow 與驗證員指示寫死了 Python 和本 repo 的東西。
+- 三個都是 JavaScript／TypeScript 專案。盤點時的 workflow 與驗證員指示寫死了 Python 和本 repo 的東西。
 - 另發現的 `classify` 字串比對誤判已修（#194，PR #197）。
 - **遠端 agent 最近一次真的執行是 2026-12-16**（12-27 再查仍是；12-13 起共 51 次）；`agent.yml` 在 12-21、12-22 改過。之後的 `agent/*` PR 是本機開的。
 - 遠端 agent 裡 `.claude/settings.json` 的 hooks **有生效**：抽查 3 份 audit log（12-15、12-16 的執行），每份都有 PreToolUse 紀錄和一筆 `stop`、報告有效。這是舊版 hook 指令；#202 之後的新指令**還沒在遠端跑過**。
-- 紀錄：GitHub 上有驗證員意見且已 merge 的 agent PR 是 **12 張**（#175、#176、#180、#183、#185、#191、#193、#197、#198、#199、#201、#203）。維護者的決定手記（L1 紀錄）只登記到前 **5 筆**（到 12-23），後 7 筆還沒補登。
+- 紀錄：GitHub 上有驗證員意見且已 merge 的 agent PR 是 **17 張**（#175、#176、#180、#183、#185、#191、#193、#197、#198、#199、#201、#203、#211、#212、#214、#217、#218；2027-01-01 更新）。維護者的決定手記（L1 紀錄）只登記到前 **5 筆**（到 12-23），後 12 筆還沒補登。
 
 ### 第 2 版之後 `main` 的變化
 
@@ -62,22 +64,24 @@ OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測�
 
 ### 寫死的地方（範本要逐一處理）
 
+範本都已完成（A2a、A2b、A2c），驗證員的環境段落也是（A3）。下表是當時的處理方式。
+
 | 檔案 | 寫死什麼 | 範本怎麼辦 |
 |---|---|---|
 | `verifier.yml` | `workflows: [ci]` | 填目標 repo 的 CI 名稱，加上 `report-gate` |
-| | `ci.yml/runs?head_sha=` | 用名稱查 workflow，再查同一個 commit 最新一次的 run；不管由 CI 還是 `report-gate` 觸發，都這樣查，測試 job 在 CI 那次 run 裡找（A2b，已完成） |
+| | `ci.yml/runs?head_sha=` | 用名稱查 workflow，再查同一個 commit 最新一次的 run；不管由 CI 還是 `report-gate` 觸發，都這樣查，測試 job 在 CI 那次 run 裡找（A2b） |
 | | job 名稱要是 `test` | 改成參數 |
 | | 讀 `trusted/pyproject.toml` 裝開發依賴、Python 3.12 | 改成下一節的安裝步驟與 runtime |
 | | `git branch -f main …origin/main` | 讀 default branch（本機分支仍叫 `main`） |
 | | `trusted/` 是本 repo，裡面才有驗證員檔案 | 改 checkout agentintern 固定的 SHA |
 | | `comment` job 從 checkout `pip install .` | 改裝固定 SHA 的 agentintern |
-| 驗證員 `prompt.md` | `PYTHONPATH=repo/src`、`python`／`pytest`／`ruff`、`tests/test_version.py` | 環境段落改由各 repo 提供（A3，已完成） |
+| 驗證員 `prompt.md` | `PYTHONPATH=repo/src`、`python`／`pytest`／`ruff`、`tests/test_version.py` | 環境段落改由各 repo 提供（A3） |
 | `run.sh` | 讀 `plugin/agents/verifier.md` | 不用改，checkout 整個 agentintern 就讀得到 |
 | `agent.yml` | 三處從 checkout 安裝 agentintern、Python 3.12 | 改裝固定 SHA；runtime 改參數 |
 | | prompt 寫 agentintern、`pytest`、`ruff` | 改讀 `CLAUDE.md` 的指令 |
 | `ci.yml` 的 `report-gate` | `pip install -e .` | 另開一個 `report-gate.yml`，不動目標 repo 的 CI；要監聽 PR 的 `edited`，補上報告才會重跑 |
 | 驗證員的啟動條件 | 現在 `report-gate` 是 `ci` 的一個 job，報告不合格時 `ci` 不算成功，驗證員不會跑 | 拆開後 CI 綠就會觸發。`verifier.yml` 範本要改成 CI 與報告都合格才審，補上報告後要能再觸發，同一個 commit 仍只審一次 |
-| `verify-report` skill | `git diff --stat origin/main...HEAD` | 改讀 default branch（併入 A2a，已完成） |
+| `verify-report` skill | `git diff --stat origin/main...HEAD` | 改讀 default branch（併入 A2a） |
 
 agent 的 hooks 放在目標 repo 的 `.claude/settings.json`（和本 repo 相同、已知有生效）。範本只從固定的 commit 帶入 `verify-report`、`blocked-report` 兩個 skill（`--plugin-dir`，經 `claude-code-action` **未實測**），不帶 plugin 的 hooks。
 
@@ -237,13 +241,13 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 
 | repo | 1 | 2 | 3 | 結論 |
 |---|---|---|---|---|
-| hocuspocus | 有指令（未執行） | 候選 #1181、#1168、#1167、#1234、#1259 | 預期可以 | 直接做 |
+| hocuspocus | 有指令（未執行） | 上游候選多半已有人處理（見下），要自己寫 | 預期可以 | 直接做，任務都是自己寫的 |
 | jev | 有指令（未執行） | 上游只有 2 個 open issue（#4、#12），要自己寫至少 3 個 | #195 已修，依讀程式預期可以 | 直接做，任務多是自己寫的 |
 | OpenUserJS.org | 沒有 | 上游很難湊到 5 個 | 起步任務之後才行 | 先走起步路徑；湊不到 5 個照放寬標準（至少 3 個） |
 
-- hocuspocus 只讀了標題與內文開頭；#1167 要 Redis。
+- hocuspocus 原列的 5 個上游候選（2027-01-01 再查）：#1168、#1167、#1234、#1259 都已有 open PR，#1167 還要 Redis；#1181 大部分已修好。改成自己寫任務：agent 已起草，等維護者確認，還沒實跑。
 - OpenUserJS.org 抽看的候選：#735（不碰資料庫，但做法仍在討論）；#803、#1958 的程式多半會連帶載入資料庫模型，能不能測**未確認**；#819 要資料庫 migration、#1971 要瀏覽器、#2036 要跑起整個網站，排除。
-- 自己寫的任務只能驗證流程，不能拿來推估效益。
+- 自己寫的任務只能驗證流程，不能拿來推估效益；hocuspocus 的任務全部屬於這種。
 
 ## OpenUserJS.org 的成功標準
 
@@ -343,14 +347,13 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 
 | 來源 | 保守 | 樂觀 |
 |---|---|---|
-| 現在（有驗證員意見、已 merge） | 12 | 12 |
-| 本 repo：A2、A3、A6 的 PR | 0 | 5 |
+| 現在（有驗證員意見、已 merge；含 A2、A3、A6 的 5 張） | 17 | 17 |
 | 外部 | 8（hocuspocus 4、jev 4、OpenUserJS.org 0） | 12（5、5、2） |
-| 合計 | **20** | **29** |
+| 合計 | **25** | **29** |
 
-保守估計剛好 20，沒有餘裕。外部保守值假設 hocuspocus 要 Redis 的 #1167 不成、jev 也有 1 個任務受阻（沒有特定是哪個，只是留一個失敗的空間）、OpenUserJS.org 起步後沒有做成任何任務（這時第三類也未達標）。
+17 筆都採計時，保守估計比 20 多 5 筆。外部保守值假設 hocuspocus 和 jev 各有 1 個任務受阻（沒有特定是哪個，只是留一個失敗的空間）、OpenUserJS.org 起步後沒有做成任何任務（這時第三類也未達標）。
 
-「現在」的 12 筆裡有 7 筆手記還沒登記。升 L2 時要逐筆對回（[0007](0007-safety-premise.md)）；有不採計的就從兩欄扣掉，全部不採計是 13／22。要留餘裕就讓 A2、A3、A6 的 PR 走 `agent/*`，或外部 repo 多排任務。
+「現在」的 17 筆裡有 12 筆手記還沒登記，事後補登算不算也還沒定。升 L2 時要逐筆對回（[0007](0007-safety-premise.md)）；有不採計的就從兩欄扣掉，12 筆全部不採計是 13／17，都不到 20。要留餘裕就在外部 repo 多排任務。
 
 ## 維護者要親手做的事
 
@@ -407,7 +410,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 
 ## 待決定
 
-沒有。
+1. 維護者事後才補登的 L1 紀錄算不算？影響 12 筆：全部不採計時，合計是 13／17，不到 20。
 
 ## 審查紀錄
 
@@ -501,3 +504,12 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 |---|---|
 | A2b、A6 已完成 | 件數 36 → 34，agentintern 只剩 A1（拋棄式 repo 試跑）；「20 筆夠不夠」的數字沒有重算 |
 | 「寫死的地方」說用觸發那次 run 的 workflow id，和做出來的範本不同 | 改成實際做法：用名稱查 workflow，所以 CI 的 workflow 名稱不能和別的重複 |
+
+第 10 輪（2027-01-01，#219 審查意見與 hocuspocus 候選複查）：
+
+| 意見 | 處理 |
+|---|---|
+| A2、A3、A6 做完後，「20 筆夠不夠」還是預估 | 5 張 PR 都有驗證員意見且已 merge，併入「現在」：12 → 17；合計 20／29 → 25／29 |
+| 「寫死的地方」有幾列沒標完成，會被當成還沒做 | 表格前加一句範本都已完成，拿掉各列的「已完成」 |
+| hocuspocus 的上游候選過時 | 4 個已有 open PR、1 個大部分已修，改成自己寫（agent 起草、維護者確認） |
+| 事後補登算不算還沒定，卻沒列在「待決定」 | 加進「待決定」 |
