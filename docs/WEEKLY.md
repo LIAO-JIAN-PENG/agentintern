@@ -6,6 +6,74 @@ Key points of each `agentintern weekly` report, kept by hand as evidence of whet
 ([DOGFOODING.md](DOGFOODING.md), rule 5). Newest week first. Every hole becomes an infrastructure issue within a week,
 or gets a note on why it won't be fixed (rule 4).
 
+## 2026-W53: the first run in another repo, and a week that mostly waited for merges
+
+Taken on 2027-01-02, a Saturday, so the week is not over; Sunday counts toward the next entry.
+
+```
+Stage         S5 → target S4 (missing: —)
+
+This period   dispatched 0 | accepted 0 | rework 0 | blocked 0 | in progress 0
+First pass    —
+By model      —
+By type       —
+After accept  0 of 66 accepted tasks had a defect (observed for 14 days; across the 106 issues read, not only this period)
+Blocked rate  —
+Lead time     median — h
+Touches       avg — / task
+Review wait   median — h
+Takeover time avg — min / task
+Cost/accepted —
+Blocked by    —
+Stuck         —
+Untrusted     0 records ignored
+```
+
+Read with care: this period's numbers are empty because this repo dispatched nothing to the remote agent. Local agents did
+the work, and the report does not see them (hole 1 of W52, still open).
+Counted by hand from 2026-12-28 to 2027-01-02 01:00 (UTC+8): 12 PRs merged, 6 of them from `agent/*` branches, and 6 issues
+completed (#206, #209, #210, #221, #225, #227). 9 of the 12 PRs were merged on 2027-01-01. The stage is S3 with
+`audit --evidence`.
+
+### Direction
+
+- **Installing into another repo works end to end once.** The workflow templates and the installation guide are complete
+  (#206–#210). On a private throwaway repo the remote agent ran 5 times: 3 tasks and 2 reworks. Every run ended in a PR with
+  green CI. The agent and the verifier together cost about $0.8 for these runs. Three small tasks on one repo say nothing
+  about a pass rate.
+- **The verifier stays advice only, and it got worse at finding defects.** It found 10 of 11 known defects in its first exam
+  and 6 of 11 in its second retake, where at least 8 were needed; it also missed all 3 new ones. The maintainer released
+  the new version anyway, as advice (#211).
+- **The local operator session looks for work itself.** It may now give idle local agents work that is reversible, stays on
+  the machine and costs no money. Merging, opening issues, permissions and spending stay with the maintainer.
+
+### What worked
+
+- **Writing the installation guide and trying it found three errors in the product, all fixed this week**: `audit` misread
+  CI workflows (#221), the verifier ignored the project's language (#225), and a task that adds a dependency was classified as low risk (#227).
+- **Rework stays on the same PR.** Both reworks on the trial repo reused the open PR, also when the reason did not name it.
+- **A PR without a report is not reviewed.** Adding the report to the description started one review, and a later edit did
+  not start another. That trial PR was opened by hand; a remote agent that forgets its report was not tried.
+- **Work continues by itself after a quota reset.** It did so twice, on 2026-12-28 and 2027-01-01. The quota watch
+  itself was wrong for about 3 days: it kept showing 41% of the weekly quota while the real figure reached 99%. The
+  scheduled checks now read live usage; the watch itself is not fixed yet.
+
+### Holes found
+
+| # | Hole | Evidence | Premise | Fix |
+|---|---|---|---|---|
+| 1 | Work stops while a PR waits for the maintainer | #217 was ready for 76.8 hours before its merge, and the local agents had nothing to do in that time; #211 waited 11.1 hours and #218 11.6 | feedback | no issue: the operating routine changed on 2027-01-01 to do independent work meanwhile; one day is too short to judge it |
+| 2 | Many small approvals | the maintainer answered about 18 times on 2027-01-01, several times for a trial step that cost less than $0.20 | permission | no issue: a habit, not a product gap; approve one budget for a batch of trial tasks |
+| 3 | Nothing warned about a new dependency | on the trial repo, classification, the agent's report and the verifier all let it pass without a remark | permission | partly fixed by #227: classification (when the Scope lists the lockfile) and the report now say high risk; the verifier is unchanged. Projects that are already installed must add their lockfile to `high_paths` themselves |
+| 4 | The verifier finds fewer defects than in its first exam | 10 of 11, then 6 of 11, and 0 of 3 new ones; going back to the first instructions did not help on 4 of the missed tasks, and a try with a stronger model stopped at its spending limit without a conclusion (#211) | verification | no issue yet: the cause is unknown and another exam costs money; until then its opinion blocks nothing and a person decides every merge |
+
+### Next
+
+- Revoke the token of the trial repo and check that it stops working.
+- Prepare the first external repo (#154).
+- Still open from W52: whether local work goes through dispatch and accept, the 7 missing answers to the verifier, and
+  whether stop 2 of the roadmap is reached.
+
 ## 2026-W52: an independent verifier, and a report that missed the week's work
 
 Taken on 2026-12-27, the last day of the week.
