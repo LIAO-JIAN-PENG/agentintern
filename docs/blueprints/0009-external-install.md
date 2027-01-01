@@ -1,6 +1,6 @@
 # 0009：外部 repo 怎麼裝得上（v0.4 第 3 站之前）
 
-狀態：2026-12-27 批准（待決定都已定案，事實更新到 `main` `5519f72`；完成件數與驗證員更新到 `961bee4`）｜版本：v0.4｜相關：[0001](0001-external-repo-v0.4-entry.md)、[0006](0006-verification-loop.md)、[0007](0007-safety-premise.md)、[0008](0008-ci-evidence.md)、#154
+狀態：2026-12-27 批准（待決定都已定案，事實更新到 `main` `5519f72`；完成件數與驗證員更新到 `278cfa9`）｜版本：v0.4｜相關：[0001](0001-external-repo-v0.4-entry.md)、[0006](0006-verification-loop.md)、[0007](0007-safety-premise.md)、[0008](0008-ci-evidence.md)、#154
 
 ## 摘要
 
@@ -8,7 +8,7 @@
 
 OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測試，派工門檻不改；#154 只對沒有測試的 repo 放寬。
 
-必要項目剩 36 件。20 筆紀錄在保守估計下剛好 20，沒有餘裕。
+必要項目剩 34 件。20 筆紀錄在保守估計下剛好 20，沒有餘裕。
 
 ## 痛點
 
@@ -49,7 +49,7 @@ OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測�
 |---|---|---|---|---|
 | 不做 | 沒有外部紀錄 | 不能 | 不能 | 零工；第 3 站過不了 |
 | 本機派小弟、本機驗證員、手記 | 不算（已決定） | 不能 | 只能看產出品質 | 最省事；第三方程式在維護者的電腦上跑 |
-| **手動複製 workflow 範本（已決定）** | 可以 | 部分：維護者自己裝；外部開發者照文件裝一次 | 可以 | 本文剩下的 36 件；三份複製品要手動同步 |
+| **手動複製 workflow 範本（已決定）** | 可以 | 部分：維護者自己裝；外部開發者照文件裝一次 | 可以 | 本文剩下的 34 件；三份複製品要手動同步 |
 | reusable workflow（0001 原建議） | 可以 | 最接近產品該有的樣子 | 同上 | 更多工作；和 Claude GitHub App 能否並用**未確認** |
 
 ### reusable workflow 為什麼延後
@@ -65,7 +65,7 @@ OpenUserJS.org 沒有任何測試：由人在本機帶著 agent 補第一個測�
 | 檔案 | 寫死什麼 | 範本怎麼辦 |
 |---|---|---|
 | `verifier.yml` | `workflows: [ci]` | 填目標 repo 的 CI 名稱，加上 `report-gate` |
-| | `ci.yml/runs?head_sha=` | 改用觸發那次 run 的 workflow id；由 `report-gate` 觸發時，用同一個 commit 另外查 CI 的 run，測試 job 也在那裡找 |
+| | `ci.yml/runs?head_sha=` | 用名稱查 workflow，再查同一個 commit 最新一次的 run；不管由 CI 還是 `report-gate` 觸發，都這樣查，測試 job 在 CI 那次 run 裡找（A2b，已完成） |
 | | job 名稱要是 `test` | 改成參數 |
 | | 讀 `trusted/pyproject.toml` 裝開發依賴、Python 3.12 | 改成下一節的安裝步驟與 runtime |
 | | `git branch -f main …origin/main` | 讀 default branch（本機分支仍叫 `main`） |
@@ -170,18 +170,18 @@ agent 的 hooks 放在目標 repo 的 `.claude/settings.json`（和本 repo 相�
 
 **前置（本文不新增）都完成了**：第 1 站安全前提（#184、#187、#188）、#189（PR #191）、#158（PR #199）、盤點（PR #193）。#154 寫的第二階段前置（v0.2 發版、#189、#158、#159）也都完成。
 
-### agentintern（一次性，原 8 件，剩 3 件）
+### agentintern（一次性，原 8 件，剩 1 件）
 
 | # | 事 | 狀態／改哪 |
 |---|---|---|
 | A1 | 在拋棄式 repo 試跑一次完整流程 | 不改程式 |
 | A2a | `agent.yml` 範本（3 個 job）；`verify-report` skill 改讀 default branch | 完成（#207，PR #214） |
-| A2b | `verifier.yml` 範本（2 個 job，含安裝步驟；CI 與報告都合格才審） | 放在 `.github/workflows/` 以外 |
+| A2b | `verifier.yml` 範本（2 個 job，含安裝步驟；CI 與報告都合格才審） | 完成（#209，PR #217） |
 | A2c | `report-gate.yml` 範本 | 完成（#208，PR #212） |
 | A3 | 驗證員：環境段落各 repo 可換；沒有測試時的判法 | 完成（#206，PR #211）；只供參考，見下 |
 | A4 | `classify` 誤判 | 完成（#194，PR #197） |
 | A5 | 找不到放在原始碼旁的測試 | 完成（#195，PR #198） |
-| A6 | 寫安裝步驟與起步路徑 | README、MAINTAINER（中英） |
+| A6 | 寫安裝步驟與起步路徑 | 完成（#210，PR #218）；README、MAINTAINER、PILOT（中英） |
 
 agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員的行為，改完照 #151 手動重考過，沒有達到原本的及格線（舊題 11 個缺陷抓到 6 個，至少要 8；沒考過的 3 個都沒抓到）；換回原指示也沒有比較好（只比了 4 題漏掉的，每種做法各跑 1 次），所以沒有退回。user 2026-12-28 決定仍上線，維持只當輔助（L1）：驗證員說「可以 merge」不能代替人看程式碼。成績在 PR #211。
 
@@ -208,7 +208,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 |---|---|---|---|---|
 | 目標 repo 件數 | 10 | 11 | 12 | 33 |
 
-加上 agentintern 剩下的 3 件，**合計剩 36 件**（原 41 件，A2a、A2c、A3、A4、A5 已完成）。
+加上 agentintern 剩下的 1 件（A1），**合計剩 34 件**（原 41 件，A2 到 A6 都已完成）。
 
 **可省**：reusable workflow、`feedback.yml`、`ops.yml`、`pages.yml`、kind、auto-dispatch。
 
@@ -287,7 +287,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 | 步 | 做什麼 | 停損 |
 |---|---|---|
 | 0 | 前置與方向（已完成） | — |
-| 1 | A2、A3、A6（剩 A2b、A6） | 原訂驗證員重考不及格就退回原指示；結果不及格，但在 4 題的比對裡退回沒有比較好，仍上線並維持只當輔助（user 2026-12-28 決定） |
+| 1 | A2、A3、A6（已完成） | 原訂驗證員重考不及格就退回原指示；結果不及格，但在 4 題的比對裡退回沒有比較好，仍上線並維持只當輔助（user 2026-12-28 決定） |
 | 2 | A1：拋棄式 repo（下面的規格） | 一個工作天跑不通，改試 `github_token`；仍不通就停下來重寫本文 |
 | 3 | hocuspocus | 一個工作天內沒有第一個 accepted 任務，或 5 個任務一次通過不到 3 個：停下來修 |
 | 4 | 一位外部開發者照文件，用自己的 repo 或拋棄式 repo 與自己的 token 裝一次 | 要讀原始碼才裝得起來：回到 A6，過了才往下 |
@@ -335,7 +335,7 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 
 **寫在哪**：`docs/PILOT.md` 與 `docs/zh-tw/PILOT.md`，每個 repo 一張 PR；「整理好」指這張 PR 已 merge。這是公開 repo，不寫 token、個人資料、雇主資訊，也不寫尚未修補的安全缺口細節（只列類別，細節由維護者保存）。用自己的話摘要，不貼原始 log（audit log 會留下指令原文）。外部開發者的 repo 名稱與內容，先問過對方才寫。
 
-這是每個 repo 跑完的收尾工作，不另外算進 36 件。
+這是每個 repo 跑完的收尾工作，不另外算進 34 件。
 
 ## 20 筆夠不夠
 
@@ -494,3 +494,10 @@ agentintern 自己的 `.github/workflows/**` 不用改。A3 會改變驗證員�
 |---|---|
 | A2a、A2c、A3 已完成 | 件數 39 → 36；「20 筆夠不夠」的數字沒有重算 |
 | 驗證員重考不及格（user 決定） | 仍上線，維持只當輔助（L1）；列入「已決定」第 10 列，步 1 的停損照實改寫，0006 加註 |
+
+第 9 輪（2027-01-01，#209、#210 完成後更新事實）：
+
+| 意見 | 處理 |
+|---|---|
+| A2b、A6 已完成 | 件數 36 → 34，agentintern 只剩 A1（拋棄式 repo 試跑）；「20 筆夠不夠」的數字沒有重算 |
+| 「寫死的地方」說用觸發那次 run 的 workflow id，和做出來的範本不同 | 改成實際做法：用名稱查 workflow，所以 CI 的 workflow 名稱不能和別的重複 |
