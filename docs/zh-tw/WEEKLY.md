@@ -5,6 +5,66 @@
 每份 `agentintern weekly` 週報的重點，手動整理，作為 intern model 是否有效的證據（[DOGFOODING.md](DOGFOODING.md)
 規則 5）。最新的一週放最上面。每個漏洞在一週內變成基建 issue，或寫明為什麼不修（規則 4）。
 
+## 2026-W53：第一次在別的 repo 跑通，以及大半時間在等 merge 的一週
+
+2027-01-02（週六）取得，這一週還沒結束；週日的進展算進下一篇。
+
+```
+Stage         S5 → target S4 (missing: —)
+
+This period   dispatched 0 | accepted 0 | rework 0 | blocked 0 | in progress 0
+First pass    —
+By model      —
+By type       —
+After accept  0 of 66 accepted tasks had a defect (observed for 14 days; across the 106 issues read, not only this period)
+Blocked rate  —
+Lead time     median — h
+Touches       avg — / task
+Review wait   median — h
+Takeover time avg — min / task
+Cost/accepted —
+Blocked by    —
+Stuck         —
+Untrusted     0 records ignored
+```
+
+解讀時注意：數字全空，因為這個 repo 這週沒有派任務給遠端 agent（W52 的漏洞 1，還沒解決）。人工統計 2026-12-28 到
+2027-01-02 01:00（UTC+8）：merge 12 個 PR，其中 6 個來自 `agent/*` 分支；完成 6 個 issue（#206、#209、#210、#221、#225、
+#227）。12 個 PR 中有 9 個在 2027-01-01 merge。用 `audit --evidence` 看，階段是 S3。
+
+### 方向
+
+- **裝進別的 repo，第一次整條走通。** workflow 範本和安裝文件都完成了（#206–#210）。在一個私有的拋棄式 repo 上，遠端 agent
+  跑了 5 次：3 個任務加 2 次退回重做，每次都交出 CI 綠的 PR。agent 加驗證員共約 $0.9。一個 repo 上的 3 個小任務，看不出
+  通過率。
+- **驗證員上線，但只供參考。** 第二次重考沒過及格線（已知缺陷抓到 6/11，至少要 8）；換更強的 model 試考，到花費上限就停了，
+  沒有結論（#211）。
+- **本機的 operator session 會自己找工作。** 現在可以把能反悔、只在本機、不花錢的工作派給閒置的本機 agent。merge、開
+  issue、權限和花費仍由維護者決定。
+
+### 有效的部分
+
+- **寫安裝文件和實際試跑找出產品的 3 個錯誤，這週都修好了**：`audit` 誤讀 CI workflow（#221）、驗證員不理會專案的語言設定（#225）、
+  加依賴的任務被判成低風險（#227）。
+- **退回重做會留在同一個 PR。** 試跑 repo 的 2 次退回都沿用原本的 PR，理由沒寫 PR 編號時也一樣。
+- **沒附報告的 PR 不會被審。** 在 PR 說明補上報告後審了一次，之後再改說明也沒有重審。這個 PR 是手動開的；遠端 agent
+  自己忘了寫報告的情況沒有試過。
+- **額度用完不再丟失工作。** 本機 agent 在到上限前先暫停，重置後接著做。
+
+### 發現的漏洞
+
+| # | 漏洞 | 證據 | 前提 | 修法 |
+|---|---|---|---|---|
+| 1 | PR 等維護者時，工作跟著停 | #217 可以 merge 後等了 76.8 小時，這段時間本機 agent 都沒事做；#211 等了 11.1 小時、#218 等了 11.6 小時 | feedback | 不開 issue：2027-01-01 已改運作方式，等的時候先做不相依的工作；只過了一天，還不能判斷有沒有效 |
+| 2 | 小額核准太多次 | 維護者在 2027-01-01 回覆了約 18 次，其中幾次只是為了不到 $0.20 的試跑步驟 | permission | 不開 issue：是習慣問題，不是產品缺口；改成一批試跑任務核准一次預算 |
+| 3 | 加了新依賴卻沒有任何提醒 | 在試跑 repo 上，分類、agent 的報告和驗證員都直接放行，沒有提到 | permission | #227，已 merge；已經安裝的專案要自己把 lockfile 加進 `high_paths` |
+
+### 接下來
+
+- 撤銷試跑 repo 的 token，並確認它真的失效。
+- 準備第一個外部 repo（#154）。
+- W52 留下、還沒做的：決定本機的工作要不要走派工與 accept、補登缺的 7 筆對驗證員的回覆、確認 roadmap 第 2 站是否已到站。
+
 ## 2026-W52：獨立驗證員上線，以及沒看到這週工作的週報
 
 2026-12-27 取得，是這一週的最後一天。
@@ -159,4 +219,4 @@ Intervention  avg — min / task
 - 改寫 #16 的驗收標準，重新 classify。
 - 觀察 Pro 訂閱能不能撐一天跑超過一次 agent。
 
-<!-- translated-from: WEEKLY.md sha256:0dc91dfee7e5fe09 -->
+<!-- translated-from: WEEKLY.md sha256:9fdc51654ee361ac -->
