@@ -89,7 +89,7 @@ outside it fails the case, and the reason lists those files. A spec without a `#
 - the check command, when set, shows no failure that `base` does not already have;
 - no changed file outside `### Scope`, when the spec has one.
 
-A missing or schema-invalid report fails. One line per case is printed (case, outcome, pass / fail, every reason that
+A missing or schema-invalid report fails, and so does a case whose changes git cannot read. One line per case is printed (case, outcome, pass / fail, every reason that
 applies), the results are written to `.agentintern/out/eval-run.json`, and the exit code is 1 if any case failed.
 
 ### The check command
@@ -120,10 +120,11 @@ Commit that file to compare runs before and after a change. An existing file is 
 - per case: `task`, `passed`, `failures` (codes), `check`, `cost_usd`, `duration_s`.
 
 Logs, diffs and reason texts are not saved. In `agent_command` only the program name, the flag names and the values of
-the model, permission, tool, setting and output flags are kept; every other value, and any value containing a path,
-becomes `<redacted>`, so two commands that differ only there look the same. The check command is not recorded.
+`--model`, `--fallback-model`, `--permission-mode`, `--disallowedTools`, `--allowedTools`, `--tools`, `--output-format`,
+`--setting-sources`, `--effort` and `--max-turns` are kept; every other value, and any value containing a path, becomes
+`<redacted>`, so two commands that differ only there look the same. The check command is not recorded.
 
-Failure codes: `no_report`, `bad_report`, `criteria`, `category`, `no_change`, `scope`, `check_failed`,
+Failure codes: `no_report`, `bad_report`, `criteria`, `category`, `no_change`, `diff_error`, `scope`, `check_failed`,
 `check_unknown`, `check_timeout`, `check_error`, `agent_error`, `agent_timeout`, `worktree`.
 
 Compare case by case between records with the same `rules_version`. Agent runs vary, so re-run a newly failing case
@@ -131,6 +132,8 @@ before concluding that it regressed, and keep every record rather than only the 
 
 ## Limits
 
+- The check command runs the code the agent changed with your account's permissions: the agent's tool restrictions do
+  not apply to it, and nothing sandboxes it.
 - An agent can pass by deleting or weakening a failing test, or by changing the test configuration. Read the diff.
 - Passing tests do not show that the acceptance criteria are met, and the criteria verdicts are still the agent's own.
 - When `base` already fails, only failed test names are compared: another new problem in the same run, such as a

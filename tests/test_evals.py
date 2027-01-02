@@ -620,3 +620,87 @@ def test_check_command_must_be_a_string(cfg, repo, capsys):
     _configure(repo, '[eval]\ncheck_command = ["pytest", "-q"]\n')
     assert main(["-C", str(repo), "eval", "run", "--all"]) == 1
     assert "check_command" in capsys.readouterr().err
+
+
+COST = json.dumps({"duration_ms": 1000, "total_cost_usd": 0.5})
+
+
+def _break_git_add(cwd):
+    subprocess.run(["git", "init", "-q", str(cwd / "nested")], check=True)
+    (cwd / "nested" / "file").write_text("x")
+
+
+def test_git_failure_is_not_reported_as_no_change(cfg, repo, history):
+    def runner(command, cwd, timeout):
+        _break_git_add(cwd)
+        return _agent(output=COST)(command, cwd, timeout)
+
+    result = _run_one(cfg, repo, history, runner)
+    assert not result.passed and result.codes == ["diff_error"] and "nested" in result.reason
+    assert result.cost_usd == 0.5 and result.diff == ""
+
+
+def test_git_failure_fails_a_blocked_case_too(cfg, repo, history):
+    blocked = {"kind": "blocked", "task": "9", "category": "verification", "stuck_at": "x",
+               "tried": [{"step": "a", "result": "b"}], "needs": "n", "next_step": "s"}
+
+    def runner(command, cwd, timeout):
+        _break_git_add(cwd)
+        return _fake_agent("blocked.json", blocked, [], change=False)(command, cwd, timeout)
+
+    _write_case(repo, "9", "blocked", history, category="verification")
+    result = evals.run(cfg, evals.select_cases(repo / "evals", ["9"], None), runner)[0]
+    assert result.codes == ["diff_error"]
+
+
+def test_ignored_report_dir_does_not_count_as_a_git_failure(cfg, repo):
+    base = _commit(repo, {".gitignore": ".agentintern/out/\n"})
+    result = _run_one(cfg, repo, base, _agent({"change.txt": "x"}))
+    assert result.passed, result.reason
+    assert "change.txt" in (repo / result.diff).read_text()
+
+
+def test_non_utf8_change_does_not_stop_the_other_cases(cfg, repo, history):
+    def runner(command, cwd, timeout):
+        (cwd / "latin1.txt").write_bytes(b"caf\xe9\n")
+        return _agent()(command, cwd, timeout)
+
+    for task in ("7", "8"):
+        _write_case(repo, task, "accepted", history, ["prints a stage field"])
+    results = evals.run(cfg, evals.select_cases(repo / "evals", ["7", "8"], None), runner)
+    assert [(r.task, r.passed) for r in results] == [("7", True), ("8", True)]
+    assert b"+caf\xe9\n" in (repo / results[0].diff).read_bytes()
+
+
+def test_non_utf8_report_fails_only_its_case(cfg, repo, history):
+    def runner(command, cwd, timeout):
+        run = _agent({"change.txt": "x"})(command, cwd, timeout)
+        (cwd / ".agentintern" / "out" / "verify.json").write_bytes(b"\xff\xfe")
+        return run
+
+    result = _run_one(cfg, repo, history, runner)
+    assert result.codes == ["bad_report"]
+
+
+@pytest.mark.parametrize("color", ["no", "yes"])
+def test_real_pytest_errors_and_spaced_names_are_compared(cfg, repo, color):
+    tests = ('import pytest\n\n@pytest.fixture\ndef broken():\n    raise RuntimeError("boom")\n\n'
+             'def test_setup(broken):\n    pass\n\n'
+             '@pytest.mark.parametrize("value", ["x y", "p q"])\ndef test_value(value):\n    assert value != "{bad}"\n')
+    base = _commit(repo, {"test_t.py": tests.format(bad="x y")})
+    cfg.data["eval"]["check_command"] = shlex.join(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--color={color}"])
+    kept = _run_one(cfg, repo, base, _agent({"change.txt": "x"}))
+    assert kept.passed, kept.reason
+    swapped = _run_one(cfg, repo, base, _agent({"test_t.py": tests.format(bad="p q")}))
+    assert swapped.codes == ["check_failed"]
+    assert "test_value[p q]" in swapped.reason and "x y" not in swapped.reason and "test_setup" not in swapped.reason
+
+
+def test_blocked_only_run_does_not_mention_the_check(cfg, repo, history, capsys, monkeypatch):
+    _write_case(repo, "9", "blocked", history, category="verification")
+    blocked = {"kind": "blocked", "task": "9", "category": "verification", "stuck_at": "x",
+               "tried": [{"step": "a", "result": "b"}], "needs": "n", "next_step": "s"}
+    monkeypatch.setattr(evals, "default_runner", _fake_agent("blocked.json", blocked, [], change=False))
+    assert main(["-C", str(repo), "eval", "run", "--all"]) == 0
+    assert "check not run" not in capsys.readouterr().out

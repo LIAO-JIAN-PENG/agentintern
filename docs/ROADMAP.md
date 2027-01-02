@@ -23,7 +23,7 @@ by the weekly-report metrics.
   the audit is no longer only static (CI runs, S4/S5 execution records #150, bot PRs #44)
 - [x] Verify report generator: fill `change` / `regression` / `risk` from `git diff --stat`, JUnit XML and risky paths
 - [x] `agentintern eval capture <issue>` / `eval run`: build a regression eval set from past tasks (both commands,
-  11 cases; recording results and requiring them moved to v0.4, #151)
+  11 cases; a verdict backed by evidence and saved results moved to v0.4, #151)
 - [x] Per-check remediation hints (replacing per-premise hints)
 - [x] `review` computes intervention time automatically (pull → done); weekly adds touches and review wait
 - [x] Model usage per task: each remote run records `model`, tokens, `cost_usd` and `duration_s` on the issue;
@@ -39,8 +39,8 @@ v0.2 is released when all of these are closed. A new hole joins the list only un
 - #153: this list and the rule for new holes
 - #156: `weekly` does not count issues that were only classified as dispatched
 
-#151 moved to v0.4 (maintainer decision, 2026-12-22): until it lands, evals are run by hand and the result is written
-in the PR, so v0.2 does not wait for the required check.
+#151 moved to v0.4 (maintainer decision, 2026-12-22): until an eval run is required, evals are run by hand and the
+result is written in the PR, so v0.2 does not wait for the required check.
 
 ## v0.3 — enterprise platforms
 Deferred (decided 2026-12-23): this work is scheduled into a version once the external-repo runs in v0.4 meet their
@@ -75,7 +75,9 @@ once there is enough data):
 - L0–L3 per task type (release drafts, sanity checks, bug fixes, …)
 - Stable first-pass rate and post-release defects → suggest raising automatically; incidents → lower automatically
 - Static dashboard (Pages): per-repo stage, blocked-category trends
-- #151: eval results are recorded and required before a skill, prompt or model change (moved from v0.2)
+- #151: eval verdicts backed by evidence and saved results, for model and agent command changes (moved from v0.2).
+  Requiring an eval run before a skill, prompt or model change is not done and has no issue yet; `eval run` does not
+  measure skill or prompt changes
 
 ## v0.5 — autonomous remote runtime
 - Agent SDK runner (self-hosted runner / k8s Job) replacing the action, for air-gapped networks

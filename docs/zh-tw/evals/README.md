@@ -86,7 +86,7 @@ log 是 JSON 時，`eval-run.json` 每筆結果多 `duration_s`、`turns`、`cos
 - 有設定檢查指令時，沒有出現 `base` 沒有的失敗；
 - spec 有 `### Scope` 時，沒有改到 Scope 以外的檔案。
 
-沒有 report 或不合 schema 都算失敗。每個案例輸出一行（案例、outcome、通過／失敗、所有成立的原因），結果寫入
+沒有 report 或不合 schema 都算失敗；git 讀不出改動的案例也算失敗。每個案例輸出一行（案例、outcome、通過／失敗、所有成立的原因），結果寫入
 `.agentintern/out/eval-run.json`，任一案例失敗時 exit code 為 1。
 
 ### 檢查指令
@@ -114,11 +114,12 @@ agentintern eval run --all --record        # 另外寫出 evals/results/<UTC 時
 - `date`、`rules_version`（判定規則改了才會變）、`models` 與 `agent_command`；
 - 每個案例：`task`、`passed`、`failures`（代碼）、`check`、`cost_usd`、`duration_s`。
 
-不存 log、diff、原因文字。`agent_command` 只保留程式名、flag 名稱，以及 model、permission、tool、setting、輸出格式
-這幾類 flag 的值；其他的值、以及含路徑的值都換成 `<redacted>`，所以只在這些地方不同的兩個指令看起來一樣。
+不存 log、diff、原因文字。`agent_command` 只保留程式名、flag 名稱，以及 `--model`、`--fallback-model`、
+`--permission-mode`、`--disallowedTools`、`--allowedTools`、`--tools`、`--output-format`、`--setting-sources`、
+`--effort`、`--max-turns` 的值；其他的值、以及含路徑的值都換成 `<redacted>`，所以只在這些地方不同的兩個指令看起來一樣。
 檢查指令不記錄。
 
-失敗代碼：`no_report`、`bad_report`、`criteria`、`category`、`no_change`、`scope`、`check_failed`、
+失敗代碼：`no_report`、`bad_report`、`criteria`、`category`、`no_change`、`diff_error`、`scope`、`check_failed`、
 `check_unknown`、`check_timeout`、`check_error`、`agent_error`、`agent_timeout`、`worktree`。
 
 只比較 `rules_version` 相同的紀錄，並逐案比。agent 每次結果會有差異，新出現的失敗先重跑再下結論；每一份紀錄都留著，
@@ -126,6 +127,7 @@ agentintern eval run --all --record        # 另外寫出 evals/results/<UTC 時
 
 ## 限制
 
+- 檢查指令會以你的帳號權限執行 agent 改過的程式，不受 agent 的工具限制，也沒有隔離。
 - agent 可以刪掉或放寬會失敗的測試、或改測試設定來過關。要看 diff。
 - 測試通過不代表驗收條件有做到，criteria 的通過與否仍是 agent 自己寫的。
 - `base` 原本就失敗時只比對失敗的測試名稱：同一次執行的其他新問題（例如 coverage 門檻）看不出來。
@@ -133,4 +135,4 @@ agentintern eval run --all --record        # 另外寫出 evals/results/<UTC 時
 - skill、`CLAUDE.md`、`agent.yml` prompt 的改動測不到：agent 讀到的是 `base` 當時的檔案，`eval run` 也不使用
   `agent.yml`。
 
-<!-- translated-from: README.md sha256:acdd84430f40c6c3 -->
+<!-- translated-from: README.md sha256:2a8f21f4fe688965 -->

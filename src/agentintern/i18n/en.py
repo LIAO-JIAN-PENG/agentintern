@@ -296,6 +296,7 @@ MESSAGES = {
     "eval.fail.timeout": "agent timed out after {minutes} minutes and was terminated",
     "eval.fail.scope": "changed files outside Scope: {files}",
     "eval.fail.no_change": "the agent changed nothing compared with the base commit",
+    "eval.fail.diff": "cannot read the agent's changes with git: {error}",
     "eval.fail.check_start": "cannot run the check command: {error}",
     "eval.fail.check_base_timeout": "the check command timed out on the base commit after {minutes} minutes",
     "eval.fail.check_timeout": "the check command timed out after {minutes} minutes",

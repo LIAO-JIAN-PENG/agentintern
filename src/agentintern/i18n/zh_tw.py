@@ -291,6 +291,7 @@ MESSAGES = {
     "eval.fail.timeout": "agent 超過 {minutes} 分鐘未完成，已被終止",
     "eval.fail.scope": "改動超出 Scope 的檔案：{files}",
     "eval.fail.no_change": "agent 對 base 沒有任何改動",
+    "eval.fail.diff": "無法用 git 取得 agent 的改動：{error}",
     "eval.fail.check_start": "無法執行檢查指令：{error}",
     "eval.fail.check_base_timeout": "檢查指令在 base commit 超過 {minutes} 分鐘未完成",
     "eval.fail.check_timeout": "檢查指令超過 {minutes} 分鐘未完成",

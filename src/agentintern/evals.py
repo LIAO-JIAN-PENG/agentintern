@@ -196,15 +196,22 @@ def out_of_scope(changed: list[str], scope: list[str]) -> list[str]:
 REPORT_EXCLUDE = ":(exclude).agentintern/out"
 
 
+class DiffError(RuntimeError):
+    pass
+
+
 def capture_diff(workdir: Path, base: str, diff_path: Path) -> list[str]:
-    def git(*args: str) -> str:
-        done = subprocess.run(["git", "-C", str(workdir), *args], check=False, capture_output=True, text=True)
+    def git(*args: str) -> bytes:
+        done = subprocess.run(["git", "-C", str(workdir), *args], check=False, capture_output=True)
+        if done.returncode != 0:
+            raise DiffError(done.stderr.decode("utf-8", "replace").strip())
         return done.stdout
 
-    git("add", "-A", "--", ".", REPORT_EXCLUDE)
+    git("add", "-A", "--", ".")
     diff_path.parent.mkdir(parents=True, exist_ok=True)
-    diff_path.write_text(git("diff", "--cached", "--binary", base, "--", ".", REPORT_EXCLUDE), encoding="utf-8")
-    return [f for f in git("diff", "--cached", "--name-only", "-z", base, "--", ".", REPORT_EXCLUDE).split("\0") if f]
+    diff_path.write_bytes(git("diff", "--cached", "--binary", base, "--", ".", REPORT_EXCLUDE))
+    names = git("diff", "--cached", "--name-only", "-z", base, "--", ".", REPORT_EXCLUDE).decode("utf-8", "replace")
+    return [f for f in names.split("\0") if f]
 
 
 def _normalize(text: str) -> str:
@@ -228,7 +235,7 @@ def _load_report(root: Path, name: str, kind: str, say) -> dict:
         raise Rejected("no_report", say("eval.fail.no_report", name=name))
     try:
         data = reports.load(path)
-    except reports.ReportError as e:
+    except ValueError as e:
         raise Rejected("bad_report", say("eval.fail.bad_report", name=name, problems=e)) from e
     if data["kind"] != kind:
         raise Rejected("bad_report", say("eval.fail.bad_report", name=name, problems=f"kind is {data['kind']}"))
@@ -399,7 +406,7 @@ def run_case(root: Path, case: EvalCase, command: list[str], language: str, runn
 
     log = shown(log_path)
     timeout = timeout_minutes * 60
-    status = "not_run" if check_command else "not_configured"
+    status = "not_run" if check_command or case.outcome == "blocked" else "not_configured"
     checking = check_command if case.outcome != "blocked" else None
 
     def failed(code: str, reason: str, log: str = "") -> Result:
@@ -427,12 +434,18 @@ def run_case(root: Path, case: EvalCase, command: list[str], language: str, runn
         _write_log(log_path, agent_run)
         if agent_run.timed_out:
             return failed("agent_timeout", say("eval.fail.timeout", minutes=timeout_minutes), log)
-        changed = capture_diff(workdir, case.base, diff_path)
+        try:
+            changed, diff_error = capture_diff(workdir, case.base, diff_path), None
+        except DiffError as e:
+            changed, diff_error = [], e
         result = judge(case, workdir, language)
         result.log = log
-        result.diff = shown(diff_path)
         result.check = status
-        if case.outcome != "blocked":
+        if diff_error:
+            _reject(result, "diff_error", say("eval.fail.diff", error=diff_error))
+        else:
+            result.diff = shown(diff_path)
+        if case.outcome != "blocked" and not diff_error:
             if not changed:
                 _reject(result, "no_change", say("eval.fail.no_change"))
             elif before:
