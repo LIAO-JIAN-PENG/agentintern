@@ -295,6 +295,19 @@ MESSAGES = {
     "eval.fail.agent": "cannot run the agent: {error}",
     "eval.fail.timeout": "agent timed out after {minutes} minutes and was terminated",
     "eval.fail.scope": "changed files outside Scope: {files}",
+    "eval.fail.no_change": "the agent changed nothing compared with the base commit",
+    "eval.fail.diff": "cannot read the agent's changes with git: {error}",
+    "eval.fail.check_start": "cannot run the check command: {error}",
+    "eval.fail.check_base_timeout": "the check command timed out on the base commit after {minutes} minutes",
+    "eval.fail.check_timeout": "the check command timed out after {minutes} minutes",
+    "eval.fail.check_new": "new test failures: {tests}",
+    "eval.fail.check_exit": "the check command passed on the base commit and now fails (exit {code})",
+    "eval.fail.check_unknown": (
+        "the check command already fails on the base commit and new failures cannot be told apart "
+        "(exit {before} before, {after} after)"
+    ),
+    "eval.run.no_check": "check not run: [eval] check_command is not set",
+    "eval.run.recorded": "recorded → {path}",
     "comment.auto_dispatch": "🤖 Auto-dispatched to the remote agent (risk: {risk}).",
     "comment.auto_dispatch_failed": "🤖 Auto-dispatch could not trigger the remote agent; the issue was restored.",
     "auto_dispatch.off": "Auto-dispatch is off ([dispatch] auto_risk is empty)",

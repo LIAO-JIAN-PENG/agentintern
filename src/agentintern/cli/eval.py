@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from .. import evals, i18n
 from ..alm import get_alm
 from .output import out
@@ -25,6 +27,11 @@ def cmd_run(a, cfg):
         stats = i18n.t(cfg.language, "eval.run.stats", duration=_fmt(r.duration_s), cost=_fmt(r.cost_usd))
         out(i18n.t(cfg.language, "eval.run.line", task=r.task, outcome=r.outcome, verdict=verdict, stats=stats,
                    reason=r.reason).rstrip())
+    if any(r.check == "not_configured" for r in results):
+        out(i18n.t(cfg.language, "eval.run.no_check"))
+    if a.record and results:
+        path = evals.record(cfg, results, datetime.now(UTC))
+        out(i18n.t(cfg.language, "eval.run.recorded", path=path))
     return 0 if all(r.passed for r in results) else 1
 
 
@@ -38,4 +45,5 @@ def register(sub) -> None:
     r.add_argument("--case", action="append", metavar="ISSUE", help="case to run (repeatable)")
     r.add_argument("--limit", type=int, metavar="N", help="run the first N cases")
     r.add_argument("--all", action="store_true", help="run every case")
+    r.add_argument("--record", action="store_true", help="also write the verdicts to <eval_dir>/results/ for version control")
     r.set_defaults(fn=cmd_run)
