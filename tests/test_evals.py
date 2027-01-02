@@ -1,6 +1,9 @@
 import json
 import os
+import shlex
 import subprocess
+import sys
+from datetime import UTC, datetime
 
 import pytest
 
@@ -102,11 +105,13 @@ def _verify(*crits):
             "criteria": [{"text": t, "status": s, "evidence": ["e"], "note": "n"} for t, s in crits]}
 
 
-def _fake_agent(report_name, data, calls):
+def _fake_agent(report_name, data, calls, change=True):
     def runner(command, cwd, timeout):
         calls.append((command, cwd))
         out = cwd / ".agentintern" / "out"
         out.mkdir(parents=True)
+        if change:
+            (cwd / "change.txt").write_text("x")
         if data is not None:
             (out / report_name).write_text(json.dumps(data))
         return evals.AgentRun("agent said hi\n")
@@ -157,7 +162,6 @@ def test_default_agent_command_accepts_edits(cfg):
 
 
 def test_default_agent_command_restricts_and_pins_model(cfg):
-    import shlex
     command = shlex.split(cfg["eval"]["agent_command"])
     denied = command[command.index("--disallowedTools") + 1]
     for banned in ("Bash(gh:*)", "Bash(git push:*)", "Bash(agentintern report post:*)"):
@@ -167,7 +171,6 @@ def test_default_agent_command_restricts_and_pins_model(cfg):
 
 
 def test_default_agent_command_ends_with_plain_option(cfg):
-    import shlex
     command = shlex.split(cfg["eval"]["agent_command"])
     assert command.index("--disallowedTools") == 1
     assert command[-2].startswith("-")
@@ -204,6 +207,7 @@ def _json_agent(output, calls=None):
         out = cwd / ".agentintern" / "out"
         out.mkdir(parents=True)
         (out / "verify.json").write_text(json.dumps(_verify(("prints a stage field", "pass"))))
+        (cwd / "change.txt").write_text("x")
         return evals.AgentRun(output)
     return runner
 
@@ -363,3 +367,256 @@ def test_scope_line_with_ideographic_comma_separated_paths(cfg, repo, history):
     assert evals.run(cfg, files, _edit_agent({"tests/x.py": "x", "docs/a.md": "x"}))[0].passed
     bad = evals.run(cfg, files, _edit_agent({"src/b.py": "x"}))[0]
     assert not bad.passed and "src/b.py" in bad.reason
+
+
+PASSES = _verify(("prints a stage field", "pass"))
+
+FAKE_CHECK = """
+import pathlib, sys, time
+here = pathlib.Path.cwd()
+(here / "check-leftover.txt").write_text("x")
+if (here / "slow").exists():
+    time.sleep(30)
+if (here / "state.txt").exists():
+    code, _, text = (here / "state.txt").read_text().partition("\\n")
+    print(text)
+    sys.exit(int(code))
+"""
+
+
+def _state(*failed, code=1, count=None):
+    lines = ["=== short test summary info ===", *(f"FAILED {name} - boom" for name in failed),
+             f"{len(failed) if count is None else count} failed, 3 passed in 0.10s"]
+    return f"{code}\n" + "\n".join(lines) + "\n"
+
+
+def _commit(repo, files):
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+        _git(repo, "add", name)
+    _git(repo, "commit", "-q", "-m", "base")
+    return subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _agent(files=None, remove=(), calls=None, output=""):
+    def runner(command, cwd, timeout):
+        if calls is not None:
+            calls.append(cwd)
+        out = cwd / ".agentintern" / "out"
+        out.mkdir(parents=True)
+        (out / "verify.json").write_text(json.dumps(PASSES))
+        for name, text in (files or {}).items():
+            (cwd / name).write_text(text)
+        for name in remove:
+            (cwd / name).unlink()
+        return evals.AgentRun(output)
+    return runner
+
+
+@pytest.fixture
+def check(cfg, tmp_path_factory):
+    script = tmp_path_factory.mktemp("check") / "check.py"
+    script.write_text(FAKE_CHECK)
+    cfg.data["eval"]["check_command"] = shlex.join([sys.executable, str(script)])
+
+
+def _run_one(cfg, repo, base, runner, spec="Do the thing", outcome="accepted"):
+    _write_case(repo, "7", outcome, base, ["prints a stage field"])
+    path = repo / "evals" / "7.md"
+    path.write_text(path.read_text().replace("Do the thing", spec))
+    return evals.run(cfg, [path], runner)[0]
+
+
+@pytest.mark.parametrize("outcome", ["accepted", "rework"])
+def test_report_without_any_change_fails(cfg, repo, history, outcome):
+    result = _run_one(cfg, repo, history, _fake_agent("verify.json", PASSES, [], change=False), outcome=outcome)
+    assert not result.passed and result.codes == ["no_change"] and "changed nothing" in result.reason
+
+
+def test_every_rejection_is_listed(cfg, repo, history):
+    result = _run_one(cfg, repo, history, _fake_agent("verify.json", None, [], change=False))
+    assert result.codes == ["no_report", "no_change"]
+
+
+def test_blocked_case_needs_no_change_and_runs_no_check(cfg, repo, history):
+    cfg.data["eval"]["check_command"] = "no-such-check-command"
+    _write_case(repo, "9", "blocked", history, category="verification")
+    blocked = {"kind": "blocked", "task": "9", "category": "verification", "stuck_at": "x",
+               "tried": [{"step": "a", "result": "b"}], "needs": "n", "next_step": "s"}
+    result = evals.run(cfg, evals.select_cases(repo / "evals", ["9"], None),
+                       _fake_agent("blocked.json", blocked, [], change=False))[0]
+    assert result.passed and result.check == "not_run"
+
+
+def test_without_check_command_the_result_says_so(cfg, repo, history, capsys, monkeypatch):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    monkeypatch.setattr(evals, "default_runner", _agent({"change.txt": "x"}))
+    assert main(["-C", str(repo), "eval", "run", "--all"]) == 0
+    assert "check not run" in capsys.readouterr().out
+    assert json.loads((repo / ".agentintern/out/eval-run.json").read_text())[0]["check"] == "not_configured"
+
+
+def test_check_passing_before_and_after_passes(cfg, repo, check):
+    base = _commit(repo, {"a.txt": "a"})
+    result = _run_one(cfg, repo, base, _agent({"change.txt": "x"}))
+    assert result.passed and result.check == "passed"
+
+
+def test_check_broken_by_the_agent_fails_and_names_the_test(cfg, repo, check):
+    base = _commit(repo, {"a.txt": "a"})
+    result = _run_one(cfg, repo, base, _agent({"state.txt": _state("t.py::b")}))
+    assert result.codes == ["check_failed"] and result.check == "failed" and "t.py::b" in result.reason
+
+
+def test_failure_already_on_base_is_not_blamed_on_the_agent(cfg, repo, check):
+    base = _commit(repo, {"state.txt": _state("t.py::a")})
+    result = _run_one(cfg, repo, base, _agent({"change.txt": "x"}))
+    assert result.passed and result.check == "passed"
+
+
+def test_swapping_one_failure_for_another_fails(cfg, repo, check):
+    base = _commit(repo, {"state.txt": _state("t.py::a")})
+    result = _run_one(cfg, repo, base, _agent({"state.txt": _state("t.py::b")}))
+    assert result.codes == ["check_failed"] and "t.py::b" in result.reason and "t.py::a" not in result.reason
+
+
+def test_fixing_the_base_failure_passes(cfg, repo, check):
+    base = _commit(repo, {"state.txt": _state("t.py::a")})
+    assert _run_one(cfg, repo, base, _agent(remove=["state.txt"])).passed
+
+
+@pytest.mark.parametrize("before,after", [
+    ("1\nboom\n", "1\nboom again\n"),
+    (_state("t.py::a"), "1\nboom\n"),
+    (_state("t.py::a", count=2), _state("t.py::a", count=2) + "\n"),
+    (_state("t.py::a"), _state("t.py::a", code=2)),
+    (_state("t.py::a", code=2), _state("t.py::a", code=2) + "\n"),
+])
+def test_failures_that_cannot_be_compared_fail(cfg, repo, check, before, after):
+    base = _commit(repo, {"state.txt": before})
+    result = _run_one(cfg, repo, base, _agent({"state.txt": after}))
+    assert result.codes == ["check_unknown"] and result.check == "unknown"
+
+
+def test_check_that_cannot_start_fails_without_running_the_agent(cfg, repo, history):
+    cfg.data["eval"]["check_command"] = "no-such-check-command"
+    calls = []
+    result = _run_one(cfg, repo, history, _agent(calls=calls))
+    assert result.codes == ["check_error"] and "no-such-check-command" in result.reason and not calls
+
+
+def test_check_removed_by_the_agent_fails(cfg, repo):
+    (repo / "check.sh").write_text("#!/bin/sh\nexit 0\n")
+    (repo / "check.sh").chmod(0o755)
+    base = _commit(repo, {"check.sh": "#!/bin/sh\nexit 0\n"})
+    cfg.data["eval"]["check_command"] = "./check.sh"
+    result = _run_one(cfg, repo, base, _agent(remove=["check.sh"]))
+    assert result.codes == ["check_error"]
+
+
+def test_check_timing_out_on_base_fails_without_running_the_agent(cfg, repo, check):
+    base = _commit(repo, {"slow": ""})
+    cfg.data["eval"]["timeout_minutes"] = 0.02
+    calls = []
+    result = _run_one(cfg, repo, base, _agent(calls=calls))
+    assert result.codes == ["check_timeout"] and "base" in result.reason and not calls
+
+
+def test_check_timing_out_after_the_agent_fails(cfg, repo, check):
+    base = _commit(repo, {"a.txt": "a"})
+    cfg.data["eval"]["timeout_minutes"] = 0.05
+    result = _run_one(cfg, repo, base, _agent({"slow": ""}))
+    assert result.codes == ["check_timeout"] and result.check == "unknown"
+
+
+def test_base_check_leaves_nothing_in_the_agent_worktree(cfg, repo, check):
+    base = _commit(repo, {"a.txt": "a"})
+    seen = []
+
+    def runner(command, cwd, timeout):
+        seen.extend([(cwd / "check-leftover.txt").exists(), sorted(p.name for p in cwd.parent.iterdir())])
+        return _agent({"change.txt": "x"})(command, cwd, timeout)
+
+    result = _run_one(cfg, repo, base, runner, spec="Do the thing\n\n### Scope\n- change.txt\n")
+    assert result.passed and seen == [False, ["wt"]]
+    assert "check-leftover" not in (repo / result.diff).read_text()
+
+
+def test_real_pytest_output_is_compared_by_test_name(cfg, repo):
+    tests = "def test_a():\n    assert {a}\n\ndef test_b():\n    assert {b}\n"
+    base = _commit(repo, {"test_t.py": tests.format(a=False, b=True)})
+    cfg.data["eval"]["check_command"] = shlex.join([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"])
+    kept = _run_one(cfg, repo, base, _agent({"change.txt": "x"}))
+    assert kept.passed, kept.reason
+    swapped = _run_one(cfg, repo, base, _agent({"test_t.py": tests.format(a=True, b=False)}))
+    assert swapped.codes == ["check_failed"] and "test_b" in swapped.reason and "test_a" not in swapped.reason
+
+
+def _record_files(repo):
+    return sorted((repo / "evals" / "results").glob("*.json"))
+
+
+def _configure(repo, extra):
+    path = repo / ".agentintern/config.toml"
+    path.write_text(path.read_text() + extra)
+
+
+OUTPUT = json.dumps({"duration_ms": 2000, "total_cost_usd": 0.25, "modelUsage": {"claude-test-1": {"costUSD": 0.25}}})
+
+
+def test_record_keeps_only_the_listed_fields(cfg, repo, history, monkeypatch, capsys):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    _write_case(repo, "8", "accepted", history, ["secret wording"])
+    monkeypatch.setattr(evals, "default_runner", _agent({"change.txt": "x"}, output=OUTPUT))
+    assert main(["-C", str(repo), "eval", "run", "--all", "--record"]) == 1
+    (path,) = _record_files(repo)
+    assert f"evals/results/{path.name}" in capsys.readouterr().out
+    text = path.read_text()
+    data = json.loads(text)
+    assert set(data) == {"date", "rules_version", "agent_command", "models", "cases"}
+    assert data["date"].endswith("Z") and data["rules_version"] == evals.RULES_VERSION
+    assert data["models"] == ["claude-test-1"]
+    assert data["agent_command"] == cfg["eval"]["agent_command"].replace('"', "'")
+    assert data["cases"] == [
+        {"task": "7", "passed": True, "failures": [], "check": "not_configured", "cost_usd": 0.25, "duration_s": 2.0},
+        {"task": "8", "passed": False, "failures": ["criteria"], "check": "not_configured", "cost_usd": 0.25, "duration_s": 2.0},
+    ]
+    assert "secret wording" not in text and str(repo) not in text and ".agentintern" not in text
+
+
+def test_without_record_nothing_is_written_to_the_eval_dir(cfg, repo, history, monkeypatch):
+    _write_case(repo, "7", "accepted", history, ["prints a stage field"])
+    monkeypatch.setattr(evals, "default_runner", _agent({"change.txt": "x"}))
+    assert main(["-C", str(repo), "eval", "run", "--all"]) == 0
+    assert not (repo / "evals" / "results").exists()
+
+
+def test_records_of_the_same_second_are_both_kept(cfg, repo):
+    now = datetime(2027, 1, 2, 3, 4, 5, tzinfo=UTC)
+    first = evals.record(cfg, [evals.Result("7", "accepted", True)], now)
+    second = evals.record(cfg, [evals.Result("7", "accepted", False)], now)
+    assert first != second and len(_record_files(repo)) == 2
+    assert json.loads(first.read_text())["cases"][0]["passed"] is True
+
+
+def test_recorded_command_hides_paths_and_unknown_values():
+    command = ("/Users/someone/bin/claude -p --plugin-dir /Users/someone/plugin --settings='{\"k\": \"sk-123\"}' "
+               "--model arn:aws:bedrock:r:123456789012:inference-profile/x --allowedTools 'Read(~/notes/**),Edit' "
+               "--permission-mode=acceptEdits extra")
+    shown = evals.public_command(command)
+    for private in ("someone", "sk-123", "123456789012", "notes", "extra"):
+        assert private not in shown
+    assert shlex.split(shown) == ["claude", "-p", "--plugin-dir", "<redacted>", "--settings=<redacted>", "--model", "<redacted>",
+                                  "--allowedTools", "<redacted>,Edit", "--permission-mode=acceptEdits", "<redacted>"]
+
+
+def test_recorded_model_name_cannot_carry_an_account_id(cfg, repo):
+    result = evals.Result("7", "accepted", True, model="arn:aws:bedrock:r:123456789012:inference-profile/x")
+    assert "123456789012" not in evals.record(cfg, [result], datetime(2027, 1, 2, tzinfo=UTC)).read_text()
+
+
+def test_check_command_must_be_a_string(cfg, repo, capsys):
+    _configure(repo, '[eval]\ncheck_command = ["pytest", "-q"]\n')
+    assert main(["-C", str(repo), "eval", "run", "--all"]) == 1
+    assert "check_command" in capsys.readouterr().err

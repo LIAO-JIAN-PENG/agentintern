@@ -42,6 +42,9 @@ reports_dir = ".agentintern/out"
 audit_log = ".agentintern/audit/actions.jsonl"
 eval_dir = "evals"
 
+[eval]
+check_command = "pytest -q"
+
 [stuck]
 hours = 4
 

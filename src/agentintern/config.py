@@ -47,7 +47,7 @@ DEFAULTS: dict[str, Any] = {
     "dispatch": {"auto_risk": [], "wip_limit": 2},
     "stuck": {"hours": 4, "evidence_max_hours": 6},
     "feedback": {"ci_retries": 2},
-    "eval": {"agent_command": DEFAULT_EVAL_AGENT_COMMAND, "timeout_minutes": 30},
+    "eval": {"agent_command": DEFAULT_EVAL_AGENT_COMMAND, "check_command": "", "timeout_minutes": 30},
 }
 
 RISK_LEVELS = ("low", "medium", "high")
@@ -94,6 +94,12 @@ def _validate_dispatch(dispatch: dict) -> None:
         raise ValueError(f"invalid [dispatch] wip_limit = {limit!r}: expected a positive integer")
 
 
+def _validate_eval(settings: dict) -> None:
+    command = settings["check_command"]
+    if not isinstance(command, str):
+        raise ValueError(f"invalid [eval] check_command = {command!r}: expected a string")
+
+
 def find_root(start: Path | None = None) -> Path:
     cur = (start or Path.cwd()).resolve()
     for p in [cur, *cur.parents]:
@@ -109,6 +115,7 @@ def load(root: Path | None = None, language: str | None = None) -> Config:
     loaded = tomllib.loads(f.read_text(encoding="utf-8")) if exists else {}
     data = _merge(copy.deepcopy(DEFAULTS), loaded)
     _validate_dispatch(data["dispatch"])
+    _validate_eval(data["eval"])
     chosen = language or os.environ.get("AGENTINTERN_LANGUAGE") or data["project"]["language"]
     data["project"]["language"] = i18n.normalize(chosen)
     return Config(root=root, data=data, exists=exists)
